@@ -1,0 +1,152 @@
+---
+title: "MobilePhone_4 Handset BOM Platform Specification"
+version: "0.1.0"
+decisions:
+  bluetooth:
+    label: "Bluetooth Module"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bt_40: 70
+      bt_21_edr: 25
+      bt_20_edr: 5
+    rationale: "Bluetooth 4.0 adds +16 productivity for only +1 USD more than the legacy stacks."
+    options:
+      bt_20_edr:
+        label: "Bluetooth 2.0 EDR"
+        summary: "Legacy radio stack. It is the cheapest option and has the largest security exposure."
+        attributes: { cost_usd: 1, battery_life: -4, productivity: 1, security: -15 }
+      bt_21_edr:
+        label: "Bluetooth 2.1 EDR"
+        summary: "Secure Simple Pairing with moderate power draw."
+        attributes: { cost_usd: 1, battery_life: -2, productivity: 4, security: -10 }
+      bt_40:
+        label: "Bluetooth 4.0"
+        summary: "Low-energy BLE stack with strong productivity and a minimal security penalty."
+        attributes: { cost_usd: 2, battery_life: -1, productivity: 16, security: -2 }
+  battery:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      li_ion_1400: 50
+      li_poly_1800: 40
+      li_ion_1150: 10
+    rationale: "Battery capacity decides whether LTE is allowed and how much drain the display and RAM can add."
+    options:
+      li_ion_1150:
+        label: "Li-Ion 1150 mAh"
+        summary: "Compact entry pack."
+        cons:
+          - "Insufficient peak current for LTE operation"
+        attributes: { cost_usd: 10, battery_life: 60, productivity: 0, security: 0 }
+      li_ion_1400:
+        label: "Li-Ion 1400 mAh"
+        summary: "Standard pack that the upstream MobilePhone_4 model requires for LTE operation."
+        attributes: { cost_usd: 15, battery_life: 70, productivity: 0, security: 0 }
+      li_poly_1800:
+        label: "Li-Polymer 1800 mAh"
+        summary: "Extended high-density cell for power-hungry display tiers."
+        pros:
+          - "Largest battery-life contribution (+85)"
+        cons:
+          - "Highest pack cost (+26 USD)"
+        attributes: { cost_usd: 26, battery_life: 85, productivity: 0, security: 0 }
+  display:
+    label: "Display & Chassis Tier"
+    type: select
+    status: open
+    selected: null
+    options:
+      compact_lcd:
+        label: "Compact LCD"
+        summary: "Entry-level TFT panel with the lowest BOM cost and power draw."
+        attributes: { cost_usd: 18, battery_life: -4, productivity: 6, security: 0 }
+      hd_ips:
+        label: "HD IPS Panel"
+        summary: "High-brightness wide-angle LCD."
+        cons:
+          - "Elevated backlight drain (-9 battery-life)"
+        attributes: { cost_usd: 32, battery_life: -9, productivity: 16, security: 0 }
+      oled:
+        label: "Low-Power OLED"
+        summary: "Active-matrix OLED with integrated privacy-filter polarization."
+        pros:
+          - "Highest productivity (+22) and a +4 security bonus"
+        cons:
+          - "Requires at least 4 GB RAM for framebuffer bandwidth"
+        attributes: { cost_usd: 46, battery_life: -6, productivity: 22, security: 4 }
+  lte:
+    label: "LTE Cellular Radio"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        summary: "High-speed 4G broadband that needs a battery pack of at least 1400 mAh."
+        attributes: { cost_usd: 3, battery_life: -1, productivity: 16, security: -3 }
+      false:
+        summary: "GSM-only connectivity through the mandatory baseline modem."
+        attributes: { cost_usd: 0, battery_life: 0, productivity: 0, security: 0 }
+  ram:
+    label: "System RAM (GB)"
+    type: integer
+    status: open
+    selected: null
+    values: [2, 4, 6, 8]
+    attributes: { cost_usd: 4, battery_life: -1, productivity: 5, security: 0 }
+constraints:
+  - "lte == true => battery != li_ion_1150"
+  - "display == oled => ram >= 4"
+  - "sum(battery_life) >= 49"
+  - "sum(productivity) >= 39"
+---
+
+# MobilePhone_4 Handset BOM Platform Specification
+
+This spec defines the hardware Bill of Materials for a configurable handset based on the ClaferMoo `MobilePhone_4` model. Every handset includes the mandatory Base Connectivity and GSM Modem subsystems. Together they add a fixed baseline of **102 USD** cost, **-14** battery-life, **+16** productivity, and **+33** security.
+
+## Platform Selection
+
+The handset uses <Decision id="bluetooth" /> for short-range wireless and a <Decision id="battery" /> as its power source. The display is a <Decision id="display" />, and the mainboard has <Decision id="ram" /> GB of LPDDR memory. Broadband is set by <Decision id="lte" />.
+
+<When expr="lte == true">
+LTE is enabled. It adds +16 productivity and requires a battery pack of at least 1400 mAh. In the boot sequence, the PMIC brings up the RF rails before Baseband & RF Calibration.
+</When>
+
+<When expr="lte == false">
+LTE is disabled, so the handset uses the baseline GSM modem only. That keeps attack surface and RF calibration time to a minimum.
+</When>
+
+<When expr="display == oled">
+The Low-Power OLED panel needs at least 4 GB of RAM for framebuffer bandwidth. It also adds +4 security through its privacy-filter polarization.
+</When>
+
+<When expr="battery == li_ion_1150">
+The 1150 mAh entry pack leaves very little battery-life headroom. Only lean combinations of Bluetooth 4.0, a low-drain display, and modest RAM stay above the battery floor.
+</When>
+
+<When expr="battery == li_poly_1800">
+The 1800 mAh Li-Polymer cell meets the battery-life floor in every allowed configuration.
+</When>
+
+## Binding Rules
+
+- Net battery-life must be at least 35, which means the variable options must sum to at least 49.
+- Net productivity must be at least 55, which means the variable options must sum to at least 39.
+- LTE cannot be paired with the 1150 mAh pack.
+
+<Constraint expr="lte == true => battery != li_ion_1150" />
+
+## Live Metric Summary
+
+Variable option cost: <Value expr="sum(cost_usd)" /> USD, on top of the 102 USD baseline. Variable battery-life score: <Value expr="sum(battery_life)" />. Variable productivity score: <Value expr="sum(productivity)" />.
+
+The \$235 BOM ceiling allows up to 133 USD of variable cost, and no allowed configuration goes over it. The 10-point security floor allows a variable security sum as low as -23; the worst case here is -18, so it never binds.
+
+## Fixed Scope Decisions
+
+- **Excluded modules:** WiFi Radio, USB Interface, and Quad-Core Processor are left out of this revision. Excluding WiFi also meets the wireless security rule against pairing WiFi with Bluetooth 2.0 EDR. Excluding Quad-Core means its RAM and battery coupling does not apply.
+- **POST bring-up order:** The power-on self-test runs in this fixed order: Power Management IC (PMIC), then Baseband & RF Calibration, then Application Processor & RAM, then Display & Touch Controller. This order satisfies power-before-compute, compute-before-display, and the conditional LTE rule that the PMIC comes before Baseband.

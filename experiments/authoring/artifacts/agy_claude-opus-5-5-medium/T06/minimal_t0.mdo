@@ -1,0 +1,275 @@
+---
+title: "Mobile Device Hardware BOM: Battery, Security, Productivity, Cost"
+version: "0.1.0"
+decisions:
+  bluetooth:
+    label: "Bluetooth Stack Version"
+    type: select
+    status: open
+    selected: bt21edr
+    rationale: "Exclusive xor group taken from the upstream Connectivity.Bluetooth group."
+    options:
+      bt20edr:
+        label: "Bluetooth 2.0 + EDR"
+        summary: "Legacy stack with the lowest cost and the weakest security."
+        pros: ["Lowest cost", "Widest legacy compatibility"]
+        cons: ["No Secure Simple Pairing", "Lowest productivity"]
+        attributes:
+          batterylife: -4
+          productivity: 1
+          security: -15
+          cost: 1
+      bt21edr:
+        label: "Bluetooth 2.1 + EDR"
+        summary: "Adds Secure Simple Pairing and sniff subrating, which reduces power use."
+        pros: ["Better battery behavior", "Improved pairing security"]
+        cons: ["Slightly higher licensing cost"]
+        attributes:
+          batterylife: -2
+          productivity: 4
+          security: 10
+          cost: 3
+  wifi:
+    label: "Include WiFi Module"
+    type: boolean
+    status: open
+    selected: true
+    options:
+      "true":
+        label: "WiFi included"
+        attributes:
+          batterylife: -20
+          productivity: 25
+          security: -10
+          cost: 35
+      "false":
+        label: "No WiFi"
+        attributes:
+          batterylife: 0
+          productivity: 0
+          security: 0
+          cost: 0
+  display:
+    label: "Display Panel"
+    type: select
+    status: open
+    selected: lcd_color
+    options:
+      lcd_mono:
+        label: "Monochrome LCD"
+        summary: "Basic panel with a very low power draw."
+        attributes:
+          batterylife: -3
+          productivity: 5
+          security: 0
+          cost: 10
+      lcd_color:
+        label: "Color TFT LCD"
+        summary: "Mid-range color panel."
+        attributes:
+          batterylife: -10
+          productivity: 15
+          security: 0
+          cost: 30
+      oled_touch:
+        label: "OLED Touchscreen"
+        summary: "High-productivity touch display with a high cost."
+        attributes:
+          batterylife: -18
+          productivity: 30
+          security: 2
+          cost: 70
+  battery:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: liion_std
+    rationale: "Exclusive xor group (Battery) from the upstream model."
+    options:
+      nimh:
+        label: "NiMH Pack"
+        summary: "Cheap, heavy, and lower energy density."
+        attributes:
+          batterylife: 40
+          productivity: 0
+          security: 0
+          cost: 8
+          capacity_mah: 900
+      liion_std:
+        label: "Li-ion Standard"
+        summary: "Balanced choice for energy density and cost."
+        attributes:
+          batterylife: 70
+          productivity: 0
+          security: 0
+          cost: 18
+          capacity_mah: 1500
+      lipo_ext:
+        label: "Li-Po Extended"
+        summary: "High-capacity pouch cell."
+        attributes:
+          batterylife: 100
+          productivity: 2
+          security: 0
+          cost: 32
+          capacity_mah: 2400
+  security_module:
+    label: "Security Module"
+    type: select
+    status: open
+    selected: sw_crypto
+    options:
+      none:
+        label: "No Dedicated Module"
+        attributes:
+          batterylife: 0
+          productivity: 0
+          security: 0
+          cost: 0
+      sw_crypto:
+        label: "Software Crypto Library"
+        attributes:
+          batterylife: -3
+          productivity: -1
+          security: 20
+          cost: 5
+      secure_element:
+        label: "Hardware Secure Element"
+        summary: "Tamper-resistant key storage with accelerated crypto."
+        attributes:
+          batterylife: -2
+          productivity: 2
+          security: 45
+          cost: 22
+  cost_budget:
+    label: "BOM Cost Ceiling (units)"
+    type: integer
+    status: open
+    selected: 260
+    min: 180
+    max: 400
+    step: 10
+  min_batterylife:
+    label: "Minimum Total Battery-Life Score"
+    type: integer
+    status: open
+    selected: 20
+    min: 0
+    max: 80
+    step: 5
+  min_security:
+    label: "Minimum Total Security Score"
+    type: integer
+    status: open
+    selected: 50
+    min: 0
+    max: 120
+    step: 5
+  integration_order:
+    label: "Subsystem Bring-up Order"
+    type: permutation
+    status: open
+    selected: [battery, connectivity, security, display]
+    items:
+      battery:
+        label: "Power / Battery bring-up"
+      connectivity:
+        label: "Connectivity (Bluetooth / WiFi) bring-up"
+      security:
+        label: "Security module provisioning"
+      display:
+        label: "Display integration"
+constraints:
+  - "101 + bluetooth.cost + wifi.cost + display.cost + battery.cost + security_module.cost <= cost_budget"
+  - "-12 + bluetooth.batterylife + wifi.batterylife + display.batterylife + battery.batterylife + security_module.batterylife >= min_batterylife"
+  - "43 + bluetooth.security + wifi.security + display.security + battery.security + security_module.security >= min_security"
+  - "display == oled_touch -> battery != nimh"
+  - "wifi -> security_module != none"
+  - "bluetooth == bt20edr -> security_module == secure_element"
+  - "integration_order.battery before integration_order.connectivity"
+  - "integration_order.battery before integration_order.display"
+  - "integration_order.connectivity before integration_order.security"
+---
+
+# Mobile Device Hardware BOM
+
+This spec models the attributed phone configuration from ClaferMoo `MobilePhone_4.cfr`. Every feature adds to four aggregate scores: **productivity**, **cost** (always ≥ 0), **batterylife**, and **security**. The mandatory `Connectivity` base block contributes fixed values: batterylife −12, productivity 14, security 43, and cost 101.
+
+## 1. Connectivity
+
+Bluetooth stack (exclusive): <Decision id="bluetooth" />
+
+The selected stack is **<Choice id="bluetooth" />**.
+
+<When expr="bluetooth == bt20edr">
+Bluetooth 2.0 + EDR has no Secure Simple Pairing and lowers security by 15. To make up for this, a **hardware secure element** is required.
+</When>
+<When expr="bluetooth == bt21edr">
+Bluetooth 2.1 + EDR adds Secure Simple Pairing and sniff subrating. It improves both security and idle battery drain.
+</When>
+
+WiFi module: <Decision id="wifi" />
+
+<When expr="wifi">
+WiFi adds a large productivity gain (+25), but it also widens the attack surface. A security module other than `none` is therefore required.
+</When>
+<When expr="!wifi">
+Without WiFi, the device relies only on cellular and Bluetooth for data.
+</When>
+
+## 2. Display
+
+Panel: <Decision id="display" /> → **<Choice id="display" />**
+
+<When expr="display == oled_touch">
+The OLED touchscreen uses the most power, so it cannot be combined with the NiMH pack.
+</When>
+
+## 3. Battery Pack
+
+Pack (exclusive): <Decision id="battery" /> → **<Choice id="battery" />** (<Value>battery.capacity_mah</Value> mAh)
+
+<When expr="battery == lipo_ext">
+The extended Li-Po pouch needs swelling clearance in the mechanical stack-up.
+</When>
+
+## 4. Security Module
+
+Module: <Decision id="security_module" /> → **<Choice id="security_module" />**
+
+## 5. Budgets and Thresholds
+
+- BOM cost ceiling: <Decision id="cost_budget" />
+- Minimum battery-life score: <Decision id="min_batterylife" />
+- Minimum security score: <Decision id="min_security" />
+
+<Constraint expr="101 + bluetooth.cost + wifi.cost + display.cost + battery.cost + security_module.cost <= cost_budget" />
+<Constraint expr="-12 + bluetooth.batterylife + wifi.batterylife + display.batterylife + battery.batterylife + security_module.batterylife >= min_batterylife" />
+<Constraint expr="43 + bluetooth.security + wifi.security + display.security + battery.security + security_module.security >= min_security" />
+
+## 6. Derived Totals
+
+| Metric | Total (including Connectivity base) |
+|---|---|
+| total_cost | <Value>101 + sum(cost)</Value> |
+| total_batterylife | <Value>-12 + sum(batterylife)</Value> |
+| total_security | <Value>43 + sum(security)</Value> |
+| total_productivity | <Value>14 + sum(productivity)</Value> |
+| Cost headroom | <Value>cost_budget - (101 + sum(cost))</Value> |
+
+## 7. Subsystem Bring-up Order
+
+Battery bring-up must come before connectivity and display. Connectivity must come before security provisioning.
+
+<Decision id="integration_order" />
+
+<Permutation id="integration_order">
+<Item id="battery">Validate the PMIC, the charge path, and fuel-gauge calibration for the selected pack.</Item>
+<Item id="connectivity">Bring up the Bluetooth stack and the optional WiFi radio, then run RF coexistence tests.</Item>
+<Item id="security">Provision keys into the selected security module and verify secure pairing.</Item>
+<Item id="display">Integrate the panel driver and measure the display power budget.</Item>
+</Permutation>
+
+## 8. Optimization Objectives
+
+Following the ClaferMoo multi-objective setup, the design aims to **maximize** total_productivity, total_batterylife, and total_security, and to **minimize** total_cost. All hard budgets above must still hold.

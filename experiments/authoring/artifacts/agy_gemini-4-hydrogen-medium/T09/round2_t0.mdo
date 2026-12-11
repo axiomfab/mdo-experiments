@@ -1,0 +1,174 @@
+---
+title: "Multi-City European Trip Sequencing (3 Cities)"
+version: "0.1.0"
+decisions:
+  city_order:
+    label: "City Visit Sequence"
+    type: permutation
+    status: locked
+    selected: [oslo, dublin, valencia]
+    confidence:
+      - order: [oslo, dublin, valencia]
+        weight: 85
+      - order: [valencia, dublin, oslo]
+        weight: 15
+    rationale: "Dublin is the sole direct-flight hub; placing Oslo first and Valencia last aligns Valencia with days 5 to 9 for the relatives visit."
+    items:
+      oslo:
+        label: "Oslo"
+        summary: "Norwegian capital leg with direct flight connection to Dublin."
+      dublin:
+        label: "Dublin"
+        summary: "Central direct-flight hub linking Oslo and Valencia."
+      valencia:
+        label: "Valencia"
+        summary: "Spanish coastal leg with direct flight connection to Dublin."
+  relatives_visit:
+    label: "Visit Relatives in Valencia (Days 5-9)"
+    type: boolean
+    status: locked
+    selected: true
+    rationale: "Upstream trip specification requires visiting relatives in Valencia between day 5 and day 9."
+    options:
+      true:
+        summary: "Schedule Valencia in the day 5 to day 9 window at the end of the itinerary."
+        pros:
+          - "Satisfies the day 5 to day 9 relatives availability window"
+      false:
+        summary: "Drop the day 5 to day 9 relatives window, allowing Valencia to be visited first."
+        cons:
+          - "Misses the scheduled relatives visit window in Valencia"
+  oslo_days:
+    label: "Oslo Stay (Days)"
+    type: integer
+    status: open
+    selected: 3
+    min: 2
+    max: 4
+    step: 1
+    rationale: "Target stay is 3 days in Oslo. Operational risk: winter weather or Gardermoen airport rail delays can compress day 1; fallback is stepping down to 2 days (re-allocating 1 day to Valencia) or expanding to 4 days as a schedule buffer."
+    attributes:
+      hotel_eur: 160
+  dublin_days:
+    label: "Dublin Stay (Days)"
+    type: integer
+    status: open
+    selected: 3
+    min: 2
+    max: 4
+    step: 1
+    rationale: "Target stay is 3 days in Dublin."
+    attributes:
+      hotel_eur: 145
+  valencia_days:
+    label: "Valencia Stay (Days)"
+    type: integer
+    status: open
+    selected: 5
+    min: 4
+    max: 6
+    step: 1
+    rationale: "Target stay is 5 days in Valencia."
+    attributes:
+      hotel_eur: 110
+  flight_fare_tier:
+    label: "Direct Flight Fare Tier"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      economy_saver: 65
+      flex_plus: 35
+    rationale: "Economy Saver meets budget with margin; Flex Plus adds checked baggage and free schedule changes."
+    options:
+      economy_saver:
+        label: "Economy Saver"
+        summary: "Non-refundable direct flights with cabin baggage only."
+        pros:
+          - "Lowest airfare across both direct-flight legs"
+        cons:
+          - "No free flight changes and 10 kg baggage cap"
+        attributes:
+          flight_eur: 320
+          bag_kg: 10
+      flex_plus:
+        label: "Flex Plus"
+        summary: "Changeable direct-flight tickets with checked luggage included."
+        pros:
+          - "23 kg checked baggage and same-day rebooking flexibility"
+        cons:
+          - "Higher upfront ticket cost"
+        attributes:
+          flight_eur: 490
+          bag_kg: 23
+constraints:
+  - "city_order.dublin.pos == 2"
+  - "relatives_visit == true => city_order.oslo before city_order.valencia"
+  - "oslo_days + dublin_days + valencia_days == 11"
+  - "sum(hotel_eur) + flight_fare_tier.flight_eur <= 2000"
+comments:
+  - id: "rev_r2_1"
+    target: "oslo_days"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'oslo_days' and reflect it in the body prose without modifying locked decision 'city_order'."
+---
+
+# Multi-City European Trip Sequencing
+
+This specification models the 9-day, 3-city European itinerary (`trip_planning_example_10`) using direct flights only between **Oslo**, **Dublin**, and **Valencia**. Because direct flights exist only for **Oslo–Dublin** and **Dublin–Valencia**, Dublin must serve as the intermediate hub (<Constraint expr="city_order.dublin.pos == 2" />).
+
+## Itinerary Overview
+
+- **Route Order:** <Choice id="city_order" /> (<Decision id="city_order" />)
+- **Relatives Window Constraint:** <Decision id="relatives_visit" />
+- **Direct Flight Fare:** <Decision id="flight_fare_tier" />
+- **Total Elapsed Calendar Days:** <Value expr="oslo_days + dublin_days + valencia_days - 2" format="0" /> days (accounting for 2 same-day flight transfer overlap days across 11 city-days)
+- **Estimated Total Cost (Hotel + Flights):** <Value expr="sum(hotel_eur) + flight_fare_tier.flight_eur" format="0" /> EUR (budget cap: 2,000 EUR)
+
+<When expr="city_order.oslo before city_order.valencia">
+**Forward Hub Route (Oslo -> Dublin -> Valencia):** Visiting Oslo first (days 1–3) and transiting through Dublin (days 3–5) places Valencia on days 5–9, matching the relatives visit window.
+</When>
+
+<When expr="city_order.valencia before city_order.oslo">
+**Reverse Hub Route (Valencia -> Dublin -> Oslo):** Starting in Valencia places the stay in days 1–5, which is only viable when the day 5–9 relatives visit constraint is disabled.
+</When>
+
+## City Legs & Stay Allocations
+
+Reorder the city blocks below to adjust the sequence, or tune individual stay durations (subject to the 11 city-day / 9 elapsed-day total):
+
+<Permutation id="city_order">
+  <Item id="oslo">
+  ### Oslo
+  - **Planned Stay:** <Decision id="oslo_days" /> days (160 EUR/day lodging)
+  - **Flight Connection:** Direct flight to/from Dublin only.
+  - **Operational Risk & Fallback:** Winter weather or Gardermoen airport rail delays can compress day 1; step down to 2 days (shifting 1 day to Valencia) if arrival slips, or use 4 days as a schedule buffer.
+  </Item>
+  <Item id="dublin">
+  ### Dublin
+  - **Planned Stay:** <Decision id="dublin_days" /> days (145 EUR/day lodging)
+  - **Flight Connection:** Mandatory middle hub with direct flights to both Oslo and Valencia.
+  </Item>
+  <Item id="valencia">
+  ### Valencia
+  - **Planned Stay:** <Decision id="valencia_days" /> days (110 EUR/day lodging)
+  - **Flight Connection:** Direct flight to/from Dublin only.
+  <When expr="relatives_visit == true">
+  - **Schedule Note:** Relatives visit scheduled between day 5 and day 9.
+  </When>
+  <When expr="relatives_visit == false">
+  - **Schedule Note:** No fixed relatives window; Valencia may be scheduled at either end of the trip.
+  </When>
+  </Item>
+</Permutation>
+
+## Airfare & Baggage Policy
+
+<When expr="flight_fare_tier == economy_saver">
+Travel with carry-on luggage up to 10 kg per passenger on both direct flights (<Value expr="flight_fare_tier.flight_eur" format="0" /> EUR airfare).
+</When>
+
+<When expr="flight_fare_tier == flex_plus">
+Includes 23 kg checked baggage and flexible rebooking across both direct flights (<Value expr="flight_fare_tier.flight_eur" format="0" /> EUR airfare).
+</When>

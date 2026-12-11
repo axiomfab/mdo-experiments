@@ -1,0 +1,150 @@
+---
+title: "Equipment-Free 6-Day Home Strength & Hypertrophy Plan"
+version: "0.1.0"
+decisions:
+  split:
+    label: "Weekly 6-Day Split"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      ppl: 40
+      upper_lower: 40
+      full_body: 20
+    rationale: "Upper/Lower trains every muscle 3x per week. PPL has the lowest fatigue cost."
+    options:
+      ppl:
+        label: "Push / Pull / Legs x2"
+        summary: "Hits every muscle group 2x/week with high per-session focus and strong local recovery."
+        attributes: { time: 48, fatigue: 24, hypertrophy: 26 }
+      upper_lower:
+        label: "Upper / Lower x3"
+        summary: "Hits every muscle group 3x/week with volume spread evenly across 6 days."
+        attributes: { time: 52, fatigue: 28, hypertrophy: 29 }
+      full_body:
+        label: "Full-Body High-Frequency A/B x3"
+        summary: "Alternating A/B full-body sessions 6x/week."
+        cons:
+          - "Highest neural and systemic fatigue demand"
+        attributes: { time: 58, fatigue: 32, hypertrophy: 30 }
+  lower_track:
+    label: "Lower-Body Overload Track"
+    type: select
+    status: open
+    selected: null
+    options:
+      bulgarian:
+        label: "Tempo Bulgarian Split Squats + Single-Leg Glute Bridges"
+        summary: "Controlled rear-foot-elevated squats off a chair or couch; low joint stress."
+        attributes: { time: 8, fatigue: 6, hypertrophy: 15 }
+      pistol_nordic:
+        label: "Pistol Squat Progression + Nordic Hamstring Eccentrics"
+        summary: "Maximal unilateral quad and eccentric hamstring loading."
+        pros:
+          - "Highest lower-body hypertrophy score"
+        cons:
+          - "Very high recovery cost"
+        attributes: { time: 12, fatigue: 11, hypertrophy: 22 }
+      sissy_thrust:
+        label: "Bodyweight Sissy Squats + Elevated Hip Thrusts"
+        summary: "Deep knee-flexion quad stretch overload paired with glute and hamstring work."
+        attributes: { time: 10, fatigue: 8, hypertrophy: 18 }
+  core_protocol:
+    label: "Daily Core Integration Protocol"
+    type: select
+    status: open
+    selected: null
+    options:
+      hollow_plank:
+        label: "Hollow-Body & RKC Plank Holds"
+        summary: "Anti-extension isometric bracing with low fatigue overhead."
+        attributes: { time: 6, fatigue: 3, hypertrophy: 8 }
+      dragon_flag:
+        label: "Dragon-Flag Negatives & Strict V-Ups"
+        summary: "High-tension trunk flexion under load."
+        cons:
+          - "Heavily taxes the core and hip flexors"
+        attributes: { time: 9, fatigue: 6, hypertrophy: 14 }
+      towel_rollout:
+        label: "Sliding Towel Rollouts & Copenhagen Side Planks"
+        summary: "Dynamic anti-extension rollouts on a smooth floor plus oblique and adductor stability work."
+        attributes: { time: 8, fatigue: 5, hypertrophy: 12 }
+  myo_reps:
+    label: "Myo-Rep / Rest-Pause Finishers"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        summary: "Short 15-second rest-pause mini-sets on the final accessory sets."
+        attributes: { time: 4, fatigue: 7, hypertrophy: 10 }
+      false:
+        summary: "Accessory sets end at the prescribed reps."
+        attributes: { time: 0, fatigue: 0, hypertrophy: 0 }
+  deload:
+    label: "Scheduled Week-4 Deload Protocol"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        summary: "A planned 40% volume reduction every fourth week."
+        attributes: { time: 0, fatigue: -6, hypertrophy: 3 }
+      false:
+        summary: "Continuous loading with no planned deload weeks."
+        attributes: { time: 0, fatigue: 0, hypertrophy: 0 }
+constraints:
+  - "(split == full_body && myo_reps == true) => deload == true"
+  - "sum(fatigue) + 19 <= 62"
+  - "sum(time) + 20 <= 95"
+---
+
+# Equipment-Free 6-Day Home Strength & Hypertrophy Plan
+
+This plan uses <Decision id="split" /> for six training days per week, plus one full rest day. It needs no equipment and no pull-up bar, and it includes no cardio. Every muscle group is trained at least twice per week.
+
+## Fixed Baseline
+
+Back work always uses **Inverted Table Rows + Prone W/Y Holds** (8 min, fatigue 7, hypertrophy 18). Each primary compound gets **3 working sets** (12 min, fatigue 12, hypertrophy 15). Every set is taken 1–2 reps short of technical failure. This meets the PPL minimum of at least 3 sets. Slow-eccentric tempo is off, so no tempo-related guard applies. Together, these fixed items add 20 minutes, 19 fatigue, and 33 hypertrophy.
+
+Each session runs four blocks in this order: Joint Mobility & Activation Warm-Up, Primary Strength Compounds, Hypertrophy Accessory Supersets, and the Daily Ab & Core Finisher.
+
+<When expr="split == ppl">
+Push, pull, and leg days each repeat twice per week. Each session focuses hard on one movement pattern, which leaves plenty of local recovery time.
+</When>
+
+<When expr="split == upper_lower">
+Upper and lower days alternate, so every muscle group is trained three times per week with balanced volume.
+</When>
+
+<When expr="split == full_body">
+Full-body sessions A and B alternate six times per week. Monitor sleep and joint soreness closely, because this split has the highest systemic demand.
+</When>
+
+## Lower Body, Core, and Modifiers
+
+Leg overload uses <Decision id="lower_track" />. Every training day ends with <Decision id="core_protocol" />, so there is no separate ab day.
+
+<When expr="core_protocol == dragon_flag">
+Always do the heavy unilateral compounds before the dragon-flag work, so core stability is not pre-fatigued.
+</When>
+
+Finishers: <Decision id="myo_reps" />. Recovery: <Decision id="deload" />.
+
+<When expr="myo_reps == true">
+On the last set of each accessory superset, add rest-pause mini-sets with 15 seconds of rest between them to collect more effective reps.
+</When>
+
+<When expr="deload == true">
+Every fourth week, cut volume by 40%. This lowers cumulative fatigue and supports long-term gains.
+</When>
+
+<Constraint expr="split == full_body && myo_reps == true => deload == true" />
+
+## Budget Summary
+
+- **Session duration:** <Value expr="sum(time) + 20" /> minutes (cap: 95)
+- **Weekly fatigue score:** <Value expr="sum(fatigue) + 19" /> (ceiling: 62)
+- **Hypertrophy score:** <Value expr="sum(hypertrophy) + 33" /> (floor: 68)
+
+With the fixed baseline, the lowest possible hypertrophy score is 74, so every valid configuration clears the floor of 68. The fatigue ceiling and session time cap are the rules that actually limit how options can be combined.

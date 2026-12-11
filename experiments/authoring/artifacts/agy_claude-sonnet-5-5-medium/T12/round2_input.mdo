@@ -1,0 +1,224 @@
+---
+title: "Budgeted 5-Day Itinerary: Key West to Indiana"
+version: "0.1.0"
+decisions:
+  transport_mode:
+    label: "Transport Mode"
+    type: select
+    status: locked
+    selected: fly_rental
+    confidence:
+      fly_rental: 60
+      fly_rideshare: 25
+      drive_own: 15
+    rationale: "Key West to Indiana is about 1,500 road miles, so flying is the realistic choice for a 5-day trip."
+    options:
+      fly_rental:
+        label: "Flight + Rental Car"
+        summary: "Fly from Key West (EYW) via a hub to Indianapolis, then rent a car for inter-city travel."
+        details:
+          - "Round-trip airfare, 5-day rental, fuel and parking"
+        pros:
+          - "Flexible movement between the two Indiana cities"
+        cons:
+          - "Higher fixed cost"
+        attributes:
+          cost_usd: 780
+          travel_hours: 14
+      fly_rideshare:
+        label: "Flight + Rideshare/Bus"
+        summary: "Fly to Indianapolis and use rideshare or intercity bus between cities."
+        details:
+          - "Round-trip airfare plus local transfers"
+        pros:
+          - "Lower cost than renting a car"
+        cons:
+          - "Less flexible schedule"
+        attributes:
+          cost_usd: 620
+          travel_hours: 16
+      drive_own:
+        label: "Drive Own Car"
+        summary: "Two long driving days each way, with fuel and a transit-night stay."
+        details:
+          - "Fuel, tolls and an extra overnight stop"
+        cons:
+          - "Consumes most of the 5 days on the road"
+        attributes:
+          cost_usd: 900
+          travel_hours: 46
+  lodging_tier:
+    label: "Accommodation Tier"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      midscale: 55
+      budget: 35
+      upscale: 10
+    rationale: "Four nights of lodging across two cities."
+    options:
+      budget:
+        label: "Budget Motels"
+        summary: "Basic motels, 4 nights."
+        attributes:
+          cost_usd: 340
+          comfort: 2
+      midscale:
+        label: "Midscale Hotels"
+        summary: "Well-reviewed chain hotels, 4 nights."
+        attributes:
+          cost_usd: 560
+          comfort: 3
+      upscale:
+        label: "Upscale Hotels"
+        summary: "Full-service downtown hotels, 4 nights."
+        pros:
+          - "Highest comfort and central locations"
+        cons:
+          - "Consumes a large part of the budget"
+        attributes:
+          cost_usd: 980
+          comfort: 5
+  dining_package:
+    label: "Dining Package"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mixed: 60
+      casual: 30
+      fine: 10
+    options:
+      casual:
+        label: "Casual and Quick Meals"
+        summary: "Diners, cafes and fast casual for all meals."
+        attributes:
+          cost_usd: 250
+      mixed:
+        label: "Mixed Casual and Sit-Down"
+        summary: "Casual breakfast and lunch, sit-down dinners."
+        attributes:
+          cost_usd: 400
+      fine:
+        label: "Restaurant-Focused"
+        summary: "Sit-down restaurants and a signature dinner each night."
+        attributes:
+          cost_usd: 650
+  activity_package:
+    label: "Activity Package"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      museums: 50
+      sports_culture: 30
+      free_parks: 20
+    options:
+      free_parks:
+        label: "Parks and Free Sights"
+        summary: "Parks, public landmarks and walking tours."
+        attributes:
+          cost_usd: 40
+      museums:
+        label: "Museums and Attractions"
+        summary: "Children's museum, art museum and monument admissions."
+        attributes:
+          cost_usd: 140
+      sports_culture:
+        label: "Ticketed Sports and Culture"
+        summary: "A game or show plus top attractions."
+        attributes:
+          cost_usd: 320
+  second_city_extra_night:
+    label: "Extra Night in Second City"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Choose whether to shift one night to the second city for a slower pace."
+    options:
+      true:
+        summary: "Spend 3 nights in the second city."
+        attributes:
+          cost_usd: 60
+      false:
+        summary: "Split nights evenly, 2 and 2."
+        attributes:
+          cost_usd: 0
+  visit_order:
+    label: "City Visit Order"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      indianapolis:
+        label: "Indianapolis"
+        summary: "Arrival hub and largest city."
+      bloomington:
+        label: "Bloomington"
+        summary: "College town about 1 hour south of Indianapolis."
+    confidence:
+      - order: [indianapolis, bloomington]
+        weight: 70
+      - order: [bloomington, indianapolis]
+        weight: 30
+constraints:
+  - "sum(cost_usd) <= 2000"
+  - "transport_mode == drive_own => lodging_tier != upscale"
+  - "transport_mode == drive_own => second_city_extra_night == false"
+  - "lodging_tier == upscale => dining_package != fine"
+  - "activity_package == sports_culture => dining_package != fine"
+  - "transport_mode == fly_rideshare => visit_order.indianapolis before visit_order.bloomington"
+comments:
+  - id: "rev_r2_1"
+    target: "lodging_tier"
+    author: "reviewer"
+    resolved: false
+    text: "Add a concise operational risk or fallback detail bullet to options under 'lodging_tier' and reflect it in the body prose without modifying locked decision 'transport_mode'."
+---
+
+# Budgeted 5-Day Itinerary: Key West to Indiana
+
+The trip runs March 10–14, 2022, starts in Key West, and covers two Indiana cities within a $2,000 ceiling.
+
+## Transport
+
+We travel by <Decision id="transport_mode" />.
+
+<When expr="transport_mode == fly_rental">
+A round-trip flight via a hub to Indianapolis, plus a rental car, gives full flexibility between cities.
+</When>
+
+<When expr="transport_mode == fly_rideshare">
+A round-trip flight to Indianapolis is followed by rideshare or intercity bus between cities. Start in Indianapolis so the return flight departs from the hub.
+</When>
+
+<When expr="transport_mode == drive_own">
+Driving consumes roughly two days each way, leaving little time in Indiana. Lodging is capped below the upscale tier.
+</When>
+
+## Sequencing
+
+City order: <Decision id="visit_order" />. Extra night in the second city: <Decision id="second_city_extra_night" />.
+
+## Stay, Food and Activities
+
+- Lodging: <Decision id="lodging_tier" />
+- Dining: <Decision id="dining_package" />
+- Activities: <Decision id="activity_package" />
+
+<When expr="lodging_tier == upscale">
+Upscale lodging takes a large share of the budget, so dining stays below the restaurant-focused tier.
+</When>
+
+<When expr="activity_package == sports_culture">
+Ticketed events are booked in advance, and dining stays below the restaurant-focused tier.
+</When>
+
+## Budget
+
+Total estimated spend: <Value>sum(cost_usd)</Value> USD, against a hard ceiling of 2000 USD.
+
+<Constraint expr="sum(cost_usd) <= 2000" />
+
+Transport cost: <Value>transport_mode.cost_usd</Value> USD. Lodging cost: <Value>lodging_tier.cost_usd</Value> USD.

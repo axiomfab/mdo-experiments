@@ -1,0 +1,362 @@
+---
+title: "Attributed Bicycle Bill of Materials (Cost and Mass Sizing)"
+version: "0.1.0"
+decisions:
+  frame:
+    label: "Frame Material"
+    type: select
+    status: locked
+    selected: aluminum
+    rationale: "The frame takes up the most cost and mass, so it sets the trade-off for the rest of the bill of materials."
+    confidence:
+      aluminum: 55
+      carbon: 25
+      steel: 20
+    options:
+      aluminum:
+        label: "6061 Aluminum Frame"
+        summary: "Butted 6061-T6 aluminum frame with rack and fender mounts."
+        details:
+          - "Bare frame mass 1.60 kg"
+          - "Vertical dropouts with a thru-axle rear end"
+        pros:
+          - "Good stiffness-to-cost ratio"
+        cons:
+          - "Harsher ride than steel or carbon"
+        attributes:
+          cost: 450.00
+          weight: 1.60
+      carbon:
+        label: "Carbon Monocoque Frame"
+        summary: "Toray T700 monocoque frame aimed at the lowest mass."
+        details:
+          - "Bare frame mass 0.95 kg"
+          - "No rack eyelets and no horizontal dropouts"
+        pros:
+          - "Lightest option by 0.65 kg or more"
+        cons:
+          - "Highest cost"
+          - "Cannot mount a rear rack or an internal-gear hub"
+        attributes:
+          cost: 1200.00
+          weight: 0.95
+      steel:
+        label: "Chromoly Steel Frame"
+        summary: "4130 chromoly frame with horizontal track-style dropouts."
+        details:
+          - "Bare frame mass 2.30 kg"
+        pros:
+          - "Cheapest option, easy to repair, compliant ride"
+        cons:
+          - "Heaviest frame option"
+        attributes:
+          cost: 320.00
+          weight: 2.30
+  drivetrain:
+    label: "Drivetrain"
+    type: select
+    status: open
+    selected: null
+    rationale: "Choose by terrain range, maintenance load, and frame dropout compatibility."
+    options:
+      single_speed:
+        label: "Single Speed"
+        summary: "Single chainring and cog with a freewheel."
+        details:
+          - "Groupset mass 0.85 kg"
+          - "Operational risk: a worn freewheel pawl can slip under load; fallback is a spare 18T freewheel kept in workshop stock for a 10-minute swap"
+        pros:
+          - "Lowest cost, lowest mass, almost no maintenance"
+        cons:
+          - "No gear range for hills"
+        attributes:
+          cost: 89.99
+          weight: 0.85
+      derailleur_1x11:
+        label: "1x11 Derailleur"
+        summary: "Narrow-wide chainring with an 11-speed cassette and clutch derailleur."
+        details:
+          - "Groupset mass 1.45 kg"
+          - "Gear range of about 420%"
+          - "Operational risk: a bent derailleur hanger causes mis-shifts or a derailleur-into-spokes failure; fallback is a spare replaceable hanger plus a chain tool to shorten the chain into single-speed get-home mode"
+        attributes:
+          cost: 349.50
+          weight: 1.45
+      hub_8speed:
+        label: "8-Speed Internal Hub"
+        summary: "Sealed 8-speed internal-gear hub with a chain tensioner."
+        details:
+          - "Groupset mass 1.95 kg"
+          - "Operational risk: a stretched shift cable or a slipping tensioner drops the hub out of index; fallback is to re-index at the hub cassette joint, then ride locked in 5th gear until serviced"
+        pros:
+          - "Sealed against weather, and you can shift while stopped"
+        cons:
+          - "Heaviest drivetrain; needs horizontal dropouts or a tensioner-compatible frame"
+        attributes:
+          cost: 289.00
+          weight: 1.95
+  wheelset:
+    label: "Wheelset"
+    type: select
+    status: open
+    selected: null
+    options:
+      alloy_rim:
+        label: "Alloy Rim Wheelset"
+        summary: "32-spoke double-wall alloy rims with a machined brake track."
+        details:
+          - "Pair mass 1.90 kg"
+        attributes:
+          cost: 249.99
+          weight: 1.90
+      carbon_deep:
+        label: "Carbon Deep-Section Wheelset"
+        summary: "45 mm deep carbon rims built for disc brakes."
+        details:
+          - "Pair mass 1.45 kg"
+        pros:
+          - "Saves 0.45 kg and improves aerodynamics"
+        cons:
+          - "Rims have no brake track, so a disc brake is required"
+        attributes:
+          cost: 899.00
+          weight: 1.45
+  brake:
+    label: "Brake System"
+    type: select
+    status: open
+    selected: null
+    options:
+      rim_caliper:
+        label: "Rim Caliper"
+        summary: "Dual-pivot calipers that brake on an alloy rim track."
+        details:
+          - "Set mass 0.35 kg"
+        cons:
+          - "Limits tire clearance to 28 mm"
+        attributes:
+          cost: 59.95
+          weight: 0.35
+      mech_disc:
+        label: "Mechanical Disc"
+        summary: "Cable-actuated 160 mm disc calipers."
+        details:
+          - "Set mass 0.70 kg"
+        attributes:
+          cost: 129.90
+          weight: 0.70
+      hydraulic_disc:
+        label: "Hydraulic Disc"
+        summary: "Self-adjusting hydraulic disc brakes with 160 mm rotors."
+        details:
+          - "Set mass 0.60 kg"
+        pros:
+          - "Strongest modulation in wet weather"
+        cons:
+          - "Needs periodic bleeding"
+        attributes:
+          cost: 249.00
+          weight: 0.60
+  light:
+    label: "Light"
+    type: select
+    status: open
+    selected: null
+    rationale: "Optional Light feature from Bike.cfr (cost 19.99, weight 0.25)."
+    options:
+      fitted:
+        label: "Light Fitted"
+        summary: "USB-rechargeable front and rear light set."
+        attributes:
+          cost: 19.99
+          weight: 0.25
+      omitted:
+        label: "No Light"
+        summary: "No light fitted."
+        attributes:
+          cost: 0
+          weight: 0
+  rack:
+    label: "Rear Rack"
+    type: select
+    status: open
+    selected: null
+    rationale: "Optional Rack feature from Bike.cfr (cost 34.5, weight 1.2)."
+    options:
+      fitted:
+        label: "Rack Fitted"
+        summary: "Alloy rear rack rated for 25 kg, mounted on frame eyelets."
+        attributes:
+          cost: 34.50
+          weight: 1.20
+      omitted:
+        label: "No Rack"
+        summary: "No rack fitted."
+        attributes:
+          cost: 0
+          weight: 0
+  bell:
+    label: "Bell"
+    type: select
+    status: locked
+    selected: fitted
+    rationale: "Locked: road-traffic rules require an audible warning device. Optional Bell feature from Bike.cfr (cost 4.75, weight 0.05)."
+    options:
+      fitted:
+        label: "Bell Fitted"
+        summary: "Brass ping bell mounted on the handlebar."
+        attributes:
+          cost: 4.75
+          weight: 0.05
+      omitted:
+        label: "No Bell"
+        summary: "No bell fitted."
+        attributes:
+          cost: 0
+          weight: 0
+  max_cost:
+    label: "Component Cost Budget (USD)"
+    type: number
+    status: open
+    selected: null
+    values: [1000, 1500, 2500]
+    rationale: "Hard cap on the summed decimal cost of all attributed components."
+  tire_width_mm:
+    label: "Tire Width (mm)"
+    type: integer
+    status: open
+    selected: null
+    values: [25, 28, 32, 40]
+    rationale: "Tire width is limited by the brake clearance."
+  frame_size_cm:
+    label: "Frame Size (cm)"
+    type: integer
+    status: open
+    selected: null
+    min: 48
+    max: 60
+    step: 2
+    rationale: "Seat-tube length chosen to fit the rider's inseam."
+  assembly_order:
+    label: "Assembly Sequence"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      frame_prep:
+        label: "Frame Prep and Headset Press"
+        summary: "Face the bottom-bracket shell and press in the headset cups."
+      drivetrain_install:
+        label: "Drivetrain Install"
+        summary: "Fit the crank, chain, and shifting or hub components."
+      wheel_install:
+        label: "Wheel and Tire Install"
+        summary: "Mount the tires, seat the beads, and fit the wheels."
+      brake_setup:
+        label: "Brake Setup"
+        summary: "Align the calipers or rotors, then bleed or tension the brakes."
+      accessory_fit:
+        label: "Accessory Fit"
+        summary: "Mount the light, rack, and bell."
+constraints:
+  - "frame.weight + drivetrain.weight + wheelset.weight + brake.weight + light.weight + rack.weight + bell.weight <= 7.5"
+  - "frame.cost + drivetrain.cost + wheelset.cost + brake.cost + light.cost + rack.cost + bell.cost <= max_cost"
+  - "wheelset == carbon_deep => brake != rim_caliper"
+  - "frame == carbon => rack != fitted"
+  - "frame == carbon => drivetrain != hub_8speed"
+  - "rack == fitted => light == fitted"
+  - "brake == rim_caliper => tire_width_mm <= 28"
+  - "assembly_order.frame_prep.pos == 1"
+  - "assembly_order.wheel_install before assembly_order.brake_setup"
+comments:
+  - id: "rev_r2_1"
+    target: "drivetrain"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'drivetrain' and reflect it in the body prose without modifying locked decision 'frame'."
+---
+
+# Attributed Bicycle Bill of Materials
+
+This document models the ClaferMoo `Bike.cfr` benchmark. Every `Feature` has a decimal `cost` (USD) and `weight` (kg) with two fractional digits. The mandatory features are frame, drivetrain, wheelset, and brake. Light, rack, and bell are optional add-ons. The full configuration must fit both a cost budget and a total component mass budget of 7.5 kg.
+
+## Core Components
+
+- **Frame:** <Decision id="frame" /> in size <Decision id="frame_size_cm" /> cm
+- **Drivetrain:** <Decision id="drivetrain" />
+- **Wheelset:** <Decision id="wheelset" /> with <Decision id="tire_width_mm" /> mm tires
+- **Brakes:** <Decision id="brake" />
+
+<Constraint expr="wheelset == carbon_deep => brake != rim_caliper" />
+
+<When expr="frame == carbon">
+- **Carbon frame:** There are no rack eyelets and no horizontal dropouts, so the rear rack and the internal-gear hub are not allowed. Torque all clamps to 5 Nm or less, using carbon assembly paste.
+</When>
+
+<When expr="frame == steel">
+- **Steel frame:** The horizontal dropouts take a single-speed or internal-hub chain line without a tensioner. Apply frame-saver inside the tubes before assembly.
+</When>
+
+<When expr="frame == aluminum">
+- **Aluminum frame:** The thru-axle rear end works with every drivetrain. Use the eyelets for the rack if it is selected.
+</When>
+
+### Drivetrain Operational Risk and Fallback
+
+<When expr="drivetrain == single_speed">
+- **Single speed:** The main risk is freewheel pawl slip under high torque. Keep a spare 18T freewheel in workshop stock so it can be swapped in about 10 minutes.
+</When>
+
+<When expr="drivetrain == derailleur_1x11">
+- **1x11 derailleur:** A bent derailleur hanger causes mis-shifts and can put the derailleur into the spokes. Carry a spare replaceable hanger. As a roadside fallback, shorten the chain with a chain tool to ride home on a single gear.
+</When>
+
+<When expr="drivetrain == hub_8speed">
+- **8-speed internal hub:** Cable stretch or a slipping chain tensioner knocks the hub out of index. Re-index at the hub cassette joint. If that fails, ride locked in 5th gear until the bike is serviced.
+</When>
+
+<When expr="brake == rim_caliper">
+- **Rim brakes:** The caliper reach limits tires to 28 mm or narrower, and the rim brake track must stay free of grease.
+</When>
+
+<When expr="brake == hydraulic_disc">
+- **Hydraulic discs:** Bleed with mineral oil after routing the hoses. Bed in the 160 mm rotors with 20 stops before handover.
+</When>
+
+<When expr="brake == mech_disc">
+- **Mechanical discs:** Set pad clearance with the inboard adjuster and re-tension the cable after a 50 km stretch-in.
+</When>
+
+<Constraint expr="brake == rim_caliper => tire_width_mm <= 28" />
+
+## Accessories
+
+- Light: <Decision id="light" />
+- Rear rack: <Decision id="rack" />
+- Bell: <Decision id="bell" />
+
+<Constraint expr="rack == fitted => light == fitted" />
+
+<When expr="rack == fitted">
+- **Commuter load-out:** The rack adds 1.20 kg and requires the light, for visibility when loaded. Check the 25 kg rack rating against the rider's typical load.
+</When>
+
+## Budgets and Derived Totals
+
+- Cost budget: <Decision id="max_cost" /> USD
+- Total component cost: <Value expr="frame.cost + drivetrain.cost + wheelset.cost + brake.cost + light.cost + rack.cost + bell.cost" format="$0.00" />
+- Total component mass: <Value expr="frame.weight + drivetrain.weight + wheelset.weight + brake.weight + light.weight + rack.weight + bell.weight" format="0.00" /> kg (cap: 7.50 kg)
+- Accessory cost: <Value expr="light.cost + rack.cost + bell.cost" format="$0.00" />
+- Rolling-stock mass (wheels and brakes): <Value expr="wheelset.weight + brake.weight" format="0.00" /> kg
+
+<Constraint expr="frame.cost + drivetrain.cost + wheelset.cost + brake.cost + light.cost + rack.cost + bell.cost <= max_cost" />
+
+<Constraint expr="frame.weight + drivetrain.weight + wheelset.weight + brake.weight + light.weight + rack.weight + bell.weight <= 7.5" />
+
+## Assembly Sequence
+
+<Decision id="assembly_order" />
+
+Frame prep always comes first. Wheels must be mounted before the brakes are set up, because caliper and rotor alignment depend on the seated wheel.
+
+<Constraint expr="assembly_order.wheel_install before assembly_order.brake_setup" />

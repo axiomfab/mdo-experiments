@@ -1,0 +1,365 @@
+---
+title: "Attributed Bicycle Bill of Materials (Cost and Mass Sizing)"
+version: "0.1.0"
+decisions:
+  frame:
+    label: "Frame Architecture"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      alloy_commuter: 50
+      steel_touring: 35
+      carbon_road: 15
+    rationale: "Balances structural stiffness, cargo-mounting eyelets, and total BOM mass."
+    options:
+      steel_touring:
+        label: "Chromoly Steel Touring"
+        summary: "Double-butted 4130 chromoly frame with full rack and fender bosses."
+        details:
+          - "Threaded bottom bracket shell with rear dropout rack eyelets"
+          - "Field-repairable steel tubing rated for loaded touring"
+        pros:
+          - "Lowest frame cost and high impact durability"
+        cons:
+          - "Heaviest frame option, tightening mass margins with accessories"
+        attributes:
+          cost_usd: 260
+          weight_kg: 2.25
+      alloy_commuter:
+        label: "Hydroformed Alloy Commuter"
+        summary: "6061-T6 aluminum frame balancing everyday utility and moderate mass."
+        details:
+          - "Internal cable routing with rear cargo rack mounts"
+          - "Corrosion-resistant anodized finish"
+        pros:
+          - "Strong stiffness-to-weight ratio while retaining rack compatibility"
+        cons:
+          - "Transfers more high-frequency road vibration than steel or carbon"
+        attributes:
+          cost_usd: 340
+          weight_kg: 1.75
+      carbon_road:
+        label: "Monocoque Carbon Road"
+        summary: "High-modulus carbon layup optimized for low mass and geared road efficiency."
+        details:
+          - "No rear rack eyelets; geared derailleur hanger only"
+          - "Tapered head tube for precision handling"
+        pros:
+          - "Lowest frame mass in the catalog"
+        cons:
+          - "Highest cost and incompatible with rear cargo racks or single-speed drivetrains"
+        attributes:
+          cost_usd: 560
+          weight_kg: 1.15
+  drivetrain:
+    label: "Drivetrain Group"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      nine_speed: 45
+      single_speed: 30
+      eleven_speed: 25
+    rationale: "Selects gear range and mechanical complexity against mass and budget limits."
+    options:
+      single_speed:
+        label: "Single-Speed Belt/Chain"
+        summary: "Fixed-ratio 46x17 drive with minimal moving parts."
+        details:
+          - "No derailleurs, shift cables, or rear cassette"
+        pros:
+          - "Lowest cost, lowest mass, and minimal maintenance"
+        cons:
+          - "Unsuited to steep gradients and excluded on carbon road frames"
+        attributes:
+          cost_usd: 95
+          weight_kg: 0.85
+      nine_speed:
+        label: "9-Speed Mechanical"
+        summary: "1x9 wide-range commuter and touring drivetrain (11-36T cassette)."
+        details:
+          - "Robust steel cassette cogs with standard mechanical shifter"
+        pros:
+          - "Broad gear range at moderate replacement cost"
+        cons:
+          - "Heaviest drivetrain assembly due to steel cassette and derailleur"
+        attributes:
+          cost_usd: 185
+          weight_kg: 1.35
+      eleven_speed:
+        label: "11-Speed Performance"
+        summary: "Close-ratio 11-speed alloy-spider drivetrain with crisp indexed shifting."
+        details:
+          - "Hollow-pin chain and machined alloy cassette carrier"
+        pros:
+          - "Lighter than 9-speed with tighter cadence steps"
+        cons:
+          - "Highest drivetrain cost, limiting headroom for premium wheels or frames"
+        attributes:
+          cost_usd: 310
+          weight_kg: 1.10
+  wheelset:
+    label: "Wheelset"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      alloy_clincher: 45
+      tubeless_gravel: 35
+      carbon_aero: 20
+    rationale: "Determines rotational mass, tire compatibility, and braking interface."
+    options:
+      alloy_clincher:
+        label: "Alloy Box-Section Clincher"
+        summary: "32-spoke double-wall aluminum rims with machined brake tracks."
+        details:
+          - "Compatible with rim caliper and mechanical disc hubs"
+          - "High spoke count suited to utility and cargo loads"
+        pros:
+          - "Lowest cost and easy to true with standard tools"
+        cons:
+          - "Heaviest wheelset and not offered with hydraulic disc hubs"
+        attributes:
+          cost_usd: 160
+          weight_kg: 1.95
+      tubeless_gravel:
+        label: "Tubeless Gravel Alloy"
+        summary: "23 mm internal-width tubeless-ready disc rims for mixed surfaces."
+        details:
+          - "Centerlock disc hubs without rim brake track"
+          - "Rated for loaded commuting and rear cargo racks"
+        pros:
+          - "Lower puncture risk and strong all-weather disc compatibility"
+        cons:
+          - "Incompatible with rim caliper brakes"
+        attributes:
+          cost_usd: 245
+          weight_kg: 1.70
+      carbon_aero:
+        label: "Carbon Aero Section"
+        summary: "40 mm deep carbon clincher wheelset for reduced drag and low rotational mass."
+        details:
+          - "24-spoke bladed lacing; not rated for rear cargo rack loads"
+        pros:
+          - "Lightest wheelset with highest aerodynamic efficiency"
+        cons:
+          - "High unit cost and excluded when a rear cargo rack is fitted"
+        attributes:
+          cost_usd: 420
+          weight_kg: 1.45
+  brakes:
+    label: "Brake System"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mech_disc: 40
+      rim_caliper: 35
+      hydro_disc: 25
+    rationale: "Balances wet-weather stopping power, serviceability, and wheelset compatibility."
+    options:
+      rim_caliper:
+        label: "Dual-Pivot Rim Caliper"
+        summary: "Lightweight cable-actuated calipers clamping machined rim tracks."
+        details:
+          - "Standard braided steel cables and replaceable cartridge pads"
+        pros:
+          - "Lowest cost and lightest brake assembly"
+        cons:
+          - "Reduced wet-weather modulation and incompatible with disc-only gravel wheels"
+        attributes:
+          cost_usd: 65
+          weight_kg: 0.45
+      mech_disc:
+        label: "Mechanical Disc"
+        summary: "Cable-actuated dual-piston disc calipers with 160 mm steel rotors."
+        details:
+          - "Uses standard brake levers without hydraulic fluid lines"
+        pros:
+          - "Consistent wet braking with simple roadside cable adjustments"
+        cons:
+          - "Heaviest brake option due to rotors and mechanical calipers"
+        attributes:
+          cost_usd: 115
+          weight_kg: 0.72
+      hydro_disc:
+        label: "Hydraulic Disc"
+        summary: "Mineral-oil hydraulic disc brakes with self-adjusting pads and 160 mm rotors."
+        details:
+          - "Requires disc-rated tubeless gravel or carbon aero wheelset"
+        pros:
+          - "Best modulation and lowest lever effort under steep or wet descents"
+        cons:
+          - "Highest cost and requires periodic hydraulic bleed service"
+        attributes:
+          cost_usd: 195
+          weight_kg: 0.68
+  front_light:
+    label: "Front LED Light"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Adds dusk and night visibility at modest cost and mass."
+    options:
+      true:
+        summary: "USB-rechargeable 400-lumen handlebar LED headlight included."
+        details:
+          - "Quick-release bar mount with 4-hour runtime"
+        attributes:
+          cost_usd: 19.99
+          weight_kg: 0.25
+      false:
+        summary: "No integrated front light in the factory BOM."
+        attributes:
+          cost_usd: 0
+          weight_kg: 0
+  cargo_rack:
+    label: "Rear Cargo Rack"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      false: 70
+      true: 30
+    rationale: "Enables pannier hauling on alloy or steel frames with load-rated wheels."
+    options:
+      true:
+        summary: "Tubular alloy rear pannier rack rated to 25 kg payload."
+        details:
+          - "Requires frame rack eyelets and non-aero load-rated wheelset"
+        pros:
+          - "Supports daily commuting panniers and touring bags"
+        cons:
+          - "Adds 1.20 kg to BOM mass and restricts frame and wheelset choices"
+        attributes:
+          cost_usd: 34.50
+          weight_kg: 1.20
+      false:
+        summary: "No rear cargo rack fitted."
+        attributes:
+          cost_usd: 0
+          weight_kg: 0
+  handlebar_bell:
+    label: "Handlebar Bell"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Low-mass audible warning device for shared paths and urban traffic."
+    options:
+      true:
+        summary: "Brass-dome handlebar bell mounted beside the stem."
+        attributes:
+          cost_usd: 4.75
+          weight_kg: 0.05
+      false:
+        summary: "No handlebar bell included."
+        attributes:
+          cost_usd: 0
+          weight_kg: 0
+  bottle_cages:
+    label: "Bottle Cages"
+    type: integer
+    status: open
+    selected: null
+    min: 0
+    max: 2
+    step: 1
+    rationale: "Number of alloy water-bottle cages mounted to the main triangle bosses (0 to 2)."
+    attributes:
+      cost_usd: 15
+      weight_kg: 0.05
+constraints:
+  - "wheelset == tubeless_gravel => brakes != rim_caliper"
+  - "frame == carbon_road => cargo_rack == false"
+  - "frame == carbon_road => drivetrain != single_speed"
+  - "brakes == hydro_disc => wheelset != alloy_clincher"
+  - "cargo_rack == true => wheelset != carbon_aero"
+---
+
+# Attributed Bicycle Bill of Materials (Cost and Mass Sizing)
+
+This specification models the configurable mechanical Bill of Materials (BOM) for a production bicycle platform, adapted from the attributed decimal cost-and-weight `Bike.cfr` benchmark. Every option carries exact unit cost (`cost_usd`) and mass (`weight_kg`) attributes so that architectural trade-offs and hard system budgets are enforced jointly.
+
+## System Budget Envelope & Live Totals
+
+The configurable BOM subtotal tracks the four core mechanical assemblies plus optional commuter accessories and frame-mounted hydration hardware (excluding fixed cockpit, saddle, and pedal baseline parts):
+
+- **Total Configurable BOM Cost:** <Value expr="sum(cost_usd)" format="$0.00" />
+- **Core Mechanical Subtotal:** <Value expr="frame.cost_usd + drivetrain.cost_usd + wheelset.cost_usd + brakes.cost_usd" format="$0.00" />
+- **Total Configurable BOM Mass:** <Value expr="sum(weight_kg)" format="0.00" /> kg
+- **Cost-to-Mass Ratio:** <Value expr="sum(cost_usd) / sum(weight_kg)" format="$0.00" /> / kg
+
+All feasible builds must satisfy both the decimal cost ceiling and the total configurable mass ceiling:
+
+<Constraint expr="sum(cost_usd) <= 1090" />
+
+<Constraint expr="sum(weight_kg) <= 6.75" />
+
+## Core Mechanical Assemblies
+
+The chassis is built around <Decision id="frame" />, paired with <Decision id="drivetrain" />, rolling on <Decision id="wheelset" />, and stopped by <Decision id="brakes" />.
+
+<When expr="frame == steel_touring">
+- **Chromoly Steel Chassis Notes:** Apply anti-corrosion framesaver treatment inside the main tubes prior to assembly. Because the steel frame carries a 2.25 kg mass baseline, pairing it with a rear cargo rack requires lightweight drivetrain and accessory selections to remain under the 6.75 kg mass cap.
+
+</When>
+
+<When expr="frame == alloy_commuter">
+- **Alloy Commuter Chassis Notes:** Route shift and brake housings through the internal downtube ports with foam sleeves to prevent rattle. The 1.75 kg frame preserves headroom for either a rear cargo rack or hydraulic disc brakes.
+
+</When>
+
+<When expr="frame == carbon_road">
+- **Carbon Road Chassis Notes:** Torque all clamping bolts with a calibrated 4–5 Nm wrench and carbon assembly paste. Rear rack mounts are absent (`cargo_rack` is forced off) and a geared drivetrain is mandatory.
+
+</When>
+
+<When expr="drivetrain == single_speed">
+- **Single-Speed Tensioning:** Set chainline within 1 mm tolerance and verify horizontal dropout tension before final wheel torque.
+
+</When>
+
+<When expr="drivetrain != single_speed">
+- **Geared Drivetrain Setup:** Align the rear derailleur hanger with an alignment gauge, set high/low limit screws, and index cable tension across the full cassette range.
+
+</When>
+
+<When expr="brakes == rim_caliper">
+- **Rim Brake Interface:** Toe-in cartridge pads by 1 mm and inspect machined alloy rim brake tracks for clean alignment.
+
+</When>
+
+<When expr="brakes == mech_disc">
+- **Mechanical Disc Interface:** Bed in 160 mm steel rotors with 15 controlled stops and dial in the inboard pad adjuster for minimal lever throw.
+
+</When>
+
+<When expr="brakes == hydro_disc">
+- **Hydraulic Disc Interface:** Verify mineral-oil line routing, torque centerlock rotor lockrings to 40 Nm, and confirm firm lever bite before final QC sign-off.
+
+</When>
+
+## Commuter Accessories & Hydration Sizing
+
+Optional factory-installed accessories include <Decision id="front_light" />, <Decision id="cargo_rack" />, <Decision id="handlebar_bell" />, and <Decision id="bottle_cages" /> frame-mounted bottle cage(s).
+
+<When expr="cargo_rack == true">
+- **Cargo Rack Installation:** Secure the tubular alloy rack to the rear dropout eyelets and seatstay bridges using M5 stainless bolts with medium-strength threadlocker. Confirm clearance with the selected load-rated wheelset.
+
+</When>
+
+<When expr="front_light == true">
+- **Front Lighting Package:** Charge the 400-lumen LED unit to 80% storage state and mount the quick-release bracket beside the stem faceplate.
+
+</When>
+
+<When expr="handlebar_bell == true">
+- **Audible Warning Hardware:** Position the brass-dome bell within thumb reach of the left grip without obstructing brake lever throw.
+
+</When>
+
+<When expr="bottle_cages >= 1">
+- **Hydration Boss Hardware:** Install <Choice id="bottle_cages" /> alloy bottle cage(s) on the downtube and seat-tube M5 bosses with stainless washers.
+
+</When>

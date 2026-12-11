@@ -1,0 +1,315 @@
+---
+title: "Budgeted 3-Day Itinerary: St. Louis to Las Vegas ($1,300)"
+version: "0.1.0"
+decisions:
+  transport_mode:
+    label: "STL–LAS Flight Tier"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      nonstop_flight: 45
+      connecting_flight: 55
+    rationale: "One-stop economy flights preserve $150 of budget headroom for lodging or dining, while nonstop service protects Day 1 daylight."
+    options:
+      nonstop_flight:
+        label: "Nonstop Round-Trip Flight"
+        summary: "Direct STL to LAS service arriving before midday on March 29."
+        details:
+          - "Departs St. Louis Lambert (STL) at 08:15 CT and lands at Harry Reid (LAS) at 10:15 PT"
+          - "Return departure on March 31 at 16:30 PT"
+        pros:
+          - "Preserves full Day 1 afternoon for off-Strip excursions such as Red Rock Canyon"
+          - "Eliminates layover misconnection risk on a 3-day trip"
+        cons:
+          - "Consumes $560 of the $1,300 ceiling, ruling out Mid-Strip resort stays"
+        attributes:
+          cost_usd: 560
+          transit_hours: 4
+      connecting_flight:
+        label: "One-Stop Economy Flight"
+        summary: "Connecting STL to LAS economy fare arriving mid-afternoon on March 29."
+        details:
+          - "Includes one 90-minute hub layover in Denver or Dallas"
+          - "Lands at LAS at 14:45 PT on March 29"
+        pros:
+          - "Saves $150 compared to nonstop service, unlocking resort, fine-dining, or show upgrades"
+        cons:
+          - "Late afternoon arrival precludes scheduling Red Rock Canyon as the Day 1 opening block"
+        attributes:
+          cost_usd: 410
+          transit_hours: 7
+  accommodation:
+    label: "2-Night Lodging Tier"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      strip_resort: 15
+      off_strip_suite: 55
+      fremont_inn: 30
+    rationale: "An off-Strip suite balances Strip proximity with budget headroom across both flight tiers."
+    options:
+      strip_resort:
+        label: "Mid-Strip Resort (2 Nights)"
+        summary: "Central Las Vegas Boulevard resort stay for March 29–31 including resort fees."
+        details:
+          - "5-minute walk to Bellagio Fountains and central Strip attractions"
+          - "Includes nightly resort fee and municipal occupancy taxes"
+        pros:
+          - "Immediate walkable access to central Strip dining and landmarks"
+        cons:
+          - "Highest nightly rate ($580 total), requiring a connecting flight and casual dining to stay under $1,300"
+        attributes:
+          cost_usd: 580
+          strip_walk_min: 5
+      off_strip_suite:
+        label: "Off-Strip Suite Hotel (2 Nights)"
+        summary: "Quiet all-suite property one mile east of Las Vegas Boulevard with no resort fee."
+        details:
+          - "Complimentary shuttle to central Strip every 30 minutes"
+          - "Includes kitchenette and late-evening rideshare staging"
+        pros:
+          - "Compatible with every dining tier and with the evening Strip show"
+          - "No mandatory resort fee keeps total lodging predictable"
+        cons:
+          - "Requires a short shuttle or rideshare hop to reach Strip casinos"
+        attributes:
+          cost_usd: 450
+          strip_walk_min: 20
+      fremont_inn:
+        label: "Downtown Fremont Hotel (2 Nights)"
+        summary: "Historic Downtown hotel steps from the Fremont Street Experience and Arts District."
+        details:
+          - "Walkable to Fremont Street canopy, Neon Museum, and Main Street cafes"
+          - "20-minute rideshare south to central Strip venues"
+        pros:
+          - "Lowest 2-night lodging cost ($350), maximizing remaining budget buffer"
+        cons:
+          - "Too far from central Strip theaters for late-night Cirque show transit"
+        attributes:
+          cost_usd: 350
+          strip_walk_min: 35
+  dining_plan:
+    label: "3-Day Dining Package"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      signature_dining: 15
+      casual_bistro: 45
+      local_eats: 40
+    rationale: "Casual Strip and Downtown dining provides strong variety without crowding out flights or lodging."
+    options:
+      signature_dining:
+        label: "Strip Bistro & Steakhouse Package"
+        summary: "Reserved Strip sit-down dinners paired with cafe breakfasts across March 29–31."
+        details:
+          - "Includes two flagship Strip dinner reservations plus daily coffee and lunch"
+        pros:
+          - "Highlights Las Vegas culinary destinations on the Strip"
+        cons:
+          - "At $360, only fits the $1,300 budget with a connecting flight and off-Strip suite"
+        attributes:
+          cost_usd: 360
+      casual_bistro:
+        label: "Casual Dining & Food Halls"
+        summary: "Mid-range Strip food halls, Arts District bistros, and sit-down lunches."
+        details:
+          - "Covers three days of sit-down lunches, casual dinners, and cafe stops"
+        pros:
+          - "Fits every lodging tier while maintaining relaxed sit-down meals"
+        cons:
+          - "Leaves insufficient margin for adding an evening Cirque show ticket"
+        attributes:
+          cost_usd: 270
+      local_eats:
+        label: "Budget Diners & Cafes"
+        summary: "Neighborhood diners, taco counters, and quick-service coffee shops."
+        details:
+          - "Prioritizes fast counter service near the Arts District and off-Strip corridors"
+        pros:
+          - "Lowest 3-day food spend ($150), creating room for an evening show ticket"
+        cons:
+          - "Not paired with a Mid-Strip luxury resort stay"
+        attributes:
+          cost_usd: 150
+  evening_show:
+    label: "Evening Cirque Show Ticket"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 25
+      false: 75
+    rationale: "A Strip Cirque production is a signature experience but requires pairing an off-Strip stay with budget dining and a connecting flight."
+    options:
+      true:
+        summary: "Reserved Category 2 seat for an evening Cirque production on the Strip."
+        details:
+          - "21:30 showtime on March 30 with digital box-office pickup"
+        pros:
+          - "Adds a flagship Las Vegas live-entertainment centerpiece to the 3-day itinerary"
+        cons:
+          - "Adds $180 and requires staying on or near the Strip rather than Downtown"
+        attributes:
+          cost_usd: 180
+      false:
+        summary: "Focus evenings on free Strip spectacles, Bellagio Fountains, and Fremont light shows."
+        details:
+          - "Zero ticket outlay; keeps evening schedule flexible"
+        attributes:
+          cost_usd: 0
+  activity_sequence:
+    label: "3-Day Sightseeing Sequence"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [strip_walk, red_rock, fremont_arts]
+        weight: 55
+      - order: [strip_walk, fremont_arts, red_rock]
+        weight: 25
+      - order: [red_rock, strip_walk, fremont_arts]
+        weight: 20
+    rationale: "Sequences the three core sightseeing blocks across March 29–31 while respecting Day 1 arrival daylight."
+    items:
+      strip_walk:
+        label: "Strip & Bellagio Fountains"
+      red_rock:
+        label: "Red Rock Canyon Loop"
+      fremont_arts:
+        label: "Fremont Street & Arts District"
+constraints:
+  - "sum(cost_usd) <= 1300"
+  - "activity_sequence.strip_walk before activity_sequence.fremont_arts"
+  - "transport_mode == connecting_flight => activity_sequence.red_rock.pos != 1"
+  - "evening_show == true => accommodation != fremont_inn"
+  - "accommodation == strip_resort => dining_plan != local_eats"
+  - "accommodation == fremont_inn => dining_plan != signature_dining"
+---
+
+# Budgeted 3-Day Itinerary: St. Louis to Las Vegas ($1,300)
+
+This specification defines a 3-day travel plan departing **St. Louis (STL)** for **Las Vegas (LAS)** from **March 29 to March 31, 2022**, subject to a hard total budget ceiling of **$1,300**.
+
+## Executive Summary & Budget Envelope
+
+| Dimension | Active Selection | Cost / Metric |
+| :--- | :--- | :--- |
+| Flight Tier | <Choice id="transport_mode" /> | <Value format="$0.00">transport_mode.cost_usd</Value> |
+| 2-Night Lodging | <Choice id="accommodation" /> | <Value format="$0.00">accommodation.cost_usd</Value> |
+| 3-Day Dining | <Choice id="dining_plan" /> | <Value format="$0.00">dining_plan.cost_usd</Value> |
+| Evening Show | <Choice id="evening_show" /> | <Value format="$0.00">evening_show.cost_usd</Value> |
+| Sightseeing Order | <Choice id="activity_sequence" /> | 3 core blocks |
+| **Total Trip Spend** | **Hard ceiling: $1,300.00** | **<Value format="$0.00">sum(cost_usd)</Value>** |
+| **Remaining Buffer** | **Contingency & tips** | **<Value format="$0.00">1300 - sum(cost_usd)</Value>** |
+| **Average Daily Spend** | **Across 3 travel days** | **<Value format="$0.00">sum(cost_usd) / 3</Value>** |
+
+<Constraint expr="sum(cost_usd) <= 1300" />
+
+## 1. Air Transport (March 29 & March 31)
+
+Round-trip flights between St. Louis Lambert (STL) and Harry Reid International (LAS) use <Decision id="transport_mode" /> (<Value format="0">transport_mode.transit_hours</Value> hours outbound transit).
+
+<When expr="transport_mode == nonstop_flight">
+- **Early Arrival Advantage:** Landing at 10:15 PT on March 29 leaves a full afternoon window, allowing Red Rock Canyon to be scheduled immediately on Day 1 if desired.
+- **Budget Impact:** At $560 round-trip, lodging is constrained to Off-Strip or Downtown options to preserve dining headroom under $1,300.
+
+</When>
+
+<When expr="transport_mode == connecting_flight">
+- **Mid-Afternoon Arrival:** Landing at 14:45 PT on March 29 after a hub connection leaves insufficient afternoon daylight for the Red Rock Canyon scenic loop as the opening block.
+- **Budget Impact:** Saving $150 on airfare unlocks Mid-Strip resort stays, signature dining, or an evening Cirque show depending on the remaining selections.
+
+</When>
+
+<Constraint expr="transport_mode == connecting_flight => activity_sequence.red_rock.pos != 1" />
+
+## 2. Accommodation (2 Nights: March 29–31)
+
+Overnight lodging for both nights is booked at <Decision id="accommodation" />.
+
+<When expr="accommodation == strip_resort">
+- **Central Strip Base:** Walk directly to Bellagio Conservatory, Caesars Forum, and central Strip dining; pairs with casual sit-down dining rather than off-Strip budget diners.
+
+</When>
+
+<When expr="accommodation == off_strip_suite">
+- **Balanced Off-Strip Base:** Use the complimentary 30-minute shuttle for daytime Strip visits and short rideshares for late-evening returns; compatible with all dining tiers and evening shows.
+
+</When>
+
+<When expr="accommodation == fremont_inn">
+- **Downtown Fremont Base:** Stay within walking distance of the Fremont Street canopy and Arts District cafes; skip Strip signature steakhouses and late-night Strip theater transfers.
+
+</When>
+
+<Constraint expr="accommodation == strip_resort => dining_plan != local_eats" />
+<Constraint expr="accommodation == fremont_inn => dining_plan != signature_dining" />
+
+## 3. Dining & Evening Entertainment
+
+Meals across the three days follow <Decision id="dining_plan" />, with optional evening theater booking controlled by <Decision id="evening_show" />.
+
+<When expr="dining_plan == signature_dining">
+- **Reserved Strip Dining:** Book March 29 and March 30 dinner tables 14 days in advance to lock prix-fixe pricing within the $360 dining allocation.
+
+</When>
+
+<When expr="dining_plan == casual_bistro">
+- **Flexible Food Halls & Bistros:** Mix Strip food halls on Las Vegas Boulevard with independent bistros in the Arts District within the $270 allocation.
+
+</When>
+
+<When expr="dining_plan == local_eats">
+- **Local Diners & Counter Service:** Focus on neighborhood breakfast diners and quick-service lunch counters ($150 total), freeing budget for an optional evening show.
+
+</When>
+
+<When expr="evening_show == true">
+- **March 30 Evening Show:** Attend the 21:30 Strip Cirque performance ($180 ticket); requires lodging on or near the Strip for straightforward late-night return transit.
+
+</When>
+
+<When expr="evening_show == false">
+- **Free Evening Spectacles:** Pair the Bellagio Fountains water show with the Viva Vision light canopy on Fremont Street at zero ticket cost.
+
+</When>
+
+<Constraint expr="evening_show == true => accommodation != fremont_inn" />
+
+## 4. Day-by-Day Sightseeing Sequence (March 29–31)
+
+Reorder the three sightseeing blocks below to assign them across **Day 1 (March 29)**, **Day 2 (March 30)**, and **Day 3 (March 31)**. The Strip walk must precede the Downtown Fremont & Arts District visit so the itinerary progresses from Las Vegas Boulevard to historic Downtown.
+
+<Constraint expr="activity_sequence.strip_walk before activity_sequence.fremont_arts" />
+
+<When expr="activity_sequence.red_rock.pos == 1">
+- **Day 1 Canyon Pickup:** Pick up a half-day rental car directly from the LAS Rental Car Center after the morning nonstop arrival and head straight to the 13-mile Red Rock scenic loop before hotel check-in.
+
+</When>
+
+<Permutation id="activity_sequence">
+  <Item id="strip_walk">
+  ### Las Vegas Strip & Bellagio Fountains
+  Walk central Las Vegas Boulevard from the Bellagio Conservatory and Fountains north through the Venetian Grand Canal Shoppes.
+  - Self-guided walking route with zero admission fees.
+  - Best paired with sunset fountain shows every 15 minutes after dusk.
+
+  </Item>
+  <Item id="red_rock">
+  ### Red Rock Canyon Scenic Loop
+  Drive the 13-mile one-way Red Rock Canyon National Conservation Area scenic loop with short stops at Calico Basin and High Point Overlook.
+  - Requires a timed-entry reservation and 3.5 hours of daylight.
+  - Located 25 minutes west of Las Vegas Boulevard.
+
+  </Item>
+  <Item id="fremont_arts">
+  ### Fremont Street & Arts District
+  Explore Downtown Las Vegas starting at Main Street vintage galleries and coffee roasters in the Arts District before finishing under the Fremont Street Experience canopy.
+  - Walkable loop connecting Arts District breweries, Container Park, and Fremont Street.
+  - Ideal closing block before returning to the airport on March 31.
+
+  </Item>
+</Permutation>

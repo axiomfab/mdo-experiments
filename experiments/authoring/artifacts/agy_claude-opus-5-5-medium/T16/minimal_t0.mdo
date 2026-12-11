@@ -1,0 +1,475 @@
+---
+title: "Six-Day No-Equipment Home Hypertrophy & Strength Program"
+version: "0.1.0"
+decisions:
+  split:
+    label: "Weekly split architecture"
+    type: select
+    status: open
+    selected: ppl_2x
+    rationale: "Every muscle needs at least 2 sessions per week across 6 training days, with no cardio. Push/Pull/Legs run twice a week gives each muscle group exactly 2 high-volume sessions and 72+ hours of recovery between them."
+    confidence:
+      ppl_2x: 0.5
+      ul_fb: 0.3
+      full_body_6: 0.2
+    options:
+      ppl_2x:
+        label: "Push / Pull / Legs ×2"
+        summary: "Push A, Pull A, Legs A, Push B, Pull B, Legs B, Rest"
+        pros: ["High per-session volume per muscle", "Long recovery between hits", "Simple to follow"]
+        cons: ["Only 2× frequency, so a missed day drops a muscle to 1×"]
+        attributes:
+          freq_per_muscle: 2
+          fatigue: 3
+          min_session_minutes: 55
+      ul_fb:
+        label: "Upper / Lower / Full ×2"
+        summary: "Upper, Lower, Full, Upper, Lower, Full, Rest"
+        pros: ["About 3× frequency for most muscles", "Copes better with a missed session"]
+        cons: ["Full-body days are long", "Overlap between days adds joint stress"]
+        attributes:
+          freq_per_muscle: 3
+          fatigue: 4
+          min_session_minutes: 60
+      full_body_6:
+        label: "Full Body ×6 (Heavy/Light undulating)"
+        summary: "Alternates heavy-leverage days with lighter pump days"
+        pros: ["Highest frequency", "A lot of practice on hard skills such as pistols and archer push-ups"]
+        cons: ["Low volume per session per muscle", "Tendons and joints get little rest"]
+        attributes:
+          freq_per_muscle: 6
+          fatigue: 5
+          min_session_minutes: 45
+  pull_solution:
+    label: "Horizontal/vertical pulling without a bar"
+    type: select
+    status: open
+    selected: table_rows
+    rationale: "Without a pull-up bar, the back is the hardest area to load. The choice depends on what furniture is sturdy enough."
+    options:
+      table_rows:
+        label: "Inverted rows under a sturdy table"
+        summary: "Lie under a solid dining table, grip the edge and row your chest up to it"
+        pros: ["True loaded horizontal pull", "Load can be raised by elevating the feet"]
+        cons: ["Needs a heavy, stable table", "Range of motion is limited by table height"]
+        attributes:
+          lat_stimulus: 4
+          setup_risk: 2
+          fatigue: 2
+      door_towel_rows:
+        label: "Towel rows anchored in a closed door"
+        summary: "Knot a towel over the top of a closed door, or around both handles, and lean back to row"
+        pros: ["Works in any room", "Unilateral options"]
+        cons: ["The door and hinge must be solid", "Hard to overload for strong lifters"]
+        attributes:
+          lat_stimulus: 3
+          setup_risk: 3
+          fatigue: 2
+      floor_sliders:
+        label: "Floor slider pulldowns + prone isometrics"
+        summary: "Prone towel 'lat pulls' on a smooth floor, plus reverse snow angels"
+        pros: ["No anchor needed at all", "Very safe"]
+        cons: ["Weakest lat loading", "Mostly endurance stimulus"]
+        attributes:
+          lat_stimulus: 2
+          setup_risk: 1
+          fatigue: 1
+  progression:
+    label: "Progressive overload model"
+    type: select
+    status: open
+    selected: leverage_ladder
+    options:
+      double_progression:
+        label: "Double progression (reps then harder variation)"
+        summary: "Work from 8 to 15 reps, then move to the next harder variation"
+        attributes:
+          hypertrophy: 3
+          fatigue: 2
+      tempo_ladder:
+        label: "Tempo ladder (3-1-3 → 5-2-5)"
+        summary: "Lengthen the eccentric and add pauses before adding reps"
+        attributes:
+          hypertrophy: 3
+          fatigue: 1
+      leverage_ladder:
+        label: "Leverage ladder (variation progressions)"
+        summary: "Climb fixed progressions, e.g. push-up → deficit → archer → one-arm assisted"
+        attributes:
+          hypertrophy: 4
+          fatigue: 2
+      myo_reps:
+        label: "Myo-rep clusters"
+        summary: "One activation set to near failure, then mini-sets of 3–5 reps with 5 breaths of rest"
+        attributes:
+          hypertrophy: 4
+          fatigue: 3
+  rep_target:
+    label: "Proximity to failure (RIR)"
+    type: select
+    status: open
+    selected: rir_1_2
+    options:
+      rir_0_1:
+        label: "0–1 RIR (to or near failure)"
+        attributes:
+          hypertrophy: 5
+          fatigue: 3
+      rir_1_2:
+        label: "1–2 RIR"
+        attributes:
+          hypertrophy: 4
+          fatigue: 2
+      rir_2_3:
+        label: "2–3 RIR"
+        attributes:
+          hypertrophy: 3
+          fatigue: 1
+  core_placement:
+    label: "Daily ab/core integration"
+    type: select
+    status: open
+    selected: finisher
+    rationale: "Core work goes into every session, and there is no dedicated ab day."
+    options:
+      finisher:
+        label: "Core finisher (end of session)"
+        summary: "8–10 minute core circuit after the main lifts"
+        attributes:
+          core_minutes: 10
+      superset_rest:
+        label: "Superset core into rest periods"
+        summary: "Core sets go in the rest periods of non-competing lifts, such as squats"
+        attributes:
+          core_minutes: 4
+      primer:
+        label: "Core primer (start of session)"
+        summary: "Bracing and anti-extension work as an activation block"
+        attributes:
+          core_minutes: 8
+  sets_per_muscle:
+    label: "Hard sets per muscle per week"
+    type: integer
+    status: open
+    selected: 16
+    min: 10
+    max: 22
+    step: 2
+    attributes:
+      minutes_per_set: 3
+  session_minutes:
+    label: "Session length (minutes)"
+    type: integer
+    status: open
+    selected: 65
+    min: 40
+    max: 90
+    step: 5
+  block_weeks:
+    label: "Mesocycle length (weeks)"
+    type: integer
+    status: open
+    selected: 6
+    min: 4
+    max: 8
+    step: 1
+  deload:
+    label: "Planned deload week at end of block"
+    type: boolean
+    status: open
+    selected: true
+    options:
+      true:
+        label: "Deload (cut sets by 50%, 3–4 RIR)"
+      false:
+        label: "No deload (rotate variations only)"
+  rest_day:
+    label: "Rest day placement"
+    type: select
+    status: open
+    selected: sunday
+    options:
+      sunday:
+        label: "Sunday (after 6 consecutive days)"
+      wednesday:
+        label: "Wednesday (3-on / 1-off / 3-on)"
+      thursday:
+        label: "Thursday (after Legs A / Lower)"
+  cardio:
+    label: "Include cardio"
+    type: boolean
+    status: locked
+    selected: false
+    rationale: "The user explicitly excluded cardio."
+  session_order:
+    label: "Intra-session exercise order"
+    type: permutation
+    status: open
+    selected: [core, compound_push, compound_pull, legs_unilateral, isolation]
+    items:
+      core:
+        label: "Core block"
+      compound_push:
+        label: "Compound push"
+      compound_pull:
+        label: "Compound pull"
+      legs_unilateral:
+        label: "Unilateral legs"
+      isolation:
+        label: "Isolation / pump work"
+constraints:
+  - "cardio == false"
+  - "sum(fatigue) <= 9"
+  - "split.min_session_minutes <= session_minutes"
+  - "7 * sets_per_muscle <= 2 * session_minutes"
+  - "split == full_body_6 -> sets_per_muscle <= 18"
+  - "rep_target == rir_0_1 -> deload == true"
+  - "progression == myo_reps -> rep_target != rir_0_1"
+  - "block_weeks >= 7 -> deload == true"
+  - "pull_solution.lat_stimulus >= 2"
+  - "pull_solution == floor_sliders -> sets_per_muscle >= 14"
+  - "core_placement == primer -> session_order.core.pos == 1"
+  - "core_placement == finisher -> session_order.core.pos == 5"
+  - "session_order.compound_push before session_order.isolation"
+  - "session_order.compound_pull before session_order.isolation"
+  - "session_order.legs_unilateral before session_order.isolation"
+---
+
+# Six-Day No-Equipment Home Hypertrophy & Strength Program
+
+**Constraints of the brief:** no equipment and no pull-up bar. The program trains 6 days a week with 1 rest day and no cardio. Abs and core are trained in every session. Every muscle is trained at least twice a week, and the main goal is muscle growth.
+
+Allowed household aids: a sturdy table, a closed door, a towel, a backpack, a step or stair, a couch to hook the feet under, and a smooth floor with socks or towels as sliders. None of these is gym equipment.
+
+<Constraint expr="cardio == false" />
+
+## 1. Split Architecture
+
+<Decision id="split" />
+
+Selected split: **<Choice id="split" />**. Each muscle is trained **<Value>split.freq_per_muscle</Value>×** per week.
+
+<When expr="split == ppl_2x">
+**Weekly layout:** Push A, Pull A, Legs A, Push B, Pull B, Legs B, then Rest. Each muscle is hit hard twice, with about 72 h between sessions. Core goes into all 6 days.
+</When>
+<When expr="split == ul_fb">
+**Weekly layout:** Upper, Lower, Full, Upper, Lower, Full, then Rest. Most muscles are hit 3 times. Keep the Full days at roughly 60% of the Upper/Lower volume per muscle.
+</When>
+<When expr="split == full_body_6">
+**Weekly layout:** Heavy, Light, Heavy, Light, Heavy, Light, then Rest. Heavy days use the hardest leverage variation for 5–8 reps. Light days use easier variations for 12–20 reps with myo-style density.
+</When>
+
+### Rest Day
+
+<Decision id="rest_day" />
+
+<When expr="rest_day == wednesday">
+The rest day falls between the two halves of the week (3 days on, 1 off, 3 on), which helps tendon recovery on push-heavy blocks.
+</When>
+<When expr="rest_day == sunday">
+Training runs 6 days straight, then a full day off. Sleep 8 h or more and eat at maintenance or above on the rest day.
+</When>
+<When expr="rest_day == thursday">
+The rest day comes after the first lower-body day, so the posterior chain (nordics, single-leg RDLs) gets extra recovery.
+</When>
+
+## 2. Volume, Intensity & Time Budget
+
+<Decision id="sets_per_muscle" />
+<Decision id="rep_target" />
+<Decision id="session_minutes" />
+
+- Weekly hard sets per muscle: **<Value>sets_per_muscle</Value>**
+- Total weekly hard sets across about 13 tracked muscle groups: **<Value>sets_per_muscle * 13</Value>**
+- Total weekly training time: **<Value>session_minutes * 6</Value> min**
+- Estimated working-set minutes per session (7 major groups per day on average, 3 min per set including rest): **<Value>sets_per_muscle * 7 * 3 / 6</Value> min**
+- Minimum session length required by the split: **<Value>split.min_session_minutes</Value> min**
+
+<Constraint expr="7 * sets_per_muscle <= 2 * session_minutes" />
+<Constraint expr="split.min_session_minutes <= session_minutes" />
+
+<When expr="rep_target == rir_0_1">
+Train to failure only on the last set of each exercise. Use 0–1 RIR on single-joint and stable movements such as push-ups, glute bridges and calf raises. Never go to technical failure on nordics or pistols.
+</When>
+<When expr="rep_target == rir_2_3">
+Use the 2–3 RIR buffer for the first 2 weeks. Then cut it by 1 rep per week until it reaches 1 RIR by week 4.
+</When>
+
+## 3. Progression & Fatigue Budget
+
+<Decision id="progression" />
+
+Combined fatigue score (split + pull solution + progression + RIR): **<Value>sum(fatigue)</Value> / 9**. Projected hypertrophy score (progression + RIR): **<Value>sum(hypertrophy)</Value>**.
+
+<Constraint expr="sum(fatigue) <= 9" />
+
+<When expr="progression == leverage_ladder">
+**Leverage ladders.** Move up one rung once all sets reach the top of a 6–12 rep range.
+- **Horizontal push:** incline push-up → push-up → deficit push-up (hands on chairs or books) → archer push-up → pseudo-planche push-up → assisted one-arm push-up
+- **Vertical push:** pike push-up → feet-elevated pike → wall-supported handstand eccentric → wall handstand push-up (partial ROM → full ROM)
+- **Squat:** split squat → Bulgarian split squat → elevated Bulgarian with a pause → shrimp squat → assisted pistol → pistol
+- **Hinge/hamstring:** single-leg RDL → slider leg curl (both legs) → single-leg slider curl → nordic eccentric (feet under the couch) → full nordic
+- **Row:** rows with high incline → rows with lower body angle → feet elevated → archer row → one-arm row
+</When>
+<When expr="progression == double_progression">
+**Double progression.** Train within 8–15 reps. Once every set reaches 15, move to the next harder variation and restart at 8.
+</When>
+<When expr="progression == tempo_ladder">
+**Tempo ladder.** Weeks 1–2 use a 3-0-1 tempo, weeks 3–4 use 4-1-1, and weeks 5–6 use 5-2-1. Add reps only after the full block of tempo work is completed.
+</When>
+<When expr="progression == myo_reps">
+**Myo-reps.** Do one activation set of 12–20 reps at 1–2 RIR. Then do 3–5 mini-sets of 3–5 reps with about 5 deep breaths of rest. Stop when you lose a rep. Each myo-rep cluster counts as about 3 hard sets.
+</When>
+
+<Decision id="block_weeks" />
+<Decision id="deload" />
+
+Block length: **<Value>block_weeks</Value> weeks**, of which **<Value>block_weeks - 1</Value>** are loading weeks if the deload is on.
+
+<When expr="deload == true">
+**Deload week:** cut sets by 50%, train at 3–4 RIR, and keep the same exercises. This lets connective tissue catch up with the muscle gained from the ladders.
+</When>
+<When expr="deload == false">
+**No deload.** Rotate to sibling variations every 4 weeks, e.g. Bulgarian → shrimp, or archer → pseudo-planche. This changes joint stress without lowering volume.
+</When>
+
+## 4. Pulling Without a Bar
+
+<Decision id="pull_solution" />
+
+Lat stimulus rating: **<Value>pull_solution.lat_stimulus</Value> / 5**. Setup risk: **<Value>pull_solution.setup_risk</Value> / 5**.
+
+<When expr="pull_solution == table_rows">
+Test the table first by hanging from it at a shallow angle with a spotter or something soft underneath. Use an overhand grip for the upper back and an underhand grip for lats and biceps. Raise the feet onto a chair to progress.
+</When>
+<When expr="pull_solution == door_towel_rows">
+Use a closed door that opens away from you, so the latch side is loaded into the frame. Fold a thick towel over the top edge, or knot it around both handles. Never row against an unlocked door.
+</When>
+<When expr="pull_solution == floor_sliders">
+Lie prone with towels under your hands. Pull your body forward with the hands, driving the elbows down to the hips, for 3–5 s eccentrics. Add reverse snow angels and prone Y-T-W raises. Weekly volume must stay at 14 sets or more to make up for the lower load per rep.
+</When>
+
+<Constraint expr="pull_solution == floor_sliders -> sets_per_muscle >= 14" />
+
+## 5. Daily Core Integration
+
+<Decision id="core_placement" />
+
+Core minutes per day: **<Value>core_placement.core_minutes</Value>**. Weekly core minutes: **<Value>core_placement.core_minutes * 6</Value>**.
+
+Core rotation (2–3 exercises per day, rotating every day):
+
+| Day slot | Anti-extension | Flexion / hip flexion | Anti-rotation / lateral |
+|---|---|---|---|
+| A | Towel ab rollout (knees) | Hollow body hold | Side plank with reach-through |
+| B | Long-lever plank | Lying leg raise to hip lift | Copenhagen plank (couch) |
+| C | Body saw (towel sliders) | Reverse crunch, 3 s eccentric | Side-lying oblique crunch |
+| D | Dead bug, 5 s exhale | V-up / tuck-up | Plank shoulder taps |
+
+<When expr="core_placement == superset_rest">
+Pair core work only with lower-body or pull exercises. Never superset hollow holds with push-ups or handstand work, because the pressing loses bracing quality.
+</When>
+
+## 6. Intra-Session Ordering
+
+<Permutation id="session_order">
+<Item id="core">**Core block:** 2–3 exercises from the rotation, 2 sets each.</Item>
+<Item id="compound_push">**Compound push:** the hardest push variation (deficit, archer or pike push-ups, handstand push-ups), done while fresh.</Item>
+<Item id="compound_pull">**Compound pull:** inverted or towel rows, or prone slider pulls.</Item>
+<Item id="legs_unilateral">**Unilateral legs:** Bulgarian or shrimp squats, pistols, single-leg RDLs, nordics.</Item>
+<Item id="isolation">**Isolation / pump:** chair dips, table-edge triceps extensions, towel curls, calf raises, lateral raise isometrics.</Item>
+</Permutation>
+
+<Constraint expr="session_order.compound_push before session_order.isolation" />
+<Constraint expr="session_order.legs_unilateral before session_order.isolation" />
+
+## 7. Session Templates (default: Push/Pull/Legs ×2)
+
+<When expr="split == ppl_2x">
+**Push A: strength bias (5–8 reps)**
+1. Archer or deficit push-up: 4 × 5–8
+2. Feet-elevated pike push-up: 4 × 6–10
+3. Chair dips (between two chairs): 3 × 8–12
+4. Pseudo-planche lean hold: 3 × 20–30 s
+5. Lateral raise isometric (pushing out against a door frame): 3 × 30 s
+6. Core block
+
+**Pull A: strength bias**
+1. Inverted or towel row, feet elevated: 4 × 6–10
+2. Underhand row, slow 4 s eccentric (biceps): 3 × 8–12
+3. Prone Y-T-W raises: 3 × 10 each
+4. Towel isometric curl (stand on the towel and curl up): 3 × 30 s
+5. Towel wringing (forearms): 3 × 30 s
+6. Prone pike shrugs or reverse snow angels: 3 × 12
+7. Core block
+
+**Legs A: quad/strength bias**
+1. Bulgarian split squat with 3 s eccentric: 4 × 6–10 per leg
+2. Shrimp squat or assisted pistol: 3 × 5–8 per leg
+3. Nordic curl eccentric (feet under the couch): 4 × 3–6
+4. Single-leg hip thrust (shoulders on the couch): 3 × 10–15
+5. Single-leg calf raise on a step with 2 s pause: 4 × 12–20
+6. Tibialis wall raise: 2 × 20
+7. Core block
+
+**Push B: hypertrophy bias (10–20 reps)**
+1. Deficit push-up with 1 s pause at the bottom: 4 × 12–20
+2. Pike push-up: 3 × 10–15
+3. Diamond push-up: 3 × 10–20
+4. Table-edge bodyweight triceps extension: 3 × 10–15
+5. Push-up plus (serratus): 2 × 15
+6. Core block
+
+**Pull B: hypertrophy bias**
+1. Archer row or one-arm assisted row: 4 × 8–12 per side
+2. Prone slider lat pulls: 3 × 12–15
+3. Doorframe face pull (lean back, elbows high): 3 × 15
+4. Table chin-row (close underhand grip): 3 × 10–15
+5. Finger-tip plank to push-up hold (grip): 2 × 30 s
+6. Core block
+
+**Legs B: posterior/hypertrophy bias**
+1. Single-leg RDL, slow tempo: 4 × 10–15 per leg
+2. Single-leg slider leg curl: 4 × 8–12
+3. Reverse-lunge ladder (step, then floor): 3 × 12–15 per leg
+4. Cossack squat (adductors): 3 × 8–10 per side
+5. Bent-knee single-leg calf raise (soleus): 3 × 15–25
+6. Glute bridge myo-rep finisher: 1 cluster
+7. Core block
+</When>
+
+<When expr="split == ul_fb">
+- **Upper:** archer push-up, inverted row, pike push-up, archer row, chair dips, towel curl, Y-T-W raises, core.
+- **Lower:** Bulgarian split squat, nordic eccentric, shrimp squat, single-leg hip thrust, calf raise, core.
+- **Full:** deficit push-up, one-arm row, pistol progression, slider leg curl, diamond push-up, core. Use 2 sets per movement.
+</When>
+
+<When expr="split == full_body_6">
+- **Heavy days:** hardest ladder rung of each pattern (push, vertical push, row, squat, hinge) for 3 × 5–8, then core.
+- **Light days:** easier variations for 2 × 15–20 or myo-reps, plus arms, calves and rear delts, then core.
+</When>
+
+## 8. Weekly Muscle Coverage Guarantee
+
+| Muscle | Primary exercises | Sessions per week |
+|---|---|---|
+| Chest | Deficit / archer / diamond push-ups | <Value>split.freq_per_muscle</Value> |
+| Front & side delts | Pike / HSPU, lateral isometrics | <Value>split.freq_per_muscle</Value> |
+| Triceps | Dips, diamond, table extensions | <Value>split.freq_per_muscle</Value> |
+| Lats / mid-back | Rows, slider pulls | <Value>split.freq_per_muscle</Value> |
+| Rear delts / traps | Y-T-W, face pulls, prone shrugs | <Value>split.freq_per_muscle</Value> |
+| Biceps / forearms | Underhand rows, towel curls, wringing | <Value>split.freq_per_muscle</Value> |
+| Quads | Bulgarian, shrimp, pistol | <Value>split.freq_per_muscle</Value> |
+| Hamstrings | Nordics, slider curls, single-leg RDL | <Value>split.freq_per_muscle</Value> |
+| Glutes | Hip thrusts, RDLs, lunges | <Value>split.freq_per_muscle</Value> |
+| Adductors | Cossack squat, Copenhagen plank | 2+ |
+| Calves / tibialis | Single-leg raises, wall tib raises | <Value>split.freq_per_muscle</Value> |
+| Abs / obliques / deep core | Daily rotation | 6 |
+
+Every row is at 2 or more sessions per week under every split option. This meets the requirement that each muscle is trained at least twice a week.
+
+## 9. Recovery & Nutrition Guardrails (no cardio)
+
+- Protein: 1.6–2.2 g/kg/day. Calories: a surplus of 200–300 kcal for lean gaining.
+- Sleep: 7.5–9 h. Daily steps for general movement are fine and are not structured cardio.
+- If two sessions in a row lose reps on the main ladder exercise, bring the deload forward.

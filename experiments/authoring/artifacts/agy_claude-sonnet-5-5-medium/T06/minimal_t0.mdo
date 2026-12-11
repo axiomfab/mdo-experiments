@@ -1,0 +1,215 @@
+---
+title: "Mobile Device Hardware BOM (Battery, Security, Productivity, Cost)"
+version: "0.1.0"
+decisions:
+  bluetooth:
+    label: "Bluetooth Module"
+    status: open
+    selected: null
+    rationale: "Exclusive choice of Bluetooth revision. Trades security and battery life against productivity and cost."
+    options:
+      bt20:
+        label: "Bluetooth 2.0 EDR"
+        summary: "Legacy, cheapest, weakest security."
+        pros: ["Lowest cost"]
+        cons: ["Negative security", "Lowest productivity"]
+        attributes:
+          cost: 1
+          batterylife: -4
+          productivity: 1
+          security: -15
+      bt21:
+        label: "Bluetooth 2.1 EDR"
+        summary: "Secure Simple Pairing, better power."
+        pros: ["Better battery than 2.0", "Higher productivity"]
+        cons: ["Slightly higher cost"]
+        attributes:
+          cost: 2
+          batterylife: -2
+          productivity: 4
+          security: 5
+      bt30:
+        label: "Bluetooth 3.0 HS"
+        summary: "High-speed transfer, higher power draw."
+        pros: ["Highest productivity"]
+        cons: ["Higher cost", "More battery drain"]
+        attributes:
+          cost: 6
+          batterylife: -6
+          productivity: 8
+          security: 8
+  wifi:
+    label: "WiFi Module"
+    status: open
+    selected: null
+    rationale: "Wireless LAN capability and its trade-offs."
+    options:
+      wifi_g:
+        label: "WiFi 802.11g"
+        pros: ["Cheap", "Low power"]
+        cons: ["Slow"]
+        attributes:
+          cost: 5
+          batterylife: -3
+          productivity: 5
+          security: 2
+      wifi_n:
+        label: "WiFi 802.11n"
+        pros: ["Fast"]
+        cons: ["Costly", "Power hungry"]
+        attributes:
+          cost: 12
+          batterylife: -8
+          productivity: 12
+          security: 6
+  battery:
+    label: "Battery Pack"
+    status: open
+    selected: null
+    rationale: "Exclusive battery pack choice."
+    options:
+      bat_std:
+        label: "Standard 1500 mAh"
+        pros: ["Cheap"]
+        cons: ["Short life"]
+        attributes:
+          cost: 10
+          batterylife: 20
+          productivity: 0
+          security: 0
+      bat_ext:
+        label: "Extended 2500 mAh"
+        pros: ["Long life"]
+        cons: ["Costly", "Heavier"]
+        attributes:
+          cost: 25
+          batterylife: 40
+          productivity: 2
+          security: 0
+  display:
+    label: "Display"
+    status: open
+    selected: null
+    options:
+      lcd:
+        label: "LCD"
+        attributes:
+          cost: 15
+          batterylife: -5
+          productivity: 6
+          security: 0
+      oled:
+        label: "OLED"
+        attributes:
+          cost: 30
+          batterylife: -3
+          productivity: 9
+          security: 0
+  security_module:
+    label: "Include Hardware Security Module"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Adds hardware-backed security at cost and power."
+    options:
+      "true":
+        label: "Include"
+        attributes:
+          cost: 20
+          batterylife: -3
+          productivity: 1
+          security: 30
+      "false":
+        label: "Omit"
+        attributes:
+          cost: 0
+          batterylife: 0
+          productivity: 0
+          security: 0
+  memory_gb:
+    label: "RAM (GB)"
+    type: integer
+    min: 1
+    max: 4
+    step: 1
+    status: open
+    selected: null
+    rationale: "Per-GB attributes scale with the selected value."
+    attributes:
+      cost: 8
+      batterylife: -2
+      productivity: 5
+      security: 0
+constraints:
+  - "sum(cost) <= 130"
+  - "sum(batterylife) >= 5"
+  - "sum(security) >= 40"
+  - "sum(productivity) >= 25"
+  - "bluetooth.bt30 implies battery.bat_ext"
+  - "wifi.wifi_n implies battery.bat_ext"
+  - "display.oled implies memory_gb >= 2"
+---
+
+# Mobile Device Hardware BOM
+
+This specification configures a mobile phone platform. The base Connectivity feature contributes fixed values (batterylife -12, productivity 14, security 43, cost 101). Optional modules trade battery life, security, productivity, and cost.
+
+## Connectivity
+
+<Decision id="bluetooth" />
+
+<Decision id="wifi" />
+
+Selected Bluetooth: <Choice id="bluetooth" />. Selected WiFi: <Choice id="wifi" />.
+
+<When expr="bluetooth.bt20">
+Bluetooth 2.0 EDR has negative security (-15). A hardware security module is strongly recommended.
+</When>
+
+<When expr="bluetooth.bt30">
+Bluetooth 3.0 HS maximizes throughput but draws more power, so it requires the extended battery.
+</When>
+
+## Power and Display
+
+<Decision id="battery" />
+
+<Decision id="display" />
+
+<When expr="battery.bat_ext">
+The extended battery adds cost and weight in exchange for substantially longer life.
+</When>
+
+<When expr="display.oled">
+OLED improves productivity and efficiency but costs more and needs at least 2 GB RAM.
+</When>
+
+## Security and Memory
+
+<Decision id="security_module" />
+
+<Decision id="memory_gb" />
+
+<When expr="security_module">
+The security module adds +30 security at 20 cost and -3 battery life.
+</When>
+
+## Derived Totals (module contributions)
+
+Per-module totals; the base Connectivity constants (cost 101, battery -12, productivity 14, security 43) are not included in these sums.
+
+| Metric | Total |
+|---|---|
+| Total cost | <Value>sum(cost)</Value> |
+| Total battery life | <Value>sum(batterylife)</Value> |
+| Total security | <Value>sum(security)</Value> |
+| Total productivity | <Value>sum(productivity)</Value> |
+
+## Budget Rules
+
+<Constraint expr="sum(cost) <= 130" />
+<Constraint expr="sum(batterylife) >= 5" />
+<Constraint expr="sum(security) >= 40" />
+<Constraint expr="sum(productivity) >= 25" />
+
+Bluetooth 3.0 and WiFi 802.11n both require the extended battery.

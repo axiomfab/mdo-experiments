@@ -1,0 +1,217 @@
+---
+title: "Mobile Device Hardware BOM (Battery, Security, Productivity, Cost)"
+version: "0.1.0"
+decisions:
+  bluetooth:
+    label: "Bluetooth Module"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bt20_edr: 20
+      bt21_edr: 50
+      bt30_hs: 30
+    rationale: "Newer Bluetooth revisions improve productivity and battery draw but increase BOM cost."
+    options:
+      bt20_edr:
+        label: "Bluetooth 2.0 EDR"
+        summary: "Legacy radio with the lowest cost and weakest security."
+        attributes:
+          batterylife: -4
+          productivity: 1
+          security: -15
+          cost: 1
+        pros:
+          - "Cheapest module"
+        cons:
+          - "Weak pairing security"
+      bt21_edr:
+        label: "Bluetooth 2.1 EDR"
+        summary: "Secure simple pairing with lower power draw."
+        attributes:
+          batterylife: -2
+          productivity: 4
+          security: 5
+          cost: 3
+        pros:
+          - "Better security and power than 2.0"
+      bt30_hs:
+        label: "Bluetooth 3.0 HS"
+        summary: "High-speed transfer over an alternate WiFi channel."
+        attributes:
+          batterylife: -6
+          productivity: 8
+          security: 8
+          cost: 6
+        cons:
+          - "Highest power draw"
+  wifi:
+    label: "WiFi Module"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      wifi_n: 60
+      wifi_g: 40
+    options:
+      wifi_g:
+        label: "WiFi 802.11g"
+        summary: "Basic WiFi, low cost."
+        attributes:
+          batterylife: -5
+          productivity: 5
+          security: 2
+          cost: 8
+      wifi_n:
+        label: "WiFi 802.11n"
+        summary: "Faster WiFi with WPA2 support."
+        attributes:
+          batterylife: -8
+          productivity: 12
+          security: 10
+          cost: 15
+        cons:
+          - "Higher power draw"
+  battery:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      std_battery: 55
+      ext_battery: 45
+    options:
+      std_battery:
+        label: "Standard Battery"
+        summary: "Baseline capacity pack."
+        attributes:
+          batterylife: 30
+          productivity: 0
+          security: 0
+          cost: 10
+      ext_battery:
+        label: "Extended Battery"
+        summary: "Larger pack that adds cost and bulk."
+        attributes:
+          batterylife: 55
+          productivity: -2
+          security: 0
+          cost: 24
+        cons:
+          - "Heavier and more expensive"
+  secure_module:
+    label: "Hardware Security Module"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 50
+      false: 50
+    options:
+      true:
+        summary: "Secure element for key storage and attestation."
+        attributes:
+          batterylife: -3
+          productivity: -1
+          security: 30
+          cost: 18
+        cons:
+          - "Adds BOM cost and idle power draw"
+      false:
+        summary: "No dedicated security hardware."
+        attributes:
+          batterylife: 0
+          productivity: 0
+          security: 0
+          cost: 0
+  display_nits:
+    label: "Display Brightness (nits)"
+    type: integer
+    status: open
+    selected: null
+    min: 300
+    max: 700
+    step: 100
+    rationale: "Brighter panels raise productivity outdoors but drain the battery."
+    attributes:
+      cost: 6
+  base_connectivity:
+    label: "Connectivity Core Required"
+    type: boolean
+    status: locked
+    selected: true
+    rationale: "The upstream model fixes Connectivity: batterylife -12, productivity 14, security 43, cost 101."
+    options:
+      true:
+        summary: "Connectivity baseline included in every build."
+        attributes:
+          batterylife: -12
+          productivity: 14
+          security: 43
+          cost: 101
+      false:
+        summary: "Not supported by the platform."
+        attributes:
+          batterylife: 0
+          productivity: 0
+          security: 0
+          cost: 0
+  test_order:
+    label: "Validation Sequence"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      radio_cert:
+        label: "Radio Certification"
+        summary: "Bluetooth and WiFi conformance tests."
+      security_audit:
+        label: "Security Audit"
+        summary: "Secure element and pairing review."
+      battery_soak:
+        label: "Battery Soak Test"
+        summary: "Full discharge cycle validation."
+constraints:
+  - "sum(cost) <= 140"
+  - "sum(security) >= 40"
+  - "sum(batterylife) >= 10"
+  - "bluetooth == bt20_edr => secure_module == true"
+  - "wifi == wifi_n && bluetooth == bt30_hs => battery == ext_battery"
+  - "battery == ext_battery => display_nits <= 600"
+  - "test_order.radio_cert before test_order.security_audit"
+---
+
+# Mobile Device Hardware BOM
+
+The phone ships with a fixed connectivity core, paired with <Decision id="bluetooth" /> and <Decision id="wifi" />. Power comes from <Decision id="battery" />, security hardware is <Decision id="secure_module" />, and the panel runs at <Decision id="display_nits" /> nits.
+
+## Derived Totals
+
+- Total cost: <Value>sum(cost)</Value>
+- Total battery life: <Value>sum(batterylife)</Value>
+- Total security: <Value>sum(security)</Value>
+- Total productivity: <Value>sum(productivity)</Value>
+
+<Constraint expr="sum(cost) <= 140" />
+
+## Branch Notes
+
+<When expr="bluetooth == bt20_edr">
+- Legacy Bluetooth 2.0 requires the hardware security module to offset its weak pairing.
+</When>
+
+<When expr="bluetooth == bt30_hs">
+- High-speed Bluetooth increases power draw. Pair it with the extended battery when using 802.11n.
+</When>
+
+<When expr="battery == ext_battery">
+- The extended pack caps panel brightness at 600 nits to stay within the thermal envelope.
+</When>
+
+<When expr="secure_module == true">
+- Keys and attestation are held in the secure element.
+</When>
+
+## Validation Sequence
+
+Test order: <Decision id="test_order" />. Radio certification must precede the security audit.

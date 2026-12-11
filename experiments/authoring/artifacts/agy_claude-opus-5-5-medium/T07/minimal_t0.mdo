@@ -1,0 +1,334 @@
+---
+title: "Attributed Bicycle Bill of Materials: Cost and Mass Sizing"
+version: "0.1.0"
+decisions:
+  frame:
+    type: select
+    label: "Frame material"
+    status: open
+    selected: null
+    rationale: "The frame sets the base weight and determines which mounts are available for racks, drivetrains, and brakes."
+    options:
+      steel:
+        label: "Cr-Mo steel frame"
+        summary: "Durable, repairable and comfortable, but heavy."
+        pros: ["Low cost", "Has rack eyelets", "Can be weld-repaired"]
+        cons: ["Heaviest option", "No internal routing for electronic shifting"]
+        attributes:
+          cost: 289.00
+          weight: 2.35
+          rack_mounts: true
+          disc_mounts: true
+          internal_routing: false
+      aluminum:
+        label: "6061 aluminum frame"
+        summary: "A balanced option with a good stiffness-to-weight ratio."
+        pros: ["Moderate cost", "Has rack eyelets", "Supports internal routing"]
+        cons: ["Harsher ride than steel"]
+        attributes:
+          cost: 420.00
+          weight: 1.65
+          rack_mounts: true
+          disc_mounts: true
+          internal_routing: true
+      carbon:
+        label: "Carbon fiber monocoque frame"
+        summary: "The lightest and stiffest option, and the most expensive."
+        pros: ["Lowest mass", "Supports internal routing"]
+        cons: ["High cost", "No rack eyelets", "Sensitive to impact damage"]
+        attributes:
+          cost: 1149.99
+          weight: 0.98
+          rack_mounts: false
+          disc_mounts: true
+          internal_routing: true
+  drivetrain:
+    type: select
+    label: "Drivetrain"
+    status: open
+    selected: null
+    options:
+      single_speed:
+        label: "Single speed"
+        summary: "One gear with minimal parts."
+        attributes:
+          cost: 89.50
+          weight: 0.95
+          gears: 1
+      hub_8:
+        label: "8-speed internal gear hub"
+        summary: "Enclosed gearing that needs little maintenance."
+        attributes:
+          cost: 279.00
+          weight: 1.85
+          gears: 8
+      derailleur_2x11:
+        label: "2x11 mechanical derailleur"
+        summary: "Wide gear range with cable actuation."
+        attributes:
+          cost: 389.00
+          weight: 2.45
+          gears: 22
+      electronic_1x12:
+        label: "1x12 electronic wireless"
+        summary: "Precise shifting with a battery-powered actuator."
+        attributes:
+          cost: 899.00
+          weight: 2.10
+          gears: 12
+  wheelset:
+    type: select
+    label: "Wheelset"
+    status: open
+    selected: null
+    options:
+      alloy_rim:
+        label: "Alloy clincher (rim-brake track)"
+        attributes:
+          cost: 189.99
+          weight: 2.05
+          rim_brake_track: true
+      tubeless_alloy:
+        label: "Tubeless-ready alloy disc wheels"
+        attributes:
+          cost: 310.00
+          weight: 1.85
+          rim_brake_track: false
+      carbon_deep:
+        label: "Carbon deep-section disc wheels"
+        attributes:
+          cost: 849.00
+          weight: 1.45
+          rim_brake_track: false
+  brake:
+    type: select
+    label: "Brake system"
+    status: open
+    selected: null
+    options:
+      rim_caliper:
+        label: "Dual-pivot rim caliper"
+        attributes:
+          cost: 59.90
+          weight: 0.38
+          stopping_index: 6
+      mechanical_disc:
+        label: "Mechanical disc"
+        attributes:
+          cost: 119.00
+          weight: 0.82
+          stopping_index: 7
+      hydraulic_disc:
+        label: "Hydraulic disc"
+        attributes:
+          cost: 245.00
+          weight: 0.72
+          stopping_index: 9
+  light:
+    type: boolean
+    label: "Light (optional Feature)"
+    status: open
+    selected: null
+    options:
+      true:
+        label: "Light fitted"
+        attributes:
+          cost: 19.99
+          weight: 0.25
+      false:
+        label: "No light"
+        attributes:
+          cost: 0
+          weight: 0
+  rack:
+    type: boolean
+    label: "Rack (optional Feature)"
+    status: open
+    selected: null
+    options:
+      true:
+        label: "Rack fitted"
+        attributes:
+          cost: 34.50
+          weight: 1.20
+      false:
+        label: "No rack"
+        attributes:
+          cost: 0
+          weight: 0
+  bell:
+    type: boolean
+    label: "Bell (optional Feature)"
+    status: open
+    selected: null
+    options:
+      true:
+        label: "Bell fitted"
+        attributes:
+          cost: 4.75
+          weight: 0.05
+      false:
+        label: "No bell"
+        attributes:
+          cost: 0
+          weight: 0
+  street_legal:
+    type: boolean
+    label: "Street-legal accessory policy"
+    status: open
+    selected: null
+    rationale: "Several jurisdictions require a bell and lighting on bikes ridden on public roads."
+  spare_tubes:
+    type: integer
+    label: "Spare inner tubes carried"
+    status: open
+    selected: null
+    min: 0
+    max: 3
+    step: 1
+    attributes:
+      cost: 7.50
+      weight: 0.12
+  assembly_order:
+    type: permutation
+    label: "Workshop assembly sequence"
+    status: open
+    selected: null
+    items:
+      frame_prep:
+        label: "Frame prep (face, chase, grease)"
+      drivetrain_install:
+        label: "Drivetrain install and indexing"
+      wheel_install:
+        label: "Wheel and tire install"
+      brake_setup:
+        label: "Brake install, bleed and alignment"
+      accessory_fit:
+        label: "Accessory fitting (light, rack, bell)"
+constraints:
+  - "sum(cost) <= 2500.00"
+  - "sum(weight) <= 9.50"
+  - "brake == rim_caliper -> wheelset == alloy_rim"
+  - "wheelset == alloy_rim -> brake == rim_caliper"
+  - "rack -> frame != carbon"
+  - "drivetrain == electronic_1x12 -> frame != steel"
+  - "street_legal -> bell && light"
+  - "wheelset == carbon_deep -> brake == hydraulic_disc"
+  - "wheelset == tubeless_alloy -> spare_tubes <= 2"
+  - "assembly_order.frame_prep.pos == 1"
+  - "assembly_order.wheel_install before assembly_order.brake_setup"
+  - "assembly_order.drivetrain_install before assembly_order.accessory_fit"
+---
+
+# Attributed Bicycle Bill of Materials
+
+This spec turns the ClaferMoo `Bike.cfr` model into a bill of materials you can configure. Every part is a **Feature** with a decimal `cost` (EUR, 2 fractional digits) and `weight` (kg, 2 fractional digits). Required parts (Frame, Drivetrain, Wheelset, Brake) are single-choice selections. The optional Light, Rack, and Bell features are boolean toggles.
+
+## 1. Hard Budgets
+
+| Budget | Limit | Current |
+|---|---|---|
+| Total cost | 2500.00 EUR | <Value>sum(cost)</Value> EUR |
+| Total mass | 9.50 kg | <Value>sum(weight)</Value> kg |
+
+<Constraint expr="sum(cost) <= 2500.00" />
+<Constraint expr="sum(weight) <= 9.50" />
+
+Remaining cost headroom: <Value>2500.00 - sum(cost)</Value> EUR. Remaining mass headroom: <Value>9.50 - sum(weight)</Value> kg.
+
+## 2. Frame
+
+<Decision id="frame" />
+
+Selected frame: **<Choice id="frame" />**.
+
+<When expr="frame == carbon">
+The carbon frame saves about 0.67 kg over aluminum, but it has no rack eyelets, so a rack can't be fitted. At 1149.99 EUR it uses almost half the cost budget, which leaves little room for a carbon wheelset as well.
+</When>
+<When expr="frame == steel">
+The steel frame is the cheapest option and has full mounting points. It has no internal routing, so electronic shifting is ruled out. Its 2.35 kg also uses up much of the mass budget.
+</When>
+<When expr="frame == aluminum">
+The aluminum frame is the balanced baseline. It supports every drivetrain and accessory option.
+</When>
+
+## 3. Drivetrain
+
+<Decision id="drivetrain" />
+
+<Constraint expr="drivetrain == electronic_1x12 -> frame != steel" />
+
+<When expr="drivetrain == electronic_1x12">
+The electronic 1x12 drivetrain needs a frame with internal routing and a battery mount. It adds a charging step to the maintenance plan.
+</When>
+<When expr="drivetrain == hub_8">
+The internal hub keeps the gearing sealed from weather. It is heavier and less efficient than a derailleur system.
+</When>
+
+## 4. Wheelset and Brakes
+
+<Decision id="wheelset" />
+<Decision id="brake" />
+
+The wheelset and brakes must use the same braking interface. Rim calipers need a machined brake track on the rim. Disc wheels have no brake track.
+
+<Constraint expr="brake == rim_caliper -> wheelset == alloy_rim" />
+<Constraint expr="wheelset == alloy_rim -> brake == rim_caliper" />
+<Constraint expr="wheelset == carbon_deep -> brake == hydraulic_disc" />
+
+<When expr="brake == hydraulic_disc">
+Hydraulic discs give the highest stopping index (9). The brake bleed must happen after the wheels are fitted, so the rotors can be aligned.
+</When>
+<When expr="brake == rim_caliper">
+Rim calipers are the lightest and cheapest brakes. They lose stopping power in the wet and require the alloy rim-brake wheelset.
+</When>
+
+## 5. Optional Accessories (Light, Rack, Bell)
+
+<Decision id="light" />
+<Decision id="rack" />
+<Decision id="bell" />
+<Decision id="street_legal" />
+
+<Constraint expr="rack -> frame != carbon" />
+<Constraint expr="street_legal -> bell && light" />
+
+<When expr="street_legal">
+Street-legal mode requires both the Light (19.99 EUR / 0.25 kg) and the Bell (4.75 EUR / 0.05 kg).
+</When>
+<When expr="rack">
+The rack adds 1.20 kg, the largest single accessory mass. Check the mass headroom above.
+</When>
+
+## 6. Spares Sizing
+
+<Decision id="spare_tubes" />
+
+Each spare tube adds 7.50 EUR and 0.12 kg. Tubeless wheels need at most 2 spare tubes, since a tube is only an emergency backup.
+
+<Constraint expr="wheelset == tubeless_alloy -> spare_tubes <= 2" />
+
+## 7. Assembly Sequence
+
+<Permutation id="assembly_order">
+<Item id="frame_prep">Face the bottom bracket and head tube, chase the threads, and grease the contact surfaces.</Item>
+<Item id="drivetrain_install">Install the crank, chain, and shifters, then index the gears (or pair the electronic shifters).</Item>
+<Item id="wheel_install">Mount the tires and set pressure (or tubeless sealant), then fit the wheels to the dropouts.</Item>
+<Item id="brake_setup">Install the brakes, bleed hydraulics or set cable tension, and align calipers to rims or rotors.</Item>
+<Item id="accessory_fit">Fit the light, rack, and bell, and route their cables clear of the drivetrain.</Item>
+</Permutation>
+
+<Constraint expr="assembly_order.frame_prep.pos == 1" />
+<Constraint expr="assembly_order.wheel_install before assembly_order.brake_setup" />
+<Constraint expr="assembly_order.drivetrain_install before assembly_order.accessory_fit" />
+
+## 8. Configuration Summary
+
+- Frame: <Choice id="frame" />
+- Drivetrain: <Choice id="drivetrain" />
+- Wheelset: <Choice id="wheelset" />
+- Brake: <Choice id="brake" />
+- Light / Rack / Bell: <Choice id="light" /> / <Choice id="rack" /> / <Choice id="bell" />
+- Spare tubes: <Choice id="spare_tubes" />
+- **Total cost:** <Value>sum(cost)</Value> EUR (limit 2500.00)
+- **Total mass:** <Value>sum(weight)</Value> kg (limit 9.50)

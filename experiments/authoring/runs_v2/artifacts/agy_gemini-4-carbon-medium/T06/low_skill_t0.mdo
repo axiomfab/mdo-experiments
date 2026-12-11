@@ -1,0 +1,227 @@
+---
+title: "Mobile Handset Hardware BOM & Bring-Up Specification"
+version: "0.1.0"
+decisions:
+  bluetooth:
+    label: "Bluetooth Module"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bt_20: 10
+      bt_21: 25
+      bt_40: 65
+    rationale: "Bluetooth 4.0 BLE delivers +16 productivity with minimal power draw and security exposure."
+    options:
+      bt_20:
+        label: "Bluetooth 2.0 EDR"
+        summary: "Legacy radio stack with minimal BOM cost and elevated wireless security exposure."
+        pros:
+          - "Lowest incremental radio BOM cost at +$1"
+        cons:
+          - "Incurs -15 security score and -4 battery-life score"
+        attributes:
+          cost_usd: 1
+          battery_score: -4
+          productivity_score: 1
+          security_score: -15
+      bt_21:
+        label: "Bluetooth 2.1 EDR"
+        summary: "Secure Simple Pairing radio with moderate power draw and low BOM cost."
+        pros:
+          - "Maintains +$1 radio BOM cost while improving pairing security over 2.0 EDR"
+        cons:
+          - "Still carries a -10 security score delta"
+        attributes:
+          cost_usd: 1
+          battery_score: -2
+          productivity_score: 4
+          security_score: -10
+      bt_40:
+        label: "Bluetooth 4.0"
+        summary: "Low-energy BLE stack providing strong productivity gains and minimal security penalty."
+        pros:
+          - "Contributes +16 productivity score with only -1 battery-life impact"
+        cons:
+          - "Adds +$2 to variable radio BOM cost"
+        attributes:
+          cost_usd: 2
+          battery_score: -1
+          productivity_score: 16
+          security_score: -2
+  battery_pack:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      li_ion_1150: 15
+      li_ion_1400: 45
+      li_poly_1800: 40
+    rationale: "At least 1400 mAh is required for quad-core compute, while 1800 mAh absorbs high-RAM display loads."
+    options:
+      li_ion_1150:
+        label: "Li-Ion 1150 mAh"
+        summary: "Compact entry cell suited for baseline processor and low-power display configurations."
+        pros:
+          - "Lowest battery BOM cost at +$10"
+        cons:
+          - "Insufficient peak current for Quad-Core Processor configurations"
+        attributes:
+          cost_usd: 10
+          battery_score: 60
+          productivity_score: 0
+          security_score: 0
+      li_ion_1400:
+        label: "Li-Ion 1400 mAh"
+        summary: "Standard capacity pack supporting mid-tier displays and constrained quad-core configurations."
+        details:
+          - "Provides +70 battery-life score at +$15 BOM cost"
+        attributes:
+          cost_usd: 15
+          battery_score: 70
+          productivity_score: 0
+          security_score: 0
+      li_poly_1800:
+        label: "Li-Polymer 1800 mAh"
+        summary: "Extended high-density cell engineered for high-throughput compute and display tiers."
+        pros:
+          - "Delivers +85 battery-life score across demanding SoC and memory pairings"
+        cons:
+          - "Highest battery BOM cost at +$26"
+        attributes:
+          cost_usd: 26
+          battery_score: 85
+          productivity_score: 0
+          security_score: 0
+  display_tier:
+    label: "Display & Chassis Tier"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      compact_lcd: 25
+      hd_ips: 40
+      low_power_oled: 35
+    rationale: "HD IPS balances cost and productivity, whereas Low-Power OLED adds privacy polarization."
+    options:
+      compact_lcd:
+        label: "Compact LCD"
+        summary: "Entry-level TFT panel minimizing chassis BOM cost and backlight power draw."
+        pros:
+          - "Lowest display cost (+$18) and mildest panel battery impact (-4)"
+        cons:
+          - "Contributes only +6 productivity score"
+        attributes:
+          cost_usd: 18
+          battery_score: -4
+          productivity_score: 6
+          security_score: 0
+      hd_ips:
+        label: "HD IPS Panel"
+        summary: "Wide-angle high-brightness LCD offering mid-range productivity without RAM floor constraints."
+        pros:
+          - "Adds +16 productivity without requiring >= 4 GB System RAM"
+        cons:
+          - "Elevated backlight draw incurs -9 battery-life score"
+        attributes:
+          cost_usd: 32
+          battery_score: -9
+          productivity_score: 16
+          security_score: 0
+      low_power_oled:
+        label: "Low-Power OLED"
+        summary: "Active-matrix OLED with integrated privacy-filter polarization requiring higher framebuffer bandwidth."
+        pros:
+          - "Delivers +22 productivity and +4 security score with -6 battery impact"
+        cons:
+          - "Adds +$46 BOM cost and requires System RAM >= 4 GB"
+        attributes:
+          cost_usd: 46
+          battery_score: -6
+          productivity_score: 22
+          security_score: 4
+  quad_core:
+    label: "Quad-Core Processor"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Quad-core silicon adds +30 productivity when paired with >= 4 GB RAM and >= 1400 mAh battery capacity."
+    options:
+      true:
+        summary: "High-throughput quad-core SoC demanding elevated memory capacity and battery current."
+        pros:
+          - "Boosts platform productivity score by +30"
+        cons:
+          - "Adds +$25 cost, incurs -10 battery score, and requires >= 4 GB RAM"
+        attributes:
+          cost_usd: 25
+          battery_score: -10
+          productivity_score: 30
+          security_score: 0
+      false:
+        summary: "Baseline processor configuration with zero incremental cost or battery drain."
+        details:
+          - "Contributes 0 delta across cost, battery-life, productivity, and security"
+        attributes:
+          cost_usd: 0
+          battery_score: 0
+          productivity_score: 0
+          security_score: 0
+  system_ram:
+    label: "System RAM"
+    type: integer
+    status: open
+    selected: null
+    values: [2, 4, 6, 8]
+    rationale: "LPDDR memory scales productivity by +5 per GB at +$4 per GB and -1 battery-life score per GB."
+    attributes:
+      cost_usd: 4
+      battery_score: -1
+      productivity_score: 5
+      security_score: 0
+constraints:
+  - "quad_core == true => (system_ram >= 4 && battery_pack != li_ion_1150)"
+  - "display_tier == low_power_oled => system_ram >= 4"
+  - "sum(battery_score) >= 49"
+---
+
+# Mobile Handset Hardware BOM & Bring-Up Specification
+
+This specification defines the configurable hardware Bill of Materials (BOM) and cold-boot initialization sequence for the baseline GSM/Bluetooth handset tier derived from the `MobilePhone_4` platform model. Every handset includes the mandatory **Base Connectivity** (`+$101`, `-12` battery, `+14` productivity, `+43` security) and **GSM Modem** (`+$1`, `-2` battery, `+2` productivity, `-10` security) subsystems, establishing a fixed baseline subtotal of `$102` BOM cost, `-14` battery-life score, `+16` productivity score, and `+33` security score. Optional LTE cellular, WiFi wireless LAN, and USB interface modules are omitted in this baseline SKU and contribute `0` across all four metrics.
+
+## Core Hardware Configuration
+
+Short-range wireless connectivity uses <Decision id="bluetooth" />, selecting among <When expr="bluetooth == bt_20">the legacy EDR radio stack (`-15` security delta)</When><When expr="bluetooth == bt_21">Secure Simple Pairing (`-10` security delta)</When><When expr="bluetooth == bt_40">low-energy BLE (`+16` productivity, `-2` security delta)</When>. Power delivery is supplied by <Decision id="battery_pack" />, paired with the <Decision id="display_tier" /> chassis assembly. Mainboard compute pairs the <Decision id="quad_core" /> toggle with <Decision id="system_ram" /> GB of LPDDR memory.
+
+<When expr="quad_core == true">
+Enabling the quad-core processor adds `+30` productivity at `+$25` cost and `-10` battery-life score, requiring at least `4` GB of LPDDR RAM and forbidding the `1150` mAh pack.
+</When>
+
+<When expr="display_tier == low_power_oled">
+The active-matrix OLED assembly includes integrated privacy-filter polarization (`+4` security, `+22` productivity) and requires at least `4` GB of System RAM for framebuffer bandwidth.
+</When>
+
+<When expr="battery_pack == li_ion_1150">
+The compact `1150` mAh Li-Ion cell (`+$10`, `+60` battery-life score) restricts the platform to baseline compute configurations with modest display and memory power draw.
+</When>
+
+## Quantitative Budgets & Scoring Summary
+
+<Constraint expr="sum(productivity_score) >= 39" />
+
+Platform configurations must achieve a net battery-life score of at least `35` (variable battery sum `>= 49`) and a total productivity score of at least `55` (variable productivity sum `>= 39`). Because optional WiFi, LTE, and USB radios remain disabled, every valid selection inherently satisfies the `$235` handset BOM cost ceiling and `10`-point minimum security floor:
+
+- **Total Handset BOM Cost:** <Value format="$0.00">102 + sum(cost_usd)</Value> (ceiling `$235.00`)
+- **Net Battery-Life Score:** <Value>sum(battery_score) - 14</Value> (minimum `35`)
+- **Total Productivity Score:** <Value>16 + sum(productivity_score)</Value> (minimum `55`)
+- **Total Security Score:** <Value>33 + sum(security_score)</Value> (minimum `10`)
+
+## Cold-Boot POST Bring-Up Sequence
+
+During cold boot, handset firmware initializes subsystems in a fixed four-stage sequence respecting power-before-compute and compute-before-display dependencies:
+
+1. **Power Management IC (PMIC):** Voltage rail regulation and battery telemetry handshake.
+2. **Baseband & RF Calibration:** GSM antenna impedance check and RF front-end calibration.
+3. **Application Processor & RAM:** SoC clock lock and LPDDR memory training.
+4. **Display & Touch Controller:** Panel backlight enable and splash framebuffer output.

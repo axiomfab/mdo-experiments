@@ -1,0 +1,346 @@
+---
+title: "Embedded Avionics AADL Hardware-Software Allocation Specification"
+version: "1.0.0"
+decisions:
+  processor_type:
+    label: "Flight Control Processor Type"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      ppc_e500mc: 45
+      leon3_radhard: 30
+      cortex_r52: 25
+    rationale: "Balances single-event upset tolerance, addressable memory ceiling, and worst-case execution latency."
+    options:
+      leon3_radhard:
+        label: "LEON3-FT SPARCv8"
+        summary: "Radiation-hardened fault-tolerant SPARCv8 flight processor with hardware EDAC memory controller."
+        pros:
+          - "Register-file triple modular redundancy resists single-event upsets in high-altitude flight"
+          - "Deterministic in-order pipeline simplifies worst-case execution time verification"
+        cons:
+          - "Lower clock rate increases frame compute latency and unit procurement cost"
+        attributes:
+          cost_usd: 420
+          power_w: 4
+          latency_ms: 8
+          ram_cap_mb: 64
+      ppc_e500mc:
+        label: "QorIQ e500mc Dual-Core"
+        summary: "Superscalar Power Architecture avionics SoC with partitioned L1/L2 caches and high memory ceiling."
+        pros:
+          - "Lowest compute latency for matrix-heavy optimal control laws"
+          - "Supports up to 128 MB addressable ECC/EDAC memory banks"
+        cons:
+          - "Highest thermal dissipation at 9 W continuous draw"
+        attributes:
+          cost_usd: 310
+          power_w: 9
+          latency_ms: 4
+          ram_cap_mb: 128
+      cortex_r52:
+        label: "ARM Cortex-R52 Lockstep"
+        summary: "Dual-core lockstep real-time processor with integrated hardware memory protection unit."
+        pros:
+          - "Lowest recurring BOM cost and 3 W thermal footprint"
+          - "Hardware EL2 virtualization accelerates deterministic context switching"
+        cons:
+          - "32 MB chip-select window restricts allocation to compact memory banks"
+        attributes:
+          cost_usd: 190
+          power_w: 3
+          latency_ms: 6
+          ram_cap_mb: 32
+  controller_impl:
+    label: "Flight Controller Implementation"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      lqr_gain_sched: 50
+      mpc_adaptive: 30
+      pid_cascade: 20
+    rationale: "Selects the AADL ComponentImpl bound to the primary flight guidance and control software process."
+    options:
+      mpc_adaptive:
+        label: "Adaptive Model-Predictive Controller"
+        summary: "Receding-horizon quadratic program handling multi-surface actuator rate and deflection limits."
+        pros:
+          - "Explicitly enforces control surface saturation envelopes under degraded aerodynamics"
+        cons:
+          - "Requires 28 MB RAM, higher compute latency, and high-bandwidth bus telemetry"
+        attributes:
+          cost_usd: 180
+          power_w: 3
+          latency_ms: 7
+          ram_req_mb: 28
+      lqr_gain_sched:
+        label: "Gain-Scheduled LQR Controller"
+        summary: "Mach and dynamic-pressure interpolated state-feedback matrix law with bounded jitter."
+        pros:
+          - "Strong multivariable cross-axis decoupling within a 16 MB memory footprint"
+        cons:
+          - "Requires offline scheduling table verification across flight envelope corners"
+        attributes:
+          cost_usd: 110
+          power_w: 2
+          latency_ms: 4
+          ram_req_mb: 16
+      pid_cascade:
+        label: "Cascaded Fixed-Point PID"
+        summary: "Inner attitude-rate and outer flight-path deterministic fixed-point loop implementation."
+        pros:
+          - "Minimal 8 MB RAM footprint and 2 ms execution slice"
+        cons:
+          - "Limited cross-axis coupling rejection without external state augmentation"
+        attributes:
+          cost_usd: 60
+          power_w: 1
+          latency_ms: 2
+          ram_req_mb: 8
+  avionics_bus:
+    label: "Avionics Interconnect Bus Type"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      afdx_switched: 45
+      can_aerospace: 35
+      arinc_429: 20
+    rationale: "Defines the AADL Bus binding connecting sensor concentrators, flight computer, and smart actuators."
+    options:
+      afdx_switched:
+        label: "AFDX Switched Ethernet (ARINC 664p7)"
+        summary: "Dual-redundant deterministic virtual-link switched network with bandwidth allocation gap policing."
+        pros:
+          - "Sub-2 ms end-to-end transport latency with high payload capacity"
+        cons:
+          - "Adds 260 USD switch interface cost and 5 W transceiver power"
+        attributes:
+          cost_usd: 260
+          power_w: 5
+          latency_ms: 2
+      can_aerospace:
+        label: "CANaerospace Dual-Bus"
+        summary: "Priority-arbitrated dual-bus field interconnect for medium-rate avionics data frames."
+        pros:
+          - "Balanced 130 USD transceiver cost and native multi-drop node addressing"
+        cons:
+          - "4 ms worst-case frame arbitration latency under peak bus load"
+        attributes:
+          cost_usd: 130
+          power_w: 2
+          latency_ms: 4
+      arinc_429:
+        label: "ARINC 429 Simplex Pair"
+        summary: "Point-to-point 32-bit bipolar return-to-zero serial channels for legacy avionics LRUs."
+        pros:
+          - "Proven electromagnetic immunity at 1 W power draw and 95 USD interface cost"
+        cons:
+          - "100 kbps throughput ceiling adds 6 ms serialization delay and precludes MPC state vectors"
+        attributes:
+          cost_usd: 95
+          power_w: 1
+          latency_ms: 6
+  memory_module:
+    label: "Primary Memory Component"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      sram_edac_64: 60
+      ddr3_ecc_32: 40
+    rationale: "Sizes physical AADL Memory capacity against controller, hypervisor, and per-channel DMA buffers."
+    options:
+      sram_edac_64:
+        label: "64 MB Rad-Tolerant EDAC SRAM"
+        summary: "Zero-refresh asynchronous SRAM module with hardware single-error correction and scrubbing."
+        pros:
+          - "64 MB capacity and 1 ms deterministic zero-refresh access latency"
+        cons:
+          - "Higher 290 USD BOM cost and requires 64 MB processor address window"
+        attributes:
+          cost_usd: 290
+          power_w: 3
+          latency_ms: 1
+          capacity_mb: 64
+      ddr3_ecc_32:
+        label: "32 MB Industrial ECC LPDDR3"
+        summary: "Compact synchronous ECC DRAM bank for cost-sensitive embedded flight nodes."
+        pros:
+          - "Saves 170 USD over rad-tolerant SRAM and fits within 32 MB MPU regions"
+        cons:
+          - "Periodic refresh adds 3 ms worst-case stall budget and caps total footprint at 32 MB"
+        attributes:
+          cost_usd: 120
+          power_w: 2
+          latency_ms: 3
+          capacity_mb: 32
+  isolation_profile:
+    label: "Runtime Partitioning Kernel"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      arinc653_ima: 65
+      cyclic_exec: 35
+    rationale: "Configures AADL runtime separation properties for hosted software partitions."
+    options:
+      arinc653_ima:
+        label: "ARINC 653 Partitioned IMA"
+        summary: "Strict major/minor frame temporal windowing and hardware MMU/MPU spatial isolation."
+        pros:
+          - "Contains fault propagation across quad-redundant voting channels"
+        cons:
+          - "Consumes 8 MB kernel resident memory and 2 ms partition switch overhead"
+        attributes:
+          cost_usd: 85
+          power_w: 1
+          latency_ms: 2
+          ram_overhead_mb: 8
+      cyclic_exec:
+        label: "Static Cyclic Executive"
+        summary: "Single-address-space deterministic dispatch table with zero hypervisor licensing cost."
+        pros:
+          - "Zero kernel RAM overhead and zero context-switch latency penalty"
+        cons:
+          - "Lacks spatial fault containment required for 4-channel fail-operational voting"
+        attributes:
+          cost_usd: 0
+          power_w: 0
+          latency_ms: 0
+          ram_overhead_mb: 0
+  hardware_watchdog:
+    label: "External Windowed Watchdog"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Gates bus transceiver enable lines via an independent crystal-clocked window timer."
+  sensor_channels:
+    label: "Redundant Sensor Channels"
+    type: integer
+    status: open
+    selected: null
+    values: [2, 3, 4]
+    rationale: "Sets the replication factor for AADL Feature ports and DMA ring buffers (2 MB RAM per channel)."
+    attributes:
+      cost_usd: 75
+      power_w: 2
+      latency_ms: 1
+  flow_stage_order:
+    label: "End-to-End Flow Thread Order"
+    type: permutation
+    status: open
+    selected: null
+    items: [sensor_ingest, state_filter, control_law, bus_egress]
+    rationale: "Schedules intra-frame AADL Flow stages while satisfying causal data dependencies."
+constraints:
+  - "controller_impl.ram_req_mb + isolation_profile.ram_overhead_mb + sensor_channels * 2 <= memory_module.capacity_mb"
+  - "memory_module.capacity_mb <= processor_type.ram_cap_mb"
+  - "controller_impl == mpc_adaptive => avionics_bus != arinc_429"
+  - "processor_type == leon3_radhard => memory_module == sram_edac_64"
+  - "sensor_channels == 4 => isolation_profile == arinc653_ima"
+  - "sum(latency_ms) <= 20"
+  - "sum(power_w) <= 23"
+  - "sum(cost_usd) <= 1250"
+  - "flow_stage_order.sensor_ingest before flow_stage_order.control_law"
+  - "flow_stage_order.state_filter before flow_stage_order.bus_egress"
+  - "controller_impl == mpc_adaptive => flow_stage_order.state_filter before flow_stage_order.control_law"
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation
+
+This specification defines the attributed Architecture Analysis & Design Language (`AADL_Complete`) hardware-software allocation for the primary flight control subsystem. It binds `Component` hardware resources (`Processor`, `Memory`, `Bus`) to `ComponentImpl` control software (`Controller`), sizing redundant `Feature` channels (`Cfeatures` / `Ifeatures`) and end-to-end `Flow` pipelines (`Cflows` / `Iflows`) under hard cost, power, memory, and real-time latency budgets.
+
+## 1. Platform & Software Allocation Summary
+
+The flight control node allocates <Decision id="controller_impl" /> onto <Decision id="processor_type" /> backed by <Decision id="memory_module" /> under the <Decision id="isolation_profile" /> runtime profile. External LRU communication traverses <Decision id="avionics_bus" /> across <Decision id="sensor_channels" /> synchronized sensor/actuator channels, with external bus-cutoff supervision set to <Decision id="hardware_watchdog" />.
+
+<Constraint expr="sensor_channels >= 3 => hardware_watchdog == true" />
+
+| System Metric | Live Computed Range / Value | Hard Allocation Ceiling |
+| :--- | :--- | :--- |
+| **Recurring Unit BOM Cost** | <Value expr="sum(cost_usd)" format="$0.00" /> (<Value expr="sum(cost_usd) / sensor_channels" format="$0.00" /> / channel) | `$1,250.00` (`sum(cost_usd) <= 1250`) |
+| **End-to-End Flow Latency** | <Value expr="sum(latency_ms)" format="0.00" /> ms | `20.00 ms` (`sum(latency_ms) <= 20`) |
+| **Continuous Thermal Power** | <Value expr="sum(power_w)" format="0.00" /> W | `23.00 W` (`sum(power_w) <= 23`) |
+| **Allocated RAM Footprint** | <Value expr="controller_impl.ram_req_mb + isolation_profile.ram_overhead_mb + sensor_channels * 2" /> MB (Headroom: <Value expr="memory_module.capacity_mb - (controller_impl.ram_req_mb + isolation_profile.ram_overhead_mb + sensor_channels * 2)" /> MB) | `<Choice id="memory_module" />` capacity |
+
+## 2. Hardware Binding & Partitioning Trade-Offs
+
+### Processor & Memory Binding (`Component` -> `Memory`)
+
+<When expr="processor_type == leon3_radhard">
+- **Radiation-Hardened SPARCv8 Binding:** `LEON3-FT` enables triple-modular register scrubbing and mandates pairing with `64 MB Rad-Tolerant EDAC SRAM` (`processor_type == leon3_radhard => memory_module == sram_edac_64`) to preserve single-event upset immunity across instruction and heap regions.
+</When>
+
+<When expr="processor_type == ppc_e500mc">
+- **High-Throughput Power Architecture Binding:** `QorIQ e500mc` unlocks a 128 MB physical address aperture and 4 ms compute latency, accommodating either memory bank so long as the 9 W processor draw stays within the 23 W LRU conduction-cooling envelope.
+</When>
+
+<When expr="processor_type == cortex_r52">
+- **Compact Lockstep Binding:** `ARM Cortex-R52` minimizes recurring cost and thermal load via dual-core lockstep comparison, restricting physical memory selection to `32 MB Industrial ECC LPDDR3` due to its 32 MB MPU chip-select ceiling.
+</When>
+
+### Controller `ComponentImpl` & Runtime Separation (`Iproperties`)
+
+<When expr="controller_impl == mpc_adaptive">
+- **Model-Predictive Control Allocation:** Reserves 28 MB for quadratic horizon matrices, prohibits low-rate `ARINC 429` transport (`controller_impl == mpc_adaptive => avionics_bus != arinc_429`), and requires `state_filter` completion prior to `control_law` execution in every frame.
+</When>
+
+<When expr="controller_impl == lqr_gain_sched">
+- **Gain-Scheduled LQR Allocation:** Commits 16 MB for Mach/altitude gain-lookup tensors with deterministic 4 ms matrix-vector evaluation across all supported avionics buses.
+</When>
+
+<When expr="controller_impl == pid_cascade">
+- **Cascaded PID Allocation:** Occupies 8 MB in fixed-point arithmetic with a 2 ms execution budget, leaving maximum latency and RAM margin for quad-channel voting or lower-speed serial buses.
+</When>
+
+<When expr="isolation_profile == arinc653_ima">
+- **ARINC 653 Spatial/Temporal Isolation:** Enforces hardware MMU/MPU partition boundaries and fixed minor-frame windows (+8 MB RAM, +2 ms context-switch budget), satisfying the containment rule for quad-channel configurations.
+</When>
+
+<When expr="isolation_profile == cyclic_exec">
+- **Flat Cyclic Executive:** Dispatches tasks from a static minor-frame table in a single address space with zero RAM or switching overhead, viable for 2-channel and 3-channel allocations.
+</When>
+
+### Redundancy & Supervision (`Cfeatures` / `Ifeatures`)
+
+<When expr="sensor_channels == 2">
+- **Dual-Monitored Channel Topology (2x):** Allocates 4 MB of DMA ring buffers for cross-channel comparator fault detection; external windowed watchdog supervision remains optional.
+</When>
+
+<When expr="sensor_channels == 3">
+- **Triple-Modular Voting Topology (3x):** Allocates 6 MB of DMA ring buffers for median-select voter synthesis and mandates the external windowed watchdog (`sensor_channels >= 3 => hardware_watchdog == true`).
+</When>
+
+<When expr="sensor_channels == 4">
+- **Quad-Redundant Fail-Operational Topology (4x):** Allocates 8 MB of DMA ring buffers to sustain two sequential sensor faults and mandates both `ARINC 653 Partitioned IMA` isolation and external windowed watchdog supervision.
+</When>
+
+<When expr="hardware_watchdog == true">
+- **Independent Bus-Disconnect Failsafe:** An external crystal-timed window watchdog monitors heartbeat strobes and tri-states `<Choice id="avionics_bus" />` line drivers upon frame overrun.
+</When>
+
+## 3. End-to-End AADL Flow Schedule (`Cflows` -> `Iflows`)
+
+Active intra-frame dispatch sequence: <Choice id="flow_stage_order" />. Causal precedence constraints guarantee `sensor_ingest` precedes `control_law` and `state_filter` precedes `bus_egress`.
+
+<Permutation id="flow_stage_order">
+  <Item id="sensor_ingest">
+  ### Sensor Ingest (`FlowSource`)
+  DMA descriptor rings latch incoming frames from all <Choice id="sensor_channels" /> channels, validate CRC/freshness counters, and normalize engineering units into partition shared memory.
+  </Item>
+  <Item id="state_filter">
+  ### Attitude & Air-Data State Filter (`FlowPath`)
+  Inertial and air-data residuals pass through fault-detection parity checks and covariance updates to publish smoothed state estimates for downstream actuation and bus telemetry.
+  </Item>
+  <Item id="control_law">
+  ### Control Law Evaluation (`FlowPath`)
+  `<Choice id="controller_impl" />` computes surface deflection commands on `<Choice id="processor_type" />` within its deterministic minor-frame execution budget.
+  </Item>
+  <Item id="bus_egress">
+  ### Actuator & Telemetry Bus Egress (`FlowSink`)
+  Voted actuator commands and health status words are serialized onto `<Choice id="avionics_bus" />` prior to the major-frame deadline.
+  </Item>
+</Permutation>

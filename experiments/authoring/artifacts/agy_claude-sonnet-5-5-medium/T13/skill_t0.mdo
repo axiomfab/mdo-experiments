@@ -1,0 +1,217 @@
+---
+title: "1 TB SSD Two-Partition Layout: Windows and Files"
+version: "0.1.0"
+decisions:
+  windows_size_gb:
+    label: "Windows Partition Size (GB)"
+    type: integer
+    status: open
+    selected: null
+    min: 200
+    max: 600
+    step: 50
+    rationale: "Windows plus apps typically needs 150-300 GB. Extra headroom reduces future resizing."
+    attributes:
+      unit_gb: 1
+  partition_order:
+    label: "Partition Order on Disk"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      windows_first: 75
+      files_first: 25
+    rationale: "Windows first keeps the EFI, MSR and Recovery partitions at the start. Resizing then only moves the boundary between the two data partitions."
+    options:
+      windows_first:
+        label: "Windows first, Files last"
+        summary: "Windows C: sits next to the boot partitions. Files is the last partition and can grow or shrink at its start."
+        details:
+          - "Growing Windows means shrinking Files, which moves the shared boundary"
+        pros:
+          - "Standard layout that the Windows installer expects"
+          - "Shrinking Files from its start moves little data when it is mostly empty"
+        cons:
+          - "Growing Windows needs adjacent free space, so Files must shrink first"
+        attributes:
+          rewrite_gb_on_resize: 20
+          complexity: 1
+      files_first:
+        label: "Files first, Windows last"
+        summary: "Files sits at the start and Windows is the last partition."
+        details:
+          - "The boot partitions must still be placed carefully"
+        pros:
+          - "Windows can grow into free space at the end of the disk"
+        cons:
+          - "Non-standard layout"
+          - "Windows updates may place the Recovery partition awkwardly"
+          - "A resize may need to move a large amount of file data"
+        attributes:
+          rewrite_gb_on_resize: 150
+          complexity: 3
+  unallocated_buffer:
+    label: "Leave Unallocated Buffer"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 70
+      false: 30
+    rationale: "Unallocated space acts as extra over-provisioning for wear leveling. It also allows growth later without moving data."
+    options:
+      "true":
+        summary: "Leave 5-10% of the disk unallocated."
+        pros:
+          - "Improves SSD endurance and sustained write performance"
+        cons:
+          - "Usable capacity is lower"
+        attributes:
+          reserved_gb: 80
+      "false":
+        summary: "Allocate the whole disk."
+        pros:
+          - "Maximizes usable space"
+        cons:
+          - "Less spare area for wear leveling"
+        attributes:
+          reserved_gb: 0
+  resize_strategy:
+    label: "Future Resize Strategy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      avoid_resizing: 60
+      shrink_files_only: 30
+      full_move: 10
+    rationale: "Resizing is the main source of extra writes. Moving the start of a partition rewrites all of its data."
+    options:
+      avoid_resizing:
+        label: "Size generously now and avoid resizing"
+        summary: "Pick sizes with headroom and leave the boundary alone."
+        pros:
+          - "No extra rewrites"
+        cons:
+          - "Needs a good size estimate up front"
+        attributes:
+          expected_rewrite_gb: 0
+      shrink_files_only:
+        label: "Resize only at the tail of the last partition"
+        summary: "Only change the end of the last partition, so no data moves."
+        pros:
+          - "Almost no data rewritten"
+        cons:
+          - "Only works for the last partition"
+        attributes:
+          expected_rewrite_gb: 5
+      full_move:
+        label: "Allow moving partition boundaries"
+        summary: "Use a partition tool to move and resize freely."
+        pros:
+          - "Most flexible"
+        cons:
+          - "Rewrites every moved byte"
+        attributes:
+          expected_rewrite_gb: 200
+  files_volume_mode:
+    label: "Files Volume Management"
+    type: select
+    status: open
+    selected: null
+    options:
+      plain_ntfs:
+        label: "Plain NTFS partition"
+        summary: "A standard partition that works everywhere."
+        pros:
+          - "Simple and compatible"
+        cons:
+          - "Resizing needs partition tools"
+        attributes:
+          flexibility: 2
+      dynamic_vhdx:
+        label: "Dynamic VHDX on one large partition"
+        summary: "Store the files volume as a growable virtual disk file."
+        pros:
+          - "Resizing needs no partition moves"
+        cons:
+          - "Windows-specific, with some overhead"
+        attributes:
+          flexibility: 4
+  trim_policy:
+    label: "TRIM and Maintenance Policy"
+    type: select
+    status: locked
+    selected: weekly_trim
+    rationale: "Windows scheduled TRIM is the standard for SSD health. It stays enabled."
+    options:
+      weekly_trim:
+        label: "Weekly scheduled TRIM"
+        summary: "Windows default retrim."
+        pros:
+          - "Keeps write amplification low"
+      no_trim:
+        label: "Disable TRIM"
+        summary: "Not recommended."
+        cons:
+          - "Higher write amplification"
+constraints:
+  - "windows_size_gb >= 250"
+  - "partition_order == files_first => resize_strategy != avoid_resizing"
+  - "partition_order == files_first => files_volume_mode == plain_ntfs"
+  - "resize_strategy == full_move => unallocated_buffer == true"
+  - "files_volume_mode == dynamic_vhdx => partition_order == windows_first"
+  - "partition_order.rewrite_gb_on_resize + resize_strategy.expected_rewrite_gb <= 400"
+---
+
+# 1 TB SSD Two-Partition Layout: Windows and Files
+
+The disk (about 931 GiB usable) is split between Windows and files. Windows gets <Decision id="windows_size_gb" /> GB. Files and spare space get what remains. The partitions are placed in this order: <Decision id="partition_order" />.
+
+<Constraint expr="partition_order == files_first => resize_strategy != avoid_resizing" />
+
+## Recommended Baseline
+
+Create the EFI, MSR and Recovery partitions first, then Windows (C:), then Files (D:) as the last partition. Windows gets 300-400 GB. Files gets the rest, minus a spare buffer. Unallocated spare space: <Decision id="unallocated_buffer" />.
+
+<When expr="unallocated_buffer == true">
+Leave about <Value>unallocated_buffer.reserved_gb</Value> GB unallocated at the end of the disk. The controller uses it as extra over-provisioning, and the Files partition can grow into it without moving any data.
+</When>
+
+<When expr="unallocated_buffer == false">
+The whole disk is allocated. Keep at least 10-15% of each volume free so wear leveling still has room to work.
+</When>
+
+## Resizing and Wear
+
+The resize strategy is <Decision id="resize_strategy" />. Expected extra writes if a resize is needed: <Value>resize_strategy.expected_rewrite_gb + partition_order.rewrite_gb_on_resize</Value> GB. This is small compared with the endurance of a modern 1 TB SSD, which is several hundred TBW.
+
+<When expr="resize_strategy == avoid_resizing">
+Choose the Windows size once, with generous headroom for updates, apps and hibernation. Then the boundary never moves.
+</When>
+
+<When expr="resize_strategy == shrink_files_only">
+Change only the end of the last partition. No data is moved, only the partition table is updated.
+</When>
+
+<When expr="resize_strategy == full_move">
+Moving a partition start rewrites all of its data, so back up first. Keep the unallocated buffer so the move has room.
+</When>
+
+## Files Volume
+
+The Files volume uses <Decision id="files_volume_mode" />.
+
+<When expr="files_volume_mode == dynamic_vhdx">
+Put one large NTFS partition after Windows. The files volume lives in a dynamic VHDX that grows on demand without repartitioning.
+</When>
+
+<When expr="files_volume_mode == plain_ntfs">
+Use a standard NTFS partition. Resize it with Disk Management, and only at its tail when possible.
+</When>
+
+## Ongoing Maintenance
+
+TRIM policy: <Decision id="trim_policy" />. Do not defragment the SSD, and keep TRIM enabled. Move the page file, temp folders and caches only if Windows space is scarce.
+
+Combined layout flexibility score: <Value>files_volume_mode.flexibility</Value>.

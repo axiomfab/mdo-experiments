@@ -1,0 +1,304 @@
+---
+title: "Budgeted 3-Day Itinerary: St. Louis to Las Vegas ($1300)"
+version: "0.1.0"
+decisions:
+  transport:
+    label: "Round-Trip Transport (STL to LAS)"
+    type: select
+    status: locked
+    selected: flight_economy
+    confidence:
+      flight_economy: 45
+      flight_basic: 45
+      self_drive: 10
+    rationale: "A nonstop flight keeps both travel days usable. Driving roughly 1,600 miles each way uses up most of the 3-day window."
+    options:
+      flight_economy:
+        label: "Round-Trip Economy Flight"
+        summary: "Nonstop STL to LAS on Mar 29 and LAS to STL on Mar 31, with a carry-on included."
+        details:
+          - "About 3h 45m flight time each way"
+          - "Seat selection and carry-on included"
+        attributes:
+          cost_usd: 410
+          travel_hours: 8
+      flight_basic:
+        label: "Round-Trip Basic Economy Flight"
+        summary: "The same route on a basic economy fare with fewer amenities."
+        pros:
+          - "Cheapest way to fly the route"
+        cons:
+          - "No seat selection or carry-on, and the fare cannot be changed"
+        attributes:
+          cost_usd: 330
+          travel_hours: 9
+      self_drive:
+        label: "Self-Drive (Own Vehicle)"
+        summary: "Drive about 1,600 miles each way on I-44 and I-40, paying for fuel and tolls."
+        pros:
+          - "You have your own car in Las Vegas, so no local transport cost"
+        cons:
+          - "About 24 hours of driving each way leaves almost no time for activities"
+        attributes:
+          cost_usd: 360
+          travel_hours: 48
+  lodging:
+    label: "Accommodation Tier (2 Nights)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      hostel: 20
+      midrange_hotel: 60
+      strip_resort: 20
+    rationale: "A mid-range hotel leaves the most room in the budget for dining and activities."
+    options:
+      hostel:
+        label: "Downtown Hostel (Private Room)"
+        summary: "Private room near Fremont Street for 2 nights."
+        details:
+          - "Shared common areas"
+        attributes:
+          cost_usd: 120
+          nights: 2
+      midrange_hotel:
+        label: "Mid-Range Off-Strip Hotel"
+        summary: "3-star hotel about 1 mile from the Strip for 2 nights."
+        details:
+          - "Resort fees included in the price"
+        attributes:
+          cost_usd: 260
+          nights: 2
+      strip_resort:
+        label: "Center-Strip Resort"
+        summary: "4-star resort on the Strip for 2 nights, resort fees included."
+        pros:
+          - "You can walk to most Strip attractions"
+        cons:
+          - "Takes up about a third of the total budget"
+        attributes:
+          cost_usd: 440
+          nights: 2
+  dining_pkg:
+    label: "Dining Package (3 Days)"
+    type: select
+    status: open
+    selected: null
+    options:
+      budget:
+        label: "Budget Eats"
+        summary: "Food courts, taquerias, and grab-and-go breakfasts."
+        attributes:
+          cost_usd: 90
+      casual:
+        label: "Casual Sit-Down"
+        summary: "Casual sit-down restaurants and one buffet brunch."
+        attributes:
+          cost_usd: 165
+      upscale:
+        label: "Upscale Dining"
+        summary: "Includes one celebrity-chef dinner and a buffet brunch."
+        pros:
+          - "Signature Las Vegas dining experience"
+        cons:
+          - "Costs more than three times as much as Budget Eats"
+        attributes:
+          cost_usd: 300
+  activity_pkg:
+    label: "Activity Package"
+    type: select
+    status: open
+    selected: null
+    options:
+      light:
+        label: "Light (Free Sights + 1 Attraction)"
+        summary: "Bellagio fountains, Fremont light show, and one observation deck."
+        attributes:
+          cost_usd: 60
+      standard:
+        label: "Standard (Attractions + Day Trip)"
+        summary: "Observation deck, the Neon Museum, and the Red Rock scenic loop."
+        attributes:
+          cost_usd: 180
+      premium:
+        label: "Premium (Headline Show + Tours)"
+        summary: "Cirque du Soleil show tickets, a guided Hoover Dam tour, and the Neon Museum."
+        attributes:
+          cost_usd: 350
+  local_transit:
+    label: "Local Transport in Las Vegas"
+    type: select
+    status: open
+    selected: null
+    options:
+      transit_pass:
+        label: "RTC 72-Hour Transit Pass"
+        summary: "Unlimited Deuce and SDX bus rides on the Strip and Downtown."
+        cons:
+          - "Does not reach Red Rock or Hoover Dam"
+        attributes:
+          cost_usd: 30
+      rideshare:
+        label: "Rideshare Credits"
+        summary: "Point-to-point rides, including airport transfers."
+        attributes:
+          cost_usd: 90
+      rental_car:
+        label: "Compact Rental Car (3 Days)"
+        summary: "Includes fuel and hotel parking."
+        pros:
+          - "Flexible day trips to Red Rock and Hoover Dam"
+        attributes:
+          cost_usd: 150
+      own_car:
+        label: "Own Vehicle (Self-Drive Only)"
+        summary: "Use the car you drove from St. Louis."
+        attributes:
+          cost_usd: 0
+  travel_insurance:
+    label: "Travel Insurance"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        summary: "Covers trip cancellation and interruption."
+        attributes:
+          cost_usd: 45
+      false:
+        summary: "No coverage."
+        attributes:
+          cost_usd: 0
+  visit_order:
+    label: "Sightseeing Sequence"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [strip_walk, red_rock, hoover_dam, fremont_street]
+        weight: 60
+      - order: [fremont_street, hoover_dam, red_rock, strip_walk]
+        weight: 40
+    items:
+      strip_walk:
+        label: "Las Vegas Strip Walk"
+        summary: "Bellagio fountains, Conservatory, and High Roller views."
+        attributes:
+          cost_usd: 0
+          hours: 4
+      fremont_street:
+        label: "Fremont Street Experience"
+        summary: "Downtown canopy light show and historic casinos."
+        attributes:
+          cost_usd: 0
+          hours: 3
+      hoover_dam:
+        label: "Hoover Dam Overlook"
+        summary: "Mike O'Callaghan-Pat Tillman Bridge and the dam visitor area."
+        attributes:
+          cost_usd: 10
+          hours: 4
+      red_rock:
+        label: "Red Rock Canyon Scenic Drive"
+        summary: "13-mile scenic loop with timed-entry reservation."
+        attributes:
+          cost_usd: 20
+          hours: 3
+constraints:
+  - "sum(cost_usd) <= 1300"
+  - "transport == self_drive <=> local_transit == own_car"
+  - "transport == self_drive => activity_pkg == light"
+  - "activity_pkg == premium => dining_pkg != budget"
+  - "lodging == strip_resort => dining_pkg != upscale || activity_pkg != premium"
+  - "visit_order.strip_walk.pos == 1 || visit_order.fremont_street.pos == 1"
+  - "local_transit == transit_pass => (visit_order.hoover_dam.pos >= 2 && visit_order.red_rock.pos >= 2)"
+  - "visit_order.red_rock before visit_order.hoover_dam || activity_pkg == premium"
+comments:
+  - id: "rev_r2_1"
+    target: "lodging"
+    author: "reviewer"
+    resolved: false
+    text: "Add a concise operational risk or fallback detail bullet to options under 'lodging' and reflect it in the body prose without modifying locked decision 'transport'."
+---
+
+# Budgeted 3-Day Itinerary: St. Louis to Las Vegas
+
+**Traveler:** 1 adult · **Dates:** March 29–31, 2022 (3 days, 2 nights) · **Budget ceiling:** $1,300
+
+This itinerary turns the TravelPlanner query (`validation[14]`, easy) into five priced choices, one optional add-on, and an open sightseeing order. Every choice includes a `cost_usd` attribute, and the solver enforces a hard budget limit.
+
+<Constraint expr="sum(cost_usd) <= 1300" />
+
+## 1. Getting There
+
+Round-trip transport: <Decision id="transport" />
+
+<When expr="transport == flight_economy || transport == flight_basic">
+- **Mar 29:** Morning departure from St. Louis Lambert (STL), arriving at Harry Reid International (LAS) around midday local time.
+- **Mar 31:** Evening return flight from LAS to STL.
+</When>
+
+<When expr="transport == self_drive">
+- **Warning:** About 24 hours of driving each way means you arrive late on Mar 29 or early on Mar 30 and must leave Las Vegas on the morning of Mar 31. Only the light activity package is allowed with this option, and local transport uses your own car.
+</When>
+
+## 2. Where to Stay
+
+Two nights (Mar 29–30) at: <Decision id="lodging" />
+
+<When expr="lodging == strip_resort">
+Staying mid-Strip lets you walk to most sights. To stay under the cap, this tier cannot be combined with both upscale dining and the premium activity package.
+</When>
+
+<When expr="lodging == hostel">
+Staying downtown puts Fremont Street within walking distance, so it works well as the first-evening stop.
+</When>
+
+## 3. Daily Dining & Activities
+
+- Dining: <Decision id="dining_pkg" />
+- Activities: <Decision id="activity_pkg" />
+
+<When expr="activity_pkg == premium">
+The premium package includes evening show tickets and a guided Hoover Dam shuttle tour, so the Hoover Dam stop does not need a car. Show nights also require at least the casual dining tier.
+</When>
+
+## 4. Getting Around Las Vegas
+
+Local transport: <Decision id="local_transit" />
+
+<When expr="local_transit == transit_pass">
+The RTC pass covers the Strip and Downtown. Red Rock and Hoover Dam must be scheduled after the first stop, when they can be added through a tour or a one-off rideshare.
+</When>
+
+<When expr="local_transit == rental_car">
+With the rental car, Red Rock Canyon (timed-entry reservation required) and Hoover Dam can both be done in one afternoon loop.
+</When>
+
+Add travel insurance: <Decision id="travel_insurance" />
+
+## 5. Sightseeing Sequence
+
+<Decision id="visit_order" />
+
+Rules for the sequence:
+
+- The arrival-day stop must be the Strip or Fremont Street, since both are close to the hotels.
+- Red Rock comes before Hoover Dam, so the light at the canyon is good. This rule is dropped when the premium guided tour sets the Hoover Dam time.
+
+<Constraint expr="visit_order.strip_walk.pos == 1 || visit_order.fremont_street.pos == 1" />
+
+## 6. Budget Summary
+
+| Line Item | Cost |
+|---|---|
+| Transport | <Value expr="transport.cost_usd" format="$0.00" /> |
+| Lodging (2 nights) | <Value expr="lodging.cost_usd" format="$0.00" /> |
+| Dining | <Value expr="dining_pkg.cost_usd" format="$0.00" /> |
+| Activities | <Value expr="activity_pkg.cost_usd" format="$0.00" /> |
+| Local transport | <Value expr="local_transit.cost_usd" format="$0.00" /> |
+| Insurance | <Value expr="travel_insurance.cost_usd" format="$0.00" /> |
+| **Total spend** | **<Value expr="sum(cost_usd)" format="$0.00" />** |
+| **Remaining under $1,300** | <Value expr="1300 - sum(cost_usd)" format="$0.00" /> |
+
+The total includes $30 in fixed site fees from the sightseeing stops: Red Rock timed entry and Hoover Dam parking.

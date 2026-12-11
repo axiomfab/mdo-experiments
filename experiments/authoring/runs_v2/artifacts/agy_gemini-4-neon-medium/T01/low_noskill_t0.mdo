@@ -1,0 +1,268 @@
+---
+title: "THEMAS Building Thermal and Energy Management Architecture"
+version: "0.1.0"
+decisions:
+  sensor_bus:
+    label: "Sensor Bus Topology"
+    type: select
+    status: open
+    selected: modbus_rtu
+    rationale: "Balances polling responsiveness, retrofit cabling cost, and controller power budget across 20 thermal zones."
+    options:
+      bacnet_ip:
+        label: "BACnet/IP"
+        summary: "Ethernet-backed building automation backbone with high throughput and no battery limits."
+        pros:
+          - "Lowest polling latency at 40 ms"
+          - "No sensor battery constraints"
+        cons:
+          - "Highest recurring cost ($420/mo) and controller power draw (35 W)"
+        attributes:
+          monthly_cost: 420
+          power_w: 35
+          latency_ms: 40
+      modbus_rtu:
+        label: "Modbus RTU"
+        summary: "RS-485 serial bus with rugged industrial cabling and moderate polling speed."
+        pros:
+          - "Balanced $240/mo cost and 22 W power draw"
+          - "Proven reliability across commercial HVAC installations"
+        cons:
+          - "Moderate 120 ms polling latency"
+        attributes:
+          monthly_cost: 240
+          power_w: 22
+          latency_ms: 120
+      zigbee_mesh:
+        label: "Wireless Zigbee Mesh"
+        summary: "Low-cost retrofit mesh with battery-powered room sensors."
+        pros:
+          - "Lowest monthly cost ($180/mo) and power draw (8 W)"
+          - "Fast retrofit without running bus cabling"
+        cons:
+          - "Highest polling latency at 250 ms"
+          - "Requires polling intervals of at least 30 s and at most 24 zones"
+        attributes:
+          monthly_cost: 180
+          power_w: 8
+          latency_ms: 250
+  control_strategy:
+    label: "Zone Control Strategy"
+    type: select
+    status: open
+    selected: pid
+    rationale: "Determines per-zone HVAC actuation precision, energy savings, and eligibility for automated grid demand response."
+    options:
+      hysteresis:
+        label: "Rule-Based Hysteresis"
+        summary: "Dead-band thermostat thresholds with minimal compute overhead."
+        pros:
+          - "Lowest cost ($90/mo) and controller power draw (10 W)"
+        cons:
+          - "Modest 8% energy savings"
+          - "Cannot participate in dynamic utility grid bidding"
+        attributes:
+          monthly_cost: 90
+          power_w: 10
+          energy_savings_pct: 8
+      pid:
+        label: "PID Feedback"
+        summary: "Continuous proportional-integral-derivative control loop per thermal zone."
+        pros:
+          - "Steady thermal tracking with 18% energy savings"
+          - "Supports automated utility demand-response curtailment"
+        cons:
+          - "Higher cost ($210/mo) and power draw (18 W) than hysteresis"
+        attributes:
+          monthly_cost: 210
+          power_w: 18
+          energy_savings_pct: 18
+      mpc:
+        label: "Model-Predictive Scheduling"
+        summary: "Weather- and occupancy-aware horizon optimization across thermal zones."
+        pros:
+          - "Highest projected energy savings at 31%"
+        cons:
+          - "High cost ($380/mo) and controller power draw (42 W)"
+          - "Requires hardware manual override switches and non-SD historical telemetry"
+        attributes:
+          monthly_cost: 380
+          power_w: 42
+          energy_savings_pct: 31
+  telemetry_backend:
+    label: "Telemetry & Archive Backend"
+    type: select
+    status: open
+    selected: onprem_tsdb
+    rationale: "Provides operational logging and historical data retention required by zone control and facility auditing."
+    options:
+      sd_ring:
+        label: "Local SD Ring Buffer"
+        summary: "Embedded controller flash storage with a 7-day retention window."
+        pros:
+          - "Minimal cost ($40/mo) and power draw (5 W)"
+        cons:
+          - "Insufficient retention for Model-Predictive Scheduling"
+        attributes:
+          monthly_cost: 40
+          power_w: 5
+          retention: "7 days"
+      onprem_tsdb:
+        label: "On-Premises Time-Series Server"
+        summary: "Dedicated local historian VM with 365-day retention and full data privacy."
+        pros:
+          - "Fast local queries with 365-day retention"
+          - "Supports Model-Predictive Scheduling"
+        cons:
+          - "Highest local power draw among storage options at 28 W"
+        attributes:
+          monthly_cost: 160
+          power_w: 28
+          retention: "365 days"
+      managed_cloud:
+        label: "Managed Cloud Analytics"
+        summary: "Off-site SaaS telemetry and fleet diagnostics with 5-year retention."
+        pros:
+          - "Longest retention window (5 years) and low local power draw (12 W)"
+          - "Supports Model-Predictive Scheduling"
+        cons:
+          - "Highest recurring subscription cost at $290/mo"
+        attributes:
+          monthly_cost: 290
+          power_w: 12
+          retention: "5 years"
+  manual_override:
+    label: "Local Manual Override Switches"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Hardware wall bypasses allowing facility staff to assume direct HVAC control during faults or predictive optimization."
+    options:
+      true:
+        summary: "Install hardware wall bypass switches across facility zones."
+        pros:
+          - "Satisfies the safety interlock required for Model-Predictive Scheduling"
+        cons:
+          - "Adds $95/mo and 4 W"
+        attributes:
+          monthly_cost: 95
+          power_w: 4
+      false:
+        summary: "Omit physical override switches and rely on controller-managed actuation."
+        pros:
+          - "Saves $95/mo and 4 W"
+        cons:
+          - "Precludes Model-Predictive Scheduling"
+        attributes:
+          monthly_cost: 0
+          power_w: 0
+  demand_response:
+    label: "Demand-Response Utility Grid Link"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Automated OpenADR signaling for utility peak-pricing curtailment events."
+    options:
+      true:
+        summary: "Enable automated OpenADR utility grid signaling."
+        pros:
+          - "Automates peak-demand load shedding during utility pricing events"
+        cons:
+          - "Adds $110/mo and 6 W; incompatible with Rule-Based Hysteresis"
+        attributes:
+          monthly_cost: 110
+          power_w: 6
+      false:
+        summary: "Operate without automated OpenADR utility grid integration."
+        pros:
+          - "Saves $110/mo and 6 W"
+        cons:
+          - "No automated response to utility peak-demand signals"
+        attributes:
+          monthly_cost: 0
+          power_w: 0
+constraints:
+  - "sum(monthly_cost) + 300 <= 1250"
+  - "sum(power_w) + 40 <= 140"
+  - "control_strategy == mpc => (manual_override == true && telemetry_backend != sd_ring)"
+  - "demand_response == true => control_strategy != hysteresis"
+---
+
+# Building Thermal and Energy Management System (THEMAS)
+
+## Scope & Fixed Baseline Parameters
+
+This specification defines the core sensing, control, telemetry, and grid-interaction architecture for the commercial Building Thermal and Energy Management System (THEMAS). THEMAS monitors zone temperatures, actuates HVAC dampers and perimeter heating, archives operational telemetry, and executes peak-load shedding during utility curtailment events.
+
+To keep the trade-off space focused on the highest-leverage architectural forks, four secondary parameters are fixed in this baseline:
+
+- **Monitored Thermal Zones:** Fixed at **20 zones**, contributing a baseline of **$300/month** ($15/zone/month) and **40 W** (2 W/zone). Staying below 24 zones keeps all storage tiers and wireless mesh options viable.
+- **Sensor Polling Interval:** Fixed at **30 seconds** ($0/month, 0 W), satisfying the 30-second Zigbee battery-life floor.
+- **Occupancy & CO2 Multi-Sensor Upgrade:** Disabled ($0/month, 0 W).
+- **Peak-Load Shedding Priority Sequence:** Fixed in the safe canonical order: (1) Lobby & Common Lighting, (2) Auxiliary Perimeter Heating, (3) Conference Room HVAC, and (4) Server Closet Cooling. This ordering satisfies every mandatory shedding precedence rule, including shedding perimeter heating before server closet cooling when occupancy sensors are omitted.
+
+## Core Architecture Decisions
+
+### Sensor Bus Topology
+
+<Decision id="sensor_bus" />
+
+Active bus selection: **<Choice id="sensor_bus" />**.
+
+<When expr="sensor_bus == bacnet_ip">
+**BACnet/IP Provisioning:** Ethernet-backed automation provides 40 ms polling latency with no battery limits, but consumes $420/month and 35 W of the controller envelope.
+</When>
+
+<When expr="sensor_bus == zigbee_mesh">
+**Zigbee Battery-Life Guard:** With 20 monitored zones and a fixed 30-second polling interval, the Wireless Zigbee Mesh complies with both the 24-zone ceiling and the 30-second minimum polling interval while drawing only 8 W.
+</When>
+
+### Zone Control Strategy
+
+<Decision id="control_strategy" />
+
+Active control strategy: **<Choice id="control_strategy" />**.
+
+<When expr="control_strategy == mpc">
+**Predictive Control Prerequisites:** Model-Predictive Scheduling delivers 31% energy savings but enforces two hard interlocks: hardware Local Manual Override Switches must be enabled, and historical telemetry must use either the On-Premises Time-Series Server or Managed Cloud Analytics rather than the Local SD Ring Buffer.
+</When>
+
+<When expr="control_strategy == hysteresis">
+**Hysteresis Limitations:** Rule-Based Hysteresis minimizes compute cost ($90/month, 10 W) but achieves 8% energy savings and precludes automated OpenADR demand-response participation.
+</When>
+
+### Telemetry & Archive Backend
+
+<Decision id="telemetry_backend" />
+
+Active telemetry backend: **<Choice id="telemetry_backend" />**.
+
+## Safety & Grid-Interaction Capabilities
+
+### Local Manual Override Switches
+
+<Decision id="manual_override" />
+
+Override status: **<Choice id="manual_override" />**.
+
+<When expr="manual_override == true">
+**Hardware Bypass Active:** Wall-mounted manual override switches are provisioned (+$95/month, +4 W), allowing facility staff to take direct HVAC control and unlocking Model-Predictive Scheduling.
+</When>
+
+### Demand-Response Utility Grid Link
+
+<Decision id="demand_response" />
+
+Grid link status: **<Choice id="demand_response" />**.
+
+<When expr="demand_response == true">
+**OpenADR Curtailment Active:** Automated utility peak-pricing signals are enabled (+$110/month, +6 W), requiring either PID Feedback or Model-Predictive Scheduling to execute the four-stage load-shedding sequence.
+</When>
+
+## Live Budget, Power & Efficiency Summary
+
+- **Total Monthly Operating Cost:** $<Value expr="sum(monthly_cost) + 300" />/month *(ceiling: $1,250/month, including 20 thermal zones)*
+- **Total Controller Power Draw:** <Value expr="sum(power_w) + 40" /> W *(envelope: 140 W, including 20 thermal zones)*
+- **Projected HVAC Energy Savings:** <Value expr="control_strategy.energy_savings_pct" />%
+
+All active selections are continuously validated against the operating budget ceiling, controller power envelope, predictive safety interlocks, and demand-response coupling rules.

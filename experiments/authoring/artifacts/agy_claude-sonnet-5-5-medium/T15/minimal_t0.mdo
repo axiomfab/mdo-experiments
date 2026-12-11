@@ -1,0 +1,269 @@
+---
+title: "Program Master Schedule Progress Calculation – Two Scenarios and Method Comparison"
+version: "0.1.0"
+decisions:
+  weighting_basis:
+    label: "Progress weighting basis for Program Master Schedule roll-up"
+    status: open
+    selected: duration
+    rationale: "The Program Master Schedule (PMS) rolls project progress into program progress. The weighting basis is the main open fork."
+    options:
+      duration:
+        label: "Duration-weighted"
+        summary: "Weight each project by planned duration (classic PMS)."
+        pros:
+          - "Simple and transparent"
+          - "Needs only the master schedule"
+        cons:
+          - "Ignores cost and effort differences"
+        attributes:
+          effort_accuracy: 3
+          setup_days: 1
+      effort:
+        label: "Effort-weighted (person-days)"
+        summary: "Weight by planned effort."
+        pros:
+          - "Better reflects the work actually done"
+        cons:
+          - "Needs resource-loaded plans"
+        attributes:
+          effort_accuracy: 4
+          setup_days: 3
+      cost:
+        label: "Budget-weighted (EVM-style)"
+        summary: "Weight by budget at completion."
+        pros:
+          - "Aligns with earned value reporting"
+        cons:
+          - "Needs cost baselines for every project"
+        attributes:
+          effort_accuracy: 5
+          setup_days: 5
+  dependency_handling:
+    label: "Dependency handling in Scenario 1"
+    status: open
+    selected: critical_path
+    options:
+      critical_path:
+        label: "Critical-path weighting"
+        summary: "Projects on the critical path get a higher weight, or are tracked separately."
+        pros:
+          - "Reflects the schedule risk of dependent projects"
+        cons:
+          - "More complex"
+        attributes:
+          complexity: 4
+      sequential_cap:
+        label: "Cap successor progress by predecessor progress"
+        summary: "A dependent project cannot count more progress than its predecessor allows."
+        pros:
+          - "Prevents overstated progress"
+        cons:
+          - "Needs an explicit rule per dependency"
+        attributes:
+          complexity: 3
+      ignore:
+        label: "Ignore dependencies (plain weighted average)"
+        summary: "Same roll-up as the independent scenario."
+        pros:
+          - "Simplest"
+        cons:
+          - "Can overstate progress when predecessors lag"
+        attributes:
+          complexity: 1
+  alt_method:
+    label: "Recommended alternative method that covers both scenarios"
+    status: open
+    selected: evm
+    options:
+      evm:
+        label: "Earned Value Management (PMI / ANSI-748)"
+        summary: "Program-level EV, PV and AC aggregated across projects."
+        pros:
+          - "Standard method that works with or without dependencies"
+          - "Gives SPI and CPI alongside percent complete"
+        cons:
+          - "Needs cost-loaded baselines"
+        attributes:
+          adoption: 5
+          data_burden: 4
+      earned_schedule:
+        label: "Earned Schedule (Lipke)"
+        summary: "Extends EVM with time-based schedule indicators."
+        pros:
+          - "Fixes the late-project SPI anomaly of EVM"
+        cons:
+          - "Less widely known"
+        attributes:
+          adoption: 3
+          data_burden: 4
+      msp_ipm:
+        label: "Integrated Master Schedule with critical-path or network analysis"
+        summary: "Network-driven roll-up that respects dependencies."
+        pros:
+          - "Handles dependencies natively"
+        cons:
+          - "Heavy tooling and maintenance"
+        attributes:
+          adoption: 4
+          data_burden: 5
+  include_worked_example:
+    label: "Include full numeric worked examples"
+    status: open
+    selected: true
+    type: boolean
+  reporting_period_weeks:
+    label: "Progress reporting cadence (weeks)"
+    status: open
+    selected: 2
+    type: integer
+    min: 1
+    max: 8
+    step: 1
+    attributes:
+      reporting_hours_per_month:
+        1: 40
+        2: 20
+        4: 10
+        8: 5
+  section_order:
+    label: "Order of document sections"
+    status: open
+    type: permutation
+    selected: [scenario1, scenario2, alternative]
+    items:
+      scenario1:
+        label: "Scenario 1: dependent projects"
+      scenario2:
+        label: "Scenario 2: independent projects"
+      alternative:
+        label: "Alternative method and references"
+constraints:
+  - "weighting_basis = cost -> alt_method = evm"
+  - "dependency_handling = ignore -> alt_method != msp_ipm"
+  - "sum(setup_days) <= 8"
+  - "sum(data_burden) <= 5"
+  - "scenario1 before alternative"
+  - "section_order.scenario1.pos < section_order.alternative.pos"
+  - "section_order.scenario2.pos < section_order.alternative.pos"
+---
+
+# Program Master Schedule Progress Calculation
+
+This specification fixes how overall program progress is computed for a four-project program, using the Program Master Schedule (PMS) method, under two scenarios. It also recommends a better method.
+
+## Method choices
+
+- Weighting basis: <Choice id="weighting_basis" />
+- Dependency handling (Scenario 1): <Choice id="dependency_handling" />
+- Alternative method: <Choice id="alt_method" />
+- Reporting cadence: <Choice id="reporting_period_weeks" /> weeks
+
+<Decision id="weighting_basis" />
+
+<Decision id="dependency_handling" />
+
+<Decision id="alt_method" />
+
+<Decision id="reporting_period_weeks" />
+
+<Decision id="include_worked_example" />
+
+<Decision id="section_order" />
+
+Setup effort for the chosen weighting basis: <Value>sum(setup_days)</Value> days.
+Data burden of the alternative method: <Value>sum(data_burden)</Value> (scale of 1–5).
+
+<Constraint expr="sum(setup_days) <= 8" />
+<Constraint expr="sum(data_burden) <= 5" />
+
+## Core PMS formula
+
+The program percent complete is the weighted sum of the project percent complete values:
+
+Program % = Σ(wᵢ × pᵢ) / Σ(wᵢ)
+
+Here pᵢ is the progress of project i and wᵢ is its weight under the chosen basis.
+
+<Permutation id="section_order">
+<Item id="scenario1">
+
+## Scenario 1: Four projects with dependencies
+
+Assumed projects:
+
+| Project | Duration (months) | Progress | Dependency |
+|---|---|---|---|
+| A | 6 | 100% | none |
+| B | 4 | 75% | needs A |
+| C | 8 | 50% | needs A |
+| D | 2 | 20% | needs B and C |
+
+<When expr="dependency_handling = 'ignore'">
+Dependencies are ignored, so this is a plain weighted average. Total duration is 20 months. Weighted progress is (6×100 + 4×75 + 8×50 + 2×20)/20 = (600+300+400+40)/20 = 67%. This may overstate progress, because D has started before B and C are finished.
+</When>
+
+<When expr="dependency_handling = 'sequential_cap'">
+Each successor's progress is capped by its predecessors' progress. D depends on B (75%) and C (50%), so D is capped at min(20, 50) = 20%. No cap binds here. The weighted result is 67%. The cap would reduce the result whenever a successor is ahead of its predecessors.
+</When>
+
+<When expr="dependency_handling = 'critical_path'">
+The critical path is A → C → D, with 6+8+2 = 16 months. B is off the critical path, with 2 months of float. Critical-path projects get a weight of 1.5×:
+(6×1.5×100 + 4×75 + 8×1.5×50 + 2×1.5×20) / (6×1.5 + 4 + 8×1.5 + 2×1.5)
+= (900+300+600+60)/(9+4+12+3) = 1860/28 ≈ 66.4%.
+This is slightly lower than the plain average, because the lagging critical projects count for more.
+</When>
+
+<When expr="include_worked_example = true">
+The calculation above is the worked example for Scenario 1. Dependency logic must be applied before the weighted average.
+</When>
+
+</Item>
+<Item id="scenario2">
+
+## Scenario 2: Four independent projects
+
+| Project | Duration (months) | Progress |
+|---|---|---|
+| A | 6 | 90% |
+| B | 4 | 60% |
+| C | 8 | 40% |
+| D | 2 | 100% |
+
+With no dependencies, the weighted average is applied directly. Total duration is 20 months.
+
+<When expr="include_worked_example = true">
+Program % = (6×90 + 4×60 + 8×40 + 2×100)/20 = (540+240+320+200)/20 = 1300/20 = 65%.
+</When>
+
+<When expr="weighting_basis = 'cost'">
+Replace the durations with budgets. If the budgets were A=$3M, B=$1M, C=$4M and D=$2M, the result would be (270+60+160+200)/10 = 69%.
+</When>
+
+<When expr="weighting_basis = 'effort'">
+Replace the durations with planned person-days, so that large teams carry more weight.
+</When>
+
+</Item>
+<Item id="alternative">
+
+## Better method: alternative and references
+
+<When expr="alt_method = 'evm'">
+Earned Value Management handles both scenarios. Program % complete = ΣEV / ΣBAC, and SPI = ΣEV / ΣPV. Dependencies are already reflected in the time-phased planned value. References: PMI, *Practice Standard for Earned Value Management*, 2nd ed. (2011); ANSI/EIA-748; Fleming & Koppelman, *Earned Value Project Management*, 4th ed. (2010).
+</When>
+
+<When expr="alt_method = 'earned_schedule'">
+Earned Schedule extends EVM with time-based indicators, SPI(t) = ES/AT. Reference: Lipke, W. (2003), "Schedule is Different," *The Measurable News*. PMI, *Practice Standard for Earned Value Management*.
+</When>
+
+<When expr="alt_method = 'msp_ipm'">
+An Integrated Master Schedule with critical-path analysis tracks dependencies natively. References: PMI, *Practice Standard for Scheduling*, 3rd ed. (2019); US GAO, *Schedule Assessment Guide*, GAO-16-89G (2015).
+</When>
+
+</Item>
+</Permutation>
+
+## Cadence
+
+Progress is reported every <Choice id="reporting_period_weeks" /> weeks, which costs about <Value>sum(reporting_hours_per_month)</Value> hours per month.

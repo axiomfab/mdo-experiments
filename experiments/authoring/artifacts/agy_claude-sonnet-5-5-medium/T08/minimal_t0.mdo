@@ -1,0 +1,229 @@
+---
+title: "Embedded Avionics AADL Hardware-Software Allocation Specification"
+version: "0.1.0"
+decisions:
+  processor:
+    label: "Processor Type"
+    status: open
+    selected: null
+    rationale: "Primary compute platform hosting the allocated software components."
+    options:
+      leon3:
+        label: "LEON3 Dual-Core"
+        summary: "Radiation-tolerant, low power"
+        pros: ["Low power", "Flight heritage"]
+        cons: ["Lower throughput"]
+        attributes:
+          cost: 40
+          power: 6
+          latency: 12
+          memory: 256
+          mass: 120
+      powerpc:
+        label: "PowerPC e500"
+        summary: "Balanced throughput and power"
+        pros: ["Good throughput", "Mature toolchain"]
+        cons: ["Moderate cost"]
+        attributes:
+          cost: 65
+          power: 12
+          latency: 7
+          memory: 512
+          mass: 180
+      arm_r5:
+        label: "ARM Cortex-R5 Lockstep"
+        summary: "Safety-oriented real-time core"
+        pros: ["Lockstep safety", "Deterministic latency"]
+        cons: ["Higher cost"]
+        attributes:
+          cost: 90
+          power: 9
+          latency: 4
+          memory: 1024
+          mass: 150
+  bus:
+    label: "Interconnect Bus"
+    status: open
+    selected: null
+    options:
+      arinc429:
+        label: "ARINC 429"
+        attributes:
+          cost: 10
+          power: 1
+          latency: 20
+          bandwidth: 1
+          mass: 30
+      afdx:
+        label: "AFDX"
+        attributes:
+          cost: 35
+          power: 4
+          latency: 3
+          bandwidth: 100
+          mass: 80
+      mil1553:
+        label: "MIL-STD-1553"
+        attributes:
+          cost: 25
+          power: 3
+          latency: 8
+          bandwidth: 1
+          mass: 60
+  controller:
+    label: "Controller Architecture"
+    status: open
+    selected: null
+    options:
+      single:
+        label: "Single Controller"
+        attributes:
+          cost: 20
+          power: 3
+          latency: 6
+          memory: 64
+          mass: 40
+      dual_redundant:
+        label: "Dual Redundant Controller"
+        attributes:
+          cost: 45
+          power: 6
+          latency: 5
+          memory: 128
+          mass: 90
+      triple_voting:
+        label: "Triple Modular Voting Controller"
+        attributes:
+          cost: 80
+          power: 10
+          latency: 8
+          memory: 192
+          mass: 150
+  memory_banks:
+    label: "Memory Banks (units of 128 MB)"
+    type: integer
+    status: open
+    selected: null
+    min: 1
+    max: 8
+    step: 1
+    attributes:
+      cost: 8
+      power: 1
+      memory: 128
+      mass: 10
+  sw_components:
+    label: "Allocated Software Components"
+    type: integer
+    status: open
+    selected: null
+    min: 4
+    max: 24
+    step: 2
+    attributes:
+      memory: 20
+      latency: 1
+  ecc_enabled:
+    label: "Enable ECC Memory Protection"
+    type: boolean
+    status: open
+    selected: null
+  partition_order:
+    label: "Partition Scheduling Order"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      flight_control:
+        label: "Flight Control"
+      navigation:
+        label: "Navigation"
+      telemetry:
+        label: "Telemetry"
+      diagnostics:
+        label: "Diagnostics"
+constraints:
+  - "sum(cost) <= 220"
+  - "sum(power) <= 28"
+  - "sum(mass) <= 450"
+  - "sum(latency) <= 30"
+  - "sum(memory) >= 600"
+  - "processor == leon3 -> bus != afdx"
+  - "bus == arinc429 -> controller != triple_voting"
+  - "controller == triple_voting -> processor == arm_r5"
+  - "processor == arm_r5 -> ecc_enabled"
+  - "partition_order.flight_control before partition_order.telemetry"
+  - "partition_order.navigation before partition_order.diagnostics"
+  - "partition_order.flight_control.pos <= 2"
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation
+
+This specification maps software components onto processor, memory, and bus hardware, subject to latency, memory footprint, power, mass, and cost budgets.
+
+## 1. Hardware Platform
+
+Processor: <Decision id="processor" />
+
+Bus: <Decision id="bus" />
+
+Controller: <Decision id="controller" />
+
+Memory banks: <Decision id="memory_banks" />
+
+ECC protection: <Decision id="ecc_enabled" />
+
+Software components: <Decision id="sw_components" />
+
+Selected processor: <Choice id="processor" />, bus: <Choice id="bus" />, controller: <Choice id="controller" />.
+
+<When expr="processor == leon3">
+The LEON3 platform minimizes power but needs a low-bandwidth bus. Keep software partitions lightweight.
+</When>
+
+<When expr="processor == powerpc">
+The PowerPC e500 provides balanced throughput. Mixed-criticality partitions are feasible.
+</When>
+
+<When expr="processor == arm_r5">
+The Cortex-R5 lockstep core supports the safest allocation. ECC is mandatory, and triple voting is permitted.
+</When>
+
+<When expr="controller == triple_voting">
+Triple modular voting adds the highest fault coverage. It increases cost, power, and mass.
+</When>
+
+<When expr="bus == afdx">
+AFDX gives the lowest latency and highest bandwidth. It costs more than the legacy buses.
+</When>
+
+## 2. Derived Budgets
+
+| Metric | Total | Budget |
+|---|---|---|
+| Cost | <Value>sum(cost)</Value> | 220 |
+| Power (W) | <Value>sum(power)</Value> | 28 |
+| Mass (g) | <Value>sum(mass)</Value> | 450 |
+| End-to-end latency (ms) | <Value>sum(latency)</Value> | 30 |
+| Memory (MB) | <Value>sum(memory)</Value> | at least 600 |
+
+<Constraint expr="sum(cost) <= 220" />
+<Constraint expr="sum(power) <= 28" />
+<Constraint expr="sum(memory) >= 600" />
+
+<When expr="ecc_enabled">
+ECC is enabled. Memory scrubbing runs on each partition cycle.
+</When>
+
+## 3. Partition Scheduling
+
+<Decision id="partition_order" />
+
+<Permutation id="partition_order">
+<Item id="flight_control">Flight Control: highest-priority control loop.</Item>
+<Item id="navigation">Navigation: state estimation and guidance.</Item>
+<Item id="telemetry">Telemetry: downlink packaging.</Item>
+<Item id="diagnostics">Diagnostics: health monitoring and logging.</Item>
+</Permutation>
+
+Flight Control must precede Telemetry. Navigation must precede Diagnostics.

@@ -1,0 +1,2441 @@
+{
+  "generated_at": "2026-12-06T20:16:57.439Z",
+  "mdo_cli": {
+    "pluginVersion": "0.1.0",
+    "sha256": "336e7b4f291992a1afc074a256d7907f009f8691a40ef4c32efb8401c516be97",
+    "nodeVersion": "v24.11.1"
+  },
+  "max_count": 500000,
+  "total_runs": 64,
+  "total_artifacts_reverified": 70,
+  "mismatches": 0,
+  "tier_labels": {
+    "1": "File & envelope",
+    "2": "YAML lexing & indentation",
+    "3": "Decision & metadata schema",
+    "4": "Body tag syntax & nesting",
+    "5": "Cross-references & expression typing",
+    "6": "Satisfiability, viability & convergence"
+  },
+  "overall": {
+    "evaluated": 64,
+    "pass1": 58,
+    "pass1_rate_pct": 90.6,
+    "pass_loop": 64,
+    "pass_loop_rate_pct": 100,
+    "mean_repairs_converged": 0.09,
+    "mean_total_turns": 1.09,
+    "exact_count_runs": 64,
+    "cross_product": {
+      "median": 7776,
+      "q25": 1188,
+      "q75": 65394,
+      "geom_mean": 6861.2,
+      "min": 72,
+      "max": 933120
+    },
+    "feasible": {
+      "median": 543,
+      "q25": 154.5,
+      "q75": 8116,
+      "geom_mean": 719.5,
+      "min": 24,
+      "max": 41523
+    },
+    "pruned_pct": {
+      "mean": 86.6,
+      "median": 88.8,
+      "q25": 79.4,
+      "q75": 94.1
+    },
+    "calibration": null,
+    "structure": {
+      "mean_decisions": 7.66,
+      "mean_constraints": 8.22,
+      "mean_when": 13.45,
+      "mean_value": 6.23,
+      "mean_body_words": 924,
+      "primitives_mean": {
+        "select": 3.63,
+        "boolean": 1.7,
+        "numeric": 1.55,
+        "permutation": 0.78
+      },
+      "primitives_presence_pct": {
+        "select": 100,
+        "boolean": 98.4,
+        "numeric": 96.9,
+        "permutation": 78.1
+      }
+    },
+    "cost": {
+      "mean_prompt_tokens": 8444,
+      "mean_completion_tokens": 16930,
+      "mean_thought_tokens": 11715,
+      "mean_total_tokens": 25374,
+      "mean_wall_sec": 131,
+      "median_wall_sec": 124.8,
+      "mean_validator_ms": 326.5
+    },
+    "tier_failures_t0": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 5,
+      "5": 1,
+      "6": 0
+    },
+    "tier_failures_all": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 5,
+      "5": 1,
+      "6": 0
+    },
+    "tier6_subkinds": {}
+  },
+  "by_condition": {
+    "unsteered": {
+      "evaluated": 16,
+      "pass1": 13,
+      "pass1_rate_pct": 81.3,
+      "pass_loop": 16,
+      "pass_loop_rate_pct": 100,
+      "mean_repairs_converged": 0.19,
+      "mean_total_turns": 1.19,
+      "exact_count_runs": 16,
+      "cross_product": {
+        "median": 19440,
+        "q25": 6439.5,
+        "q75": 49392,
+        "geom_mean": 18106.8,
+        "min": 1296,
+        "max": 933120
+      },
+      "feasible": {
+        "median": 1915,
+        "q25": 1136.3,
+        "q75": 4637.3,
+        "geom_mean": 2098.3,
+        "min": 197,
+        "max": 41523
+      },
+      "pruned_pct": {
+        "mean": 85,
+        "median": 82.2,
+        "q25": 78,
+        "q75": 93.5
+      },
+      "calibration": null,
+      "structure": {
+        "mean_decisions": 7.63,
+        "mean_constraints": 8.19,
+        "mean_when": 12.94,
+        "mean_value": 6.31,
+        "mean_body_words": 1013,
+        "primitives_mean": {
+          "select": 3.38,
+          "boolean": 1.63,
+          "numeric": 1.81,
+          "permutation": 0.81
+        },
+        "primitives_presence_pct": {
+          "select": 100,
+          "boolean": 100,
+          "numeric": 100,
+          "permutation": 81.3
+        }
+      },
+      "cost": {
+        "mean_prompt_tokens": 9706,
+        "mean_completion_tokens": 14480,
+        "mean_thought_tokens": 8471,
+        "mean_total_tokens": 24187,
+        "mean_wall_sec": 118.7,
+        "median_wall_sec": 105.9,
+        "mean_validator_ms": 348.6
+      },
+      "tier_failures_t0": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 2,
+        "5": 1,
+        "6": 0
+      },
+      "tier_failures_all": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 2,
+        "5": 1,
+        "6": 0
+      },
+      "tier6_subkinds": {}
+    },
+    "target_25": {
+      "evaluated": 16,
+      "pass1": 15,
+      "pass1_rate_pct": 93.8,
+      "pass_loop": 16,
+      "pass_loop_rate_pct": 100,
+      "mean_repairs_converged": 0.06,
+      "mean_total_turns": 1.06,
+      "exact_count_runs": 16,
+      "cross_product": {
+        "median": 216,
+        "q25": 108,
+        "q75": 288,
+        "geom_mean": 204.5,
+        "min": 72,
+        "max": 864
+      },
+      "feasible": {
+        "median": 25,
+        "q25": 24.8,
+        "q75": 26,
+        "geom_mean": 25.2,
+        "min": 24,
+        "max": 27
+      },
+      "pruned_pct": {
+        "mean": 84.8,
+        "median": 88,
+        "q25": 76.6,
+        "q75": 90.8
+      },
+      "calibration": {
+        "target_feasible": 25,
+        "median_feasible_ratio": 1,
+        "geom_mean_feasible_ratio": 1.009,
+        "median_cross_product_ratio": 8.64,
+        "geom_mean_cross_product_ratio": 8.179,
+        "median_abs_log10_err_feasible": 0.017,
+        "mean_abs_log10_err_feasible": 0.013,
+        "median_abs_log10_err_cross_product": 0.937,
+        "mean_abs_log10_err_cross_product": 0.913,
+        "within_2x_feasible": 16,
+        "within_5x_feasible": 16,
+        "within_2x_cross_product": 0,
+        "within_5x_cross_product": 5
+      },
+      "structure": {
+        "mean_decisions": 5.75,
+        "mean_constraints": 7.63,
+        "mean_when": 12.69,
+        "mean_value": 4.63,
+        "mean_body_words": 885,
+        "primitives_mean": {
+          "select": 2.56,
+          "boolean": 1.44,
+          "numeric": 1.06,
+          "permutation": 0.69
+        },
+        "primitives_presence_pct": {
+          "select": 100,
+          "boolean": 93.8,
+          "numeric": 87.5,
+          "permutation": 68.8
+        }
+      },
+      "cost": {
+        "mean_prompt_tokens": 7826,
+        "mean_completion_tokens": 17738,
+        "mean_thought_tokens": 13539,
+        "mean_total_tokens": 25565,
+        "mean_wall_sec": 136.5,
+        "median_wall_sec": 131.4,
+        "mean_validator_ms": 287.8
+      },
+      "tier_failures_t0": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 1,
+        "5": 0,
+        "6": 0
+      },
+      "tier_failures_all": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 1,
+        "5": 0,
+        "6": 0
+      },
+      "tier6_subkinds": {}
+    },
+    "target_500": {
+      "evaluated": 16,
+      "pass1": 16,
+      "pass1_rate_pct": 100,
+      "pass_loop": 16,
+      "pass_loop_rate_pct": 100,
+      "mean_repairs_converged": 0,
+      "mean_total_turns": 1,
+      "exact_count_runs": 16,
+      "cross_product": {
+        "median": 5184,
+        "q25": 3672,
+        "q75": 8424,
+        "geom_mean": 5151.2,
+        "min": 1458,
+        "max": 11664
+      },
+      "feasible": {
+        "median": 509,
+        "q25": 470,
+        "q75": 527.3,
+        "geom_mean": 504.1,
+        "min": 453,
+        "max": 559
+      },
+      "pruned_pct": {
+        "mean": 87.9,
+        "median": 89.8,
+        "q25": 85.8,
+        "q75": 94.2
+      },
+      "calibration": {
+        "target_feasible": 500,
+        "median_feasible_ratio": 1.018,
+        "geom_mean_feasible_ratio": 1.008,
+        "median_cross_product_ratio": 10.368,
+        "geom_mean_cross_product_ratio": 10.302,
+        "median_abs_log10_err_feasible": 0.028,
+        "mean_abs_log10_err_feasible": 0.024,
+        "median_abs_log10_err_cross_product": 1.016,
+        "mean_abs_log10_err_cross_product": 1.013,
+        "within_2x_feasible": 16,
+        "within_5x_feasible": 16,
+        "within_2x_cross_product": 0,
+        "within_5x_cross_product": 3
+      },
+      "structure": {
+        "mean_decisions": 7.56,
+        "mean_constraints": 8.38,
+        "mean_when": 14.44,
+        "mean_value": 5.31,
+        "mean_body_words": 955,
+        "primitives_mean": {
+          "select": 3.75,
+          "boolean": 1.56,
+          "numeric": 1.44,
+          "permutation": 0.81
+        },
+        "primitives_presence_pct": {
+          "select": 100,
+          "boolean": 100,
+          "numeric": 100,
+          "permutation": 81.3
+        }
+      },
+      "cost": {
+        "mean_prompt_tokens": 6986,
+        "mean_completion_tokens": 17447,
+        "mean_thought_tokens": 12714,
+        "mean_total_tokens": 24433,
+        "mean_wall_sec": 133.3,
+        "median_wall_sec": 126,
+        "mean_validator_ms": 297.7
+      },
+      "tier_failures_t0": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "tier_failures_all": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "tier6_subkinds": {}
+    },
+    "target_10000": {
+      "evaluated": 16,
+      "pass1": 14,
+      "pass1_rate_pct": 87.5,
+      "pass_loop": 16,
+      "pass_loop_rate_pct": 100,
+      "mean_repairs_converged": 0.13,
+      "mean_total_turns": 1.13,
+      "exact_count_runs": 16,
+      "cross_product": {
+        "median": 98496,
+        "q25": 69768,
+        "q75": 219024,
+        "geom_mean": 116196.8,
+        "min": 23328,
+        "max": 419904
+      },
+      "feasible": {
+        "median": 10695,
+        "q25": 9415.8,
+        "q75": 11271,
+        "geom_mean": 10038.6,
+        "min": 5847,
+        "max": 12423
+      },
+      "pruned_pct": {
+        "mean": 88.5,
+        "median": 89.4,
+        "q25": 84.7,
+        "q75": 95
+      },
+      "calibration": {
+        "target_feasible": 10000,
+        "median_feasible_ratio": 1.07,
+        "geom_mean_feasible_ratio": 1.004,
+        "median_cross_product_ratio": 9.85,
+        "geom_mean_cross_product_ratio": 11.62,
+        "median_abs_log10_err_feasible": 0.053,
+        "mean_abs_log10_err_feasible": 0.061,
+        "median_abs_log10_err_cross_product": 0.993,
+        "mean_abs_log10_err_cross_product": 1.065,
+        "within_2x_feasible": 16,
+        "within_5x_feasible": 16,
+        "within_2x_cross_product": 0,
+        "within_5x_cross_product": 2
+      },
+      "structure": {
+        "mean_decisions": 9.69,
+        "mean_constraints": 8.69,
+        "mean_when": 13.75,
+        "mean_value": 8.69,
+        "mean_body_words": 843,
+        "primitives_mean": {
+          "select": 4.81,
+          "boolean": 2.19,
+          "numeric": 1.88,
+          "permutation": 0.81
+        },
+        "primitives_presence_pct": {
+          "select": 100,
+          "boolean": 100,
+          "numeric": 100,
+          "permutation": 81.3
+        }
+      },
+      "cost": {
+        "mean_prompt_tokens": 9256,
+        "mean_completion_tokens": 18054,
+        "mean_thought_tokens": 12135,
+        "mean_total_tokens": 27310,
+        "mean_wall_sec": 135.6,
+        "median_wall_sec": 133.4,
+        "mean_validator_ms": 371.9
+      },
+      "tier_failures_t0": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 2,
+        "5": 0,
+        "6": 0
+      },
+      "tier_failures_all": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 2,
+        "5": 0,
+        "6": 0
+      },
+      "tier6_subkinds": {}
+    }
+  },
+  "by_stratum_all": {
+    "software_requirements": {
+      "evaluated": 16,
+      "pass1": 16,
+      "pass1_rate_pct": 100,
+      "pass_loop": 16,
+      "pass_loop_rate_pct": 100,
+      "mean_repairs_converged": 0,
+      "mean_total_turns": 1,
+      "exact_count_runs": 16,
+      "cross_product": {
+        "median": 4968,
+        "q25": 1404,
+        "q75": 39366,
+        "geom_mean": 5976.3,
+        "min": 288,
+        "max": 181440
+      },
+      "feasible": {
+        "median": 523,
+        "q25": 267,
+        "q75": 3511,
+        "geom_mean": 560.5,
+        "min": 24,
+        "max": 10128
+      },
+      "pruned_pct": {
+        "mean": 88.8,
+        "median": 90.5,
+        "q25": 84.3,
+        "q75": 94.4
+      },
+      "calibration": null,
+      "structure": {
+        "mean_decisions": 6.69,
+        "mean_constraints": 8.44,
+        "mean_when": 12.13,
+        "mean_value": 4.63,
+        "mean_body_words": 763,
+        "primitives_mean": {
+          "select": 2.81,
+          "boolean": 1.56,
+          "numeric": 1.31,
+          "permutation": 1
+        },
+        "primitives_presence_pct": {
+          "select": 100,
+          "boolean": 100,
+          "numeric": 100,
+          "permutation": 100
+        }
+      },
+      "cost": {
+        "mean_prompt_tokens": 6896,
+        "mean_completion_tokens": 15267,
+        "mean_thought_tokens": 11188,
+        "mean_total_tokens": 22163,
+        "mean_wall_sec": 121.3,
+        "median_wall_sec": 117.4,
+        "mean_validator_ms": 290.1
+      },
+      "tier_failures_t0": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "tier_failures_all": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "tier6_subkinds": {}
+    },
+    "hardware_bom": {
+      "evaluated": 16,
+      "pass1": 15,
+      "pass1_rate_pct": 93.8,
+      "pass_loop": 16,
+      "pass_loop_rate_pct": 100,
+      "mean_repairs_converged": 0.06,
+      "mean_total_turns": 1.06,
+      "exact_count_runs": 16,
+      "cross_product": {
+        "median": 7776,
+        "q25": 1201.5,
+        "q75": 34776,
+        "geom_mean": 5934.1,
+        "min": 108,
+        "max": 331776
+      },
+      "feasible": {
+        "median": 534.5,
+        "q25": 359.5,
+        "q75": 5907.8,
+        "geom_mean": 737.4,
+        "min": 24,
+        "max": 11989
+      },
+      "pruned_pct": {
+        "mean": 82.8,
+        "median": 83.1,
+        "q25": 75.8,
+        "q75": 91.3
+      },
+      "calibration": null,
+      "structure": {
+        "mean_decisions": 8.5,
+        "mean_constraints": 8.94,
+        "mean_when": 13.75,
+        "mean_value": 6.38,
+        "mean_body_words": 535,
+        "primitives_mean": {
+          "select": 4.88,
+          "boolean": 2.19,
+          "numeric": 1.25,
+          "permutation": 0.19
+        },
+        "primitives_presence_pct": {
+          "select": 100,
+          "boolean": 100,
+          "numeric": 100,
+          "permutation": 18.8
+        }
+      },
+      "cost": {
+        "mean_prompt_tokens": 7956,
+        "mean_completion_tokens": 16895,
+        "mean_thought_tokens": 12166,
+        "mean_total_tokens": 24851,
+        "mean_wall_sec": 124.7,
+        "median_wall_sec": 119.9,
+        "mean_validator_ms": 292.7
+      },
+      "tier_failures_t0": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 1,
+        "6": 0
+      },
+      "tier_failures_all": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 1,
+        "6": 0
+      },
+      "tier6_subkinds": {}
+    },
+    "constrained_planning": {
+      "evaluated": 16,
+      "pass1": 15,
+      "pass1_rate_pct": 93.8,
+      "pass_loop": 16,
+      "pass_loop_rate_pct": 100,
+      "mean_repairs_converged": 0.06,
+      "mean_total_turns": 1.06,
+      "exact_count_runs": 16,
+      "cross_product": {
+        "median": 11664,
+        "q25": 1026,
+        "q75": 69444,
+        "geom_mean": 7670.5,
+        "min": 72,
+        "max": 419904
+      },
+      "feasible": {
+        "median": 491.5,
+        "q25": 154.3,
+        "q75": 9244.5,
+        "geom_mean": 716.3,
+        "min": 26,
+        "max": 12423
+      },
+      "pruned_pct": {
+        "mean": 88,
+        "median": 90.8,
+        "q25": 84.1,
+        "q75": 94.4
+      },
+      "calibration": null,
+      "structure": {
+        "mean_decisions": 8.06,
+        "mean_constraints": 7.38,
+        "mean_when": 14.13,
+        "mean_value": 5.75,
+        "mean_body_words": 724,
+        "primitives_mean": {
+          "select": 3.69,
+          "boolean": 1.69,
+          "numeric": 1.69,
+          "permutation": 1
+        },
+        "primitives_presence_pct": {
+          "select": 100,
+          "boolean": 100,
+          "numeric": 87.5,
+          "permutation": 100
+        }
+      },
+      "cost": {
+        "mean_prompt_tokens": 7823,
+        "mean_completion_tokens": 16856,
+        "mean_thought_tokens": 12267,
+        "mean_total_tokens": 24679,
+        "mean_wall_sec": 130.8,
+        "median_wall_sec": 126.3,
+        "mean_validator_ms": 309.9
+      },
+      "tier_failures_t0": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 1,
+        "5": 0,
+        "6": 0
+      },
+      "tier_failures_all": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 1,
+        "5": 0,
+        "6": 0
+      },
+      "tier6_subkinds": {}
+    },
+    "wildbench_prompts": {
+      "evaluated": 16,
+      "pass1": 12,
+      "pass1_rate_pct": 75,
+      "pass_loop": 16,
+      "pass_loop_rate_pct": 100,
+      "mean_repairs_converged": 0.25,
+      "mean_total_turns": 1.25,
+      "exact_count_runs": 16,
+      "cross_product": {
+        "median": 7776,
+        "q25": 3294,
+        "q75": 77760,
+        "geom_mean": 8146.9,
+        "min": 96,
+        "max": 933120
+      },
+      "feasible": {
+        "median": 1108.5,
+        "q25": 380.8,
+        "q75": 10597.5,
+        "geom_mean": 905,
+        "min": 24,
+        "max": 41523
+      },
+      "pruned_pct": {
+        "mean": 86.7,
+        "median": 88.8,
+        "q25": 78.6,
+        "q75": 91
+      },
+      "calibration": null,
+      "structure": {
+        "mean_decisions": 7.38,
+        "mean_constraints": 8.13,
+        "mean_when": 13.81,
+        "mean_value": 8.19,
+        "mean_body_words": 1673,
+        "primitives_mean": {
+          "select": 3.13,
+          "boolean": 1.38,
+          "numeric": 1.94,
+          "permutation": 0.94
+        },
+        "primitives_presence_pct": {
+          "select": 100,
+          "boolean": 93.8,
+          "numeric": 100,
+          "permutation": 93.8
+        }
+      },
+      "cost": {
+        "mean_prompt_tokens": 11099,
+        "mean_completion_tokens": 18702,
+        "mean_thought_tokens": 11237,
+        "mean_total_tokens": 29802,
+        "mean_wall_sec": 147.2,
+        "median_wall_sec": 142.3,
+        "mean_validator_ms": 413.3
+      },
+      "tier_failures_t0": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 4,
+        "5": 0,
+        "6": 0
+      },
+      "tier_failures_all": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 4,
+        "5": 0,
+        "6": 0
+      },
+      "tier6_subkinds": {}
+    }
+  },
+  "by_stratum_unsteered": {
+    "software_requirements": {
+      "evaluated": 4,
+      "pass1": 4,
+      "pass1_rate_pct": 100,
+      "pass_loop": 4,
+      "pass_loop_rate_pct": 100,
+      "mean_repairs_converged": 0,
+      "mean_total_turns": 1,
+      "exact_count_runs": 4,
+      "cross_product": {
+        "median": 9432,
+        "q25": 1584,
+        "q75": 20736,
+        "geom_mean": 6059.9,
+        "min": 1584,
+        "max": 31104
+      },
+      "feasible": {
+        "median": 1025.5,
+        "q25": 380,
+        "q75": 1681.3,
+        "geom_mean": 791.8,
+        "min": 347,
+        "max": 1745
+      },
+      "pruned_pct": {
+        "mean": 84.5,
+        "median": 84.2,
+        "q25": 77.4,
+        "q75": 91.4
+      },
+      "calibration": null,
+      "structure": {
+        "mean_decisions": 6.25,
+        "mean_constraints": 8,
+        "mean_when": 12,
+        "mean_value": 5,
+        "mean_body_words": 778,
+        "primitives_mean": {
+          "select": 2.5,
+          "boolean": 1.5,
+          "numeric": 1.25,
+          "permutation": 1
+        },
+        "primitives_presence_pct": {
+          "select": 100,
+          "boolean": 100,
+          "numeric": 100,
+          "permutation": 100
+        }
+      },
+      "cost": {
+        "mean_prompt_tokens": 6877,
+        "mean_completion_tokens": 10979,
+        "mean_thought_tokens": 6907,
+        "mean_total_tokens": 17856,
+        "mean_wall_sec": 96.5,
+        "median_wall_sec": 94.8,
+        "mean_validator_ms": 286.7
+      },
+      "tier_failures_t0": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "tier_failures_all": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0
+      },
+      "tier6_subkinds": {}
+    },
+    "hardware_bom": {
+      "evaluated": 4,
+      "pass1": 3,
+      "pass1_rate_pct": 75,
+      "pass_loop": 4,
+      "pass_loop_rate_pct": 100,
+      "mean_repairs_converged": 0.25,
+      "mean_total_turns": 1.25,
+      "exact_count_runs": 4,
+      "cross_product": {
+        "median": 21384,
+        "q25": 15187.5,
+        "q75": 82296,
+        "geom_mean": 23118.2,
+        "min": 2430,
+        "max": 259200
+      },
+      "feasible": {
+        "median": 4034,
+        "q25": 2750.3,
+        "q75": 4959.8,
+        "geom_mean": 2699.5,
+        "min": 546,
+        "max": 6090
+      },
+      "pruned_pct": {
+        "mean": 81.6,
+        "median": 77,
+        "q25": 75.8,
+        "q75": 82.8
+      },
+      "calibration": null,
+      "structure": {
+        "mean_decisions": 8.5,
+        "mean_constraints": 10.25,
+        "mean_when": 12.75,
+        "mean_value": 7.75,
+        "mean_body_words": 566,
+        "primitives_mean": {
+          "select": 4.75,
+          "boolean": 1.75,
+          "numeric": 1.75,
+          "permutation": 0.25
+        },
+        "primitives_presence_pct": {
+          "select": 100,
+          "boolean": 100,
+          "numeric": 100,
+          "permutation": 25
+        }
+      },
+      "cost": {
+        "mean_prompt_tokens": 10627,
+        "mean_completion_tokens": 15182,
+        "mean_thought_tokens": 9360,
+        "mean_total_tokens": 25809,
+        "mean_wall_sec": 116.1,
+        "median_wall_sec": 107.9,
+        "mean_validator_ms": 334.6
+      },
+      "tier_failures_t0": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 1,
+        "6": 0
+      },
+      "tier_failures_all": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 1,
+        "6": 0
+      },
+      "tier6_subkinds": {}
+    },
+    "constrained_planning": {
+      "evaluated": 4,
+      "pass1": 3,
+      "pass1_rate_pct": 75,
+      "pass_loop": 4,
+      "pass_loop_rate_pct": 100,
+      "mean_repairs_converged": 0.25,
+      "mean_total_turns": 1.25,
+      "exact_count_runs": 4,
+      "cross_product": {
+        "median": 33048,
+        "q25": 14904,
+        "q75": 49392,
+        "geom_mean": 16130.9,
+        "min": 1296,
+        "max": 57600
+      },
+      "feasible": {
+        "median": 3066.5,
+        "q25": 1049,
+        "q75": 6535,
+        "geom_mean": 1961.3,
+        "min": 197,
+        "max": 11740
+      },
+      "pruned_pct": {
+        "mean": 86.8,
+        "median": 87.3,
+        "q25": 83.5,
+        "q75": 90.6
+      },
+      "calibration": null,
+      "structure": {
+        "mean_decisions": 8,
+        "mean_constraints": 6.25,
+        "mean_when": 14.5,
+        "mean_value": 6.75,
+        "mean_body_words": 742,
+        "primitives_mean": {
+          "select": 3.25,
+          "boolean": 1.75,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "primitives_presence_pct": {
+          "select": 100,
+          "boolean": 100,
+          "numeric": 100,
+          "permutation": 100
+        }
+      },
+      "cost": {
+        "mean_prompt_tokens": 10306,
+        "mean_completion_tokens": 14131,
+        "mean_thought_tokens": 8914,
+        "mean_total_tokens": 24437,
+        "mean_wall_sec": 114.6,
+        "median_wall_sec": 109.2,
+        "mean_validator_ms": 343.9
+      },
+      "tier_failures_t0": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 1,
+        "5": 0,
+        "6": 0
+      },
+      "tier_failures_all": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 1,
+        "5": 0,
+        "6": 0
+      },
+      "tier6_subkinds": {}
+    },
+    "wildbench_prompts": {
+      "evaluated": 4,
+      "pass1": 3,
+      "pass1_rate_pct": 75,
+      "pass_loop": 4,
+      "pass_loop_rate_pct": 100,
+      "mean_repairs_converged": 0.25,
+      "mean_total_turns": 1.25,
+      "exact_count_runs": 4,
+      "cross_product": {
+        "median": 41148,
+        "q25": 9234,
+        "q75": 287712,
+        "geom_mean": 47565.1,
+        "min": 7776,
+        "max": 933120
+      },
+      "feasible": {
+        "median": 2634.5,
+        "q25": 1978.3,
+        "q75": 12768.8,
+        "geom_mean": 4623.7,
+        "min": 1658,
+        "max": 41523
+      },
+      "pruned_pct": {
+        "mean": 87.1,
+        "median": 87.1,
+        "q25": 78.6,
+        "q75": 95.6
+      },
+      "calibration": null,
+      "structure": {
+        "mean_decisions": 7.75,
+        "mean_constraints": 8.25,
+        "mean_when": 12.5,
+        "mean_value": 5.75,
+        "mean_body_words": 1965,
+        "primitives_mean": {
+          "select": 3,
+          "boolean": 1.5,
+          "numeric": 2.25,
+          "permutation": 1
+        },
+        "primitives_presence_pct": {
+          "select": 100,
+          "boolean": 100,
+          "numeric": 100,
+          "permutation": 100
+        }
+      },
+      "cost": {
+        "mean_prompt_tokens": 11015,
+        "mean_completion_tokens": 17629,
+        "mean_thought_tokens": 8705,
+        "mean_total_tokens": 28645,
+        "mean_wall_sec": 147.6,
+        "median_wall_sec": 135,
+        "mean_validator_ms": 429.1
+      },
+      "tier_failures_t0": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 1,
+        "5": 0,
+        "6": 0
+      },
+      "tier_failures_all": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 1,
+        "5": 0,
+        "6": 0
+      },
+      "tier6_subkinds": {}
+    }
+  },
+  "steering_ladder": {
+    "complete_tasks": 16,
+    "strict_monotonic_feasible": 16,
+    "weak_monotonic_feasible": 16,
+    "strict_monotonic_cross_product": 16,
+    "spearman_rho_feasible": 0.9447,
+    "spearman_rho_cross_product": 0.9434,
+    "median_step_25_to_500_feasible": 20.2,
+    "median_step_500_to_10000_feasible": 20.26,
+    "median_step_25_to_500_cross_product": 31.5,
+    "median_step_500_to_10000_cross_product": 26.63
+  },
+  "per_task": {
+    "T01": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 9,
+        "cross_product": 17280,
+        "feasible": 1660,
+        "feasible_exact": true,
+        "pruned_pct": 90.39,
+        "primitives": {
+          "select": 2,
+          "boolean": 1,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 17930,
+        "wall_sec": 105.7
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 16,
+        "cross_product": 648,
+        "feasible": 24,
+        "feasible_exact": true,
+        "pruned_pct": 96.3,
+        "primitives": {
+          "select": 2,
+          "boolean": 1,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 27566,
+        "wall_sec": 164.7
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 13,
+        "cross_product": 10368,
+        "feasible": 548,
+        "feasible_exact": true,
+        "pruned_pct": 94.71,
+        "primitives": {
+          "select": 2,
+          "boolean": 1,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 27210,
+        "wall_sec": 157.9
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 10,
+        "cross_product": 86400,
+        "feasible": 10050,
+        "feasible_exact": true,
+        "pruned_pct": 88.37,
+        "primitives": {
+          "select": 2,
+          "boolean": 1,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 21500,
+        "wall_sec": 118.9
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T02": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 7,
+        "cross_product": 1584,
+        "feasible": 391,
+        "feasible_exact": true,
+        "pruned_pct": 75.32,
+        "primitives": {
+          "select": 3,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 17819,
+        "wall_sec": 93.2
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 7,
+        "cross_product": 288,
+        "feasible": 27,
+        "feasible_exact": true,
+        "pruned_pct": 90.63,
+        "primitives": {
+          "select": 2,
+          "boolean": 2,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 23054,
+        "wall_sec": 140.8
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 7,
+        "cross_product": 3024,
+        "feasible": 540,
+        "feasible_exact": true,
+        "pruned_pct": 82.14,
+        "primitives": {
+          "select": 3,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 22821,
+        "wall_sec": 118.1
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 9,
+        "constraints": 8,
+        "cross_product": 81648,
+        "feasible": 8809,
+        "feasible_exact": true,
+        "pruned_pct": 89.21,
+        "primitives": {
+          "select": 5,
+          "boolean": 2,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 22369,
+        "wall_sec": 116.8
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T03": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 7,
+        "cross_product": 1584,
+        "feasible": 347,
+        "feasible_exact": true,
+        "pruned_pct": 78.09,
+        "primitives": {
+          "select": 1,
+          "boolean": 3,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 17385,
+        "wall_sec": 90.8
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 8,
+        "cross_product": 288,
+        "feasible": 25,
+        "feasible_exact": true,
+        "pruned_pct": 91.32,
+        "primitives": {
+          "select": 1,
+          "boolean": 3,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 24254,
+        "wall_sec": 125.3
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 6,
+        "cross_product": 2376,
+        "feasible": 461,
+        "feasible_exact": true,
+        "pruned_pct": 80.6,
+        "primitives": {
+          "select": 2,
+          "boolean": 2,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 20417,
+        "wall_sec": 112.5
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 9,
+        "constraints": 7,
+        "cross_product": 64152,
+        "feasible": 9618,
+        "feasible_exact": true,
+        "pruned_pct": 85.01,
+        "primitives": {
+          "select": 5,
+          "boolean": 2,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 22573,
+        "wall_sec": 119
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T04": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 7,
+        "constraints": 9,
+        "cross_product": 31104,
+        "feasible": 1745,
+        "feasible_exact": true,
+        "pruned_pct": 94.39,
+        "primitives": {
+          "select": 4,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 18289,
+        "wall_sec": 96.4
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 7,
+        "constraints": 7,
+        "cross_product": 864,
+        "feasible": 25,
+        "feasible_exact": true,
+        "pruned_pct": 97.11,
+        "primitives": {
+          "select": 3,
+          "boolean": 2,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 27849,
+        "wall_sec": 156.2
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 7,
+        "constraints": 7,
+        "cross_product": 6912,
+        "feasible": 506,
+        "feasible_exact": true,
+        "pruned_pct": 92.68,
+        "primitives": {
+          "select": 4,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 22406,
+        "wall_sec": 116.6
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 8,
+        "constraints": 7,
+        "cross_product": 181440,
+        "feasible": 10128,
+        "feasible_exact": true,
+        "pruned_pct": 94.42,
+        "primitives": {
+          "select": 4,
+          "boolean": 1,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 21161,
+        "wall_sec": 107.8
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T05": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 10,
+        "constraints": 9,
+        "cross_product": 23328,
+        "feasible": 6090,
+        "feasible_exact": true,
+        "pruned_pct": 73.89,
+        "primitives": {
+          "select": 6,
+          "boolean": 2,
+          "numeric": 2,
+          "permutation": 0
+        },
+        "total_tokens": 21331,
+        "wall_sec": 111.8
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 7,
+        "constraints": 9,
+        "cross_product": 432,
+        "feasible": 24,
+        "feasible_exact": true,
+        "pruned_pct": 94.44,
+        "primitives": {
+          "select": 4,
+          "boolean": 2,
+          "numeric": 1,
+          "permutation": 0
+        },
+        "total_tokens": 23011,
+        "wall_sec": 119.5
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 10,
+        "constraints": 10,
+        "cross_product": 11664,
+        "feasible": 523,
+        "feasible_exact": true,
+        "pruned_pct": 95.52,
+        "primitives": {
+          "select": 7,
+          "boolean": 2,
+          "numeric": 1,
+          "permutation": 0
+        },
+        "total_tokens": 23823,
+        "wall_sec": 123.8
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 11,
+        "constraints": 11,
+        "cross_product": 69984,
+        "feasible": 11989,
+        "feasible_exact": true,
+        "pruned_pct": 82.87,
+        "primitives": {
+          "select": 7,
+          "boolean": 3,
+          "numeric": 1,
+          "permutation": 0
+        },
+        "total_tokens": 21591,
+        "wall_sec": 107.9
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T06": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 7,
+        "constraints": 8,
+        "cross_product": 2430,
+        "feasible": 546,
+        "feasible_exact": true,
+        "pruned_pct": 77.53,
+        "primitives": {
+          "select": 5,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 0
+        },
+        "total_tokens": 20965,
+        "wall_sec": 104
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 7,
+        "cross_product": 144,
+        "feasible": 24,
+        "feasible_exact": true,
+        "pruned_pct": 83.33,
+        "primitives": {
+          "select": 3,
+          "boolean": 2,
+          "numeric": 1,
+          "permutation": 0
+        },
+        "total_tokens": 23907,
+        "wall_sec": 128.7
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 7,
+        "constraints": 7,
+        "cross_product": 1458,
+        "feasible": 514,
+        "feasible_exact": true,
+        "pruned_pct": 64.75,
+        "primitives": {
+          "select": 5,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 0
+        },
+        "total_tokens": 23278,
+        "wall_sec": 119.4
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 10,
+        "constraints": 9,
+        "cross_product": 23328,
+        "feasible": 7972,
+        "feasible_exact": true,
+        "pruned_pct": 65.83,
+        "primitives": {
+          "select": 6,
+          "boolean": 3,
+          "numeric": 1,
+          "permutation": 0
+        },
+        "total_tokens": 22423,
+        "wall_sec": 111.3
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T07": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 9,
+        "constraints": 10,
+        "cross_product": 19440,
+        "feasible": 4583,
+        "feasible_exact": true,
+        "pruned_pct": 76.42,
+        "primitives": {
+          "select": 4,
+          "boolean": 3,
+          "numeric": 2,
+          "permutation": 0
+        },
+        "total_tokens": 18510,
+        "wall_sec": 94.3
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 8,
+        "constraints": 7,
+        "cross_product": 256,
+        "feasible": 25,
+        "feasible_exact": true,
+        "pruned_pct": 90.23,
+        "primitives": {
+          "select": 4,
+          "boolean": 3,
+          "numeric": 1,
+          "permutation": 0
+        },
+        "total_tokens": 33151,
+        "wall_sec": 176.6
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 8,
+        "constraints": 7,
+        "cross_product": 1944,
+        "feasible": 504,
+        "feasible_exact": true,
+        "pruned_pct": 74.07,
+        "primitives": {
+          "select": 4,
+          "boolean": 3,
+          "numeric": 1,
+          "permutation": 0
+        },
+        "total_tokens": 24422,
+        "wall_sec": 120.8
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 11,
+        "constraints": 7,
+        "cross_product": 69120,
+        "feasible": 11219,
+        "feasible_exact": true,
+        "pruned_pct": 83.77,
+        "primitives": {
+          "select": 5,
+          "boolean": 5,
+          "numeric": 1,
+          "permutation": 0
+        },
+        "total_tokens": 24622,
+        "wall_sec": 135.2
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T08": {
+      "unsteered": {
+        "pass_t0": false,
+        "pass_any": true,
+        "repairs": 1,
+        "t0_tier": 5,
+        "decisions": 8,
+        "constraints": 14,
+        "cross_product": 259200,
+        "feasible": 3485,
+        "feasible_exact": true,
+        "pruned_pct": 98.66,
+        "primitives": {
+          "select": 4,
+          "boolean": 1,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 42431,
+        "wall_sec": 154.4
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 5,
+        "constraints": 7,
+        "cross_product": 108,
+        "feasible": 25,
+        "feasible_exact": true,
+        "pruned_pct": 76.85,
+        "primitives": {
+          "select": 3,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 0
+        },
+        "total_tokens": 23510,
+        "wall_sec": 118
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 8,
+        "constraints": 7,
+        "cross_product": 3888,
+        "feasible": 471,
+        "feasible_exact": true,
+        "pruned_pct": 87.89,
+        "primitives": {
+          "select": 5,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 22874,
+        "wall_sec": 120.3
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 11,
+        "constraints": 14,
+        "cross_product": 331776,
+        "feasible": 5847,
+        "feasible_exact": true,
+        "pruned_pct": 98.24,
+        "primitives": {
+          "select": 6,
+          "boolean": 2,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 27767,
+        "wall_sec": 149
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T09": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 8,
+        "constraints": 5,
+        "cross_product": 1296,
+        "feasible": 197,
+        "feasible_exact": true,
+        "pruned_pct": 84.8,
+        "primitives": {
+          "select": 3,
+          "boolean": 1,
+          "numeric": 3,
+          "permutation": 1
+        },
+        "total_tokens": 19546,
+        "wall_sec": 113.1
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 7,
+        "cross_product": 144,
+        "feasible": 26,
+        "feasible_exact": true,
+        "pruned_pct": 81.94,
+        "primitives": {
+          "select": 3,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 24015,
+        "wall_sec": 124.4
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 10,
+        "constraints": 8,
+        "cross_product": 11664,
+        "feasible": 516,
+        "feasible_exact": true,
+        "pruned_pct": 95.58,
+        "primitives": {
+          "select": 4,
+          "boolean": 2,
+          "numeric": 3,
+          "permutation": 1
+        },
+        "total_tokens": 26501,
+        "wall_sec": 157.7
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 13,
+        "constraints": 10,
+        "cross_product": 419904,
+        "feasible": 12423,
+        "feasible_exact": true,
+        "pruned_pct": 97.04,
+        "primitives": {
+          "select": 6,
+          "boolean": 3,
+          "numeric": 3,
+          "permutation": 1
+        },
+        "total_tokens": 28269,
+        "wall_sec": 144.8
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T10": {
+      "unsteered": {
+        "pass_t0": false,
+        "pass_any": true,
+        "repairs": 1,
+        "t0_tier": 4,
+        "decisions": 9,
+        "constraints": 6,
+        "cross_product": 57600,
+        "feasible": 11740,
+        "feasible_exact": true,
+        "pruned_pct": 79.62,
+        "primitives": {
+          "select": 1,
+          "boolean": 4,
+          "numeric": 3,
+          "permutation": 1
+        },
+        "total_tokens": 39806,
+        "wall_sec": 145.2
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 5,
+        "constraints": 5,
+        "cross_product": 72,
+        "feasible": 26,
+        "feasible_exact": true,
+        "pruned_pct": 63.89,
+        "primitives": {
+          "select": 1,
+          "boolean": 1,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 23564,
+        "wall_sec": 124.3
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 9,
+        "constraints": 11,
+        "cross_product": 11664,
+        "feasible": 453,
+        "feasible_exact": true,
+        "pruned_pct": 96.12,
+        "primitives": {
+          "select": 2,
+          "boolean": 3,
+          "numeric": 3,
+          "permutation": 1
+        },
+        "total_tokens": 26679,
+        "wall_sec": 155.5
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 11,
+        "constraints": 11,
+        "cross_product": 345600,
+        "feasible": 11661,
+        "feasible_exact": true,
+        "pruned_pct": 96.63,
+        "primitives": {
+          "select": 3,
+          "boolean": 4,
+          "numeric": 3,
+          "permutation": 1
+        },
+        "total_tokens": 27654,
+        "wall_sec": 140.8
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T11": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 8,
+        "constraints": 6,
+        "cross_product": 46656,
+        "feasible": 4800,
+        "feasible_exact": true,
+        "pruned_pct": 89.71,
+        "primitives": {
+          "select": 5,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 19741,
+        "wall_sec": 105.4
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 5,
+        "constraints": 6,
+        "cross_product": 216,
+        "feasible": 26,
+        "feasible_exact": true,
+        "pruned_pct": 87.96,
+        "primitives": {
+          "select": 3,
+          "boolean": 1,
+          "numeric": 0,
+          "permutation": 1
+        },
+        "total_tokens": 22501,
+        "wall_sec": 113.5
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 7,
+        "constraints": 8,
+        "cross_product": 7776,
+        "feasible": 467,
+        "feasible_exact": true,
+        "pruned_pct": 93.99,
+        "primitives": {
+          "select": 4,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 22583,
+        "wall_sec": 128.2
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 9,
+        "constraints": 7,
+        "cross_product": 104976,
+        "feasible": 8548,
+        "feasible_exact": true,
+        "pruned_pct": 91.86,
+        "primitives": {
+          "select": 6,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 26172,
+        "wall_sec": 172.2
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T12": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 7,
+        "constraints": 8,
+        "cross_product": 19440,
+        "feasible": 1333,
+        "feasible_exact": true,
+        "pruned_pct": 93.14,
+        "primitives": {
+          "select": 4,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 18655,
+        "wall_sec": 94.5
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 5,
+        "constraints": 8,
+        "cross_product": 108,
+        "feasible": 26,
+        "feasible_exact": true,
+        "pruned_pct": 75.93,
+        "primitives": {
+          "select": 3,
+          "boolean": 1,
+          "numeric": 0,
+          "permutation": 1
+        },
+        "total_tokens": 22834,
+        "wall_sec": 134.2
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 8,
+        "constraints": 6,
+        "cross_product": 3888,
+        "feasible": 464,
+        "feasible_exact": true,
+        "pruned_pct": 88.07,
+        "primitives": {
+          "select": 5,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 23871,
+        "wall_sec": 122.6
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 9,
+        "constraints": 6,
+        "cross_product": 139968,
+        "feasible": 11334,
+        "feasible_exact": true,
+        "pruned_pct": 91.9,
+        "primitives": {
+          "select": 6,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 22470,
+        "wall_sec": 116.8
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T13": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 9,
+        "constraints": 7,
+        "cross_product": 72576,
+        "feasible": 3184,
+        "feasible_exact": true,
+        "pruned_pct": 95.61,
+        "primitives": {
+          "select": 3,
+          "boolean": 2,
+          "numeric": 3,
+          "permutation": 1
+        },
+        "total_tokens": 18707,
+        "wall_sec": 106
+      },
+      "target_25": {
+        "pass_t0": false,
+        "pass_any": true,
+        "repairs": 1,
+        "t0_tier": 4,
+        "decisions": 5,
+        "constraints": 8,
+        "cross_product": 108,
+        "feasible": 26,
+        "feasible_exact": true,
+        "pruned_pct": 75.93,
+        "primitives": {
+          "select": 1,
+          "boolean": 1,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 38407,
+        "wall_sec": 139.5
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 7,
+        "constraints": 9,
+        "cross_product": 4320,
+        "feasible": 559,
+        "feasible_exact": true,
+        "pruned_pct": 87.06,
+        "primitives": {
+          "select": 2,
+          "boolean": 2,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 25822,
+        "wall_sec": 140
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 10,
+        "constraints": 10,
+        "cross_product": 373248,
+        "feasible": 10896,
+        "feasible_exact": true,
+        "pruned_pct": 97.08,
+        "primitives": {
+          "select": 5,
+          "boolean": 1,
+          "numeric": 3,
+          "permutation": 1
+        },
+        "total_tokens": 30019,
+        "wall_sec": 172.8
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T14": {
+      "unsteered": {
+        "pass_t0": false,
+        "pass_any": true,
+        "repairs": 1,
+        "t0_tier": 4,
+        "decisions": 8,
+        "constraints": 10,
+        "cross_product": 933120,
+        "feasible": 41523,
+        "feasible_exact": true,
+        "pruned_pct": 95.55,
+        "primitives": {
+          "select": 3,
+          "boolean": 2,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 50195,
+        "wall_sec": 214.2
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 5,
+        "constraints": 7,
+        "cross_product": 216,
+        "feasible": 26,
+        "feasible_exact": true,
+        "pruned_pct": 87.96,
+        "primitives": {
+          "select": 2,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 24300,
+        "wall_sec": 150.5
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 7,
+        "constraints": 6,
+        "cross_product": 5184,
+        "feasible": 546,
+        "feasible_exact": true,
+        "pruned_pct": 89.47,
+        "primitives": {
+          "select": 3,
+          "boolean": 2,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 24519,
+        "wall_sec": 135.4
+      },
+      "target_10000": {
+        "pass_t0": false,
+        "pass_any": true,
+        "repairs": 1,
+        "t0_tier": 4,
+        "decisions": 8,
+        "constraints": 7,
+        "cross_product": 103680,
+        "feasible": 10890,
+        "feasible_exact": true,
+        "pruned_pct": 89.5,
+        "primitives": {
+          "select": 3,
+          "boolean": 2,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 42730,
+        "wall_sec": 131.6
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T15": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 6,
+        "constraints": 8,
+        "cross_product": 7776,
+        "feasible": 1658,
+        "feasible_exact": true,
+        "pruned_pct": 78.68,
+        "primitives": {
+          "select": 3,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 23105,
+        "wall_sec": 144
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 5,
+        "constraints": 6,
+        "cross_product": 96,
+        "feasible": 25,
+        "feasible_exact": true,
+        "pruned_pct": 73.96,
+        "primitives": {
+          "select": 3,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 0
+        },
+        "total_tokens": 22252,
+        "wall_sec": 113
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 7,
+        "constraints": 13,
+        "cross_product": 5184,
+        "feasible": 512,
+        "feasible_exact": true,
+        "pruned_pct": 90.12,
+        "primitives": {
+          "select": 4,
+          "boolean": 1,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 26859,
+        "wall_sec": 154.9
+      },
+      "target_10000": {
+        "pass_t0": false,
+        "pass_any": true,
+        "repairs": 1,
+        "t0_tier": 4,
+        "decisions": 10,
+        "constraints": 7,
+        "cross_product": 93312,
+        "feasible": 10500,
+        "feasible_exact": true,
+        "pruned_pct": 88.75,
+        "primitives": {
+          "select": 3,
+          "boolean": 2,
+          "numeric": 4,
+          "permutation": 1
+        },
+        "total_tokens": 50771,
+        "wall_sec": 184.1
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    },
+    "T16": {
+      "unsteered": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 8,
+        "constraints": 8,
+        "cross_product": 9720,
+        "feasible": 2085,
+        "feasible_exact": true,
+        "pruned_pct": 78.55,
+        "primitives": {
+          "select": 3,
+          "boolean": 1,
+          "numeric": 3,
+          "permutation": 1
+        },
+        "total_tokens": 22571,
+        "wall_sec": 125.9
+      },
+      "target_25": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 5,
+        "constraints": 7,
+        "cross_product": 216,
+        "feasible": 24,
+        "feasible_exact": true,
+        "pruned_pct": 88.89,
+        "primitives": {
+          "select": 3,
+          "boolean": 0,
+          "numeric": 1,
+          "permutation": 1
+        },
+        "total_tokens": 24859,
+        "wall_sec": 154.4
+      },
+      "target_500": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 8,
+        "constraints": 9,
+        "cross_product": 7776,
+        "feasible": 499,
+        "feasible_exact": true,
+        "pruned_pct": 93.58,
+        "primitives": {
+          "select": 4,
+          "boolean": 1,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 26842,
+        "wall_sec": 148.6
+      },
+      "target_10000": {
+        "pass_t0": true,
+        "pass_any": true,
+        "repairs": 0,
+        "t0_tier": null,
+        "decisions": 10,
+        "constraints": 8,
+        "cross_product": 46656,
+        "feasible": 11250,
+        "feasible_exact": true,
+        "pruned_pct": 75.89,
+        "primitives": {
+          "select": 5,
+          "boolean": 2,
+          "numeric": 2,
+          "permutation": 1
+        },
+        "total_tokens": 24870,
+        "wall_sec": 140.6
+      },
+      "monotonic_feasible": true,
+      "monotonic_cross_product": true
+    }
+  },
+  "run_meta_count": 6
+}

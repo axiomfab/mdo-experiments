@@ -1,0 +1,342 @@
+---
+title: "Program Progress Calculation Specification: Program Master Schedule (IMS) vs. Earned Value & Earned Schedule"
+version: "1.0.0"
+decisions:
+  calendar_basis:
+    label: "Master Schedule Calendar Basis"
+    type: select
+    status: locked
+    selected: working_days_5d
+    rationale: "All constituent project schedules must share a unified 5-day productive working calendar prior to cross-project critical-path and summary rollup."
+    options:
+      working_days_5d:
+        label: "Unified 5-Day Working Calendar"
+        summary: "Expresses all project durations, lags, and float in standard productive working days (5 days/week)."
+        details:
+          - "Prevents artificial float distortion across projects with mismatched weekend calendars"
+      calendar_days_7d:
+        label: "Continuous 7-Day Elapsed Calendar"
+        summary: "Expresses durations in raw elapsed calendar days including weekends and holidays."
+        details:
+          - "Used primarily for 24/7 outage cutovers rather than multi-month engineering programs"
+  rollup_formula:
+    label: "Master Schedule Progress Formula"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      duration_weighted: 55
+      critical_path_weighted: 45
+    rationale: "Duration-weighted rollup matches default MS Project and Primavera P6 summary bars, whereas critical-path rollup isolates driving delivery-date progress."
+    options:
+      duration_weighted:
+        label: "Duration-Weighted Summary Rollup"
+        summary: "Aggregates overall program percent complete as sum(Duration_i * Progress_i) / sum(Duration_i) across all four projects."
+        pros:
+          - "Native default calculation in Microsoft Project and Oracle Primavera P6 summary WBS rows"
+          - "Credits earned progress across both critical and parallel non-critical projects"
+        cons:
+          - "Weights a low-effort 20-day task equally per day against a high-headcount 20-day task"
+          - "Produces identical overall % complete regardless of whether projects are sequential or independent"
+        attributes:
+          overhead_hrs: 4
+          topology_sensitive: false
+      critical_path_weighted:
+        label: "Critical-Path & Float-Adjusted Rollup"
+        summary: "Calculates schedule completion strictly along the zero-float driving path while monitoring non-critical Total Float consumption separately."
+        pros:
+          - "Directly measures progress toward the deterministic program finish date"
+          - "Prevents early completion on high-float parallel work from masking critical-path delay"
+        cons:
+          - "Omits parallel non-driving projects in independent portfolios unless they become longest path"
+        attributes:
+          overhead_hrs: 10
+          topology_sensitive: true
+  allow_prework_overlap:
+    label: "Allow Pre-Gate Readiness Work on Gated Projects"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Permits Project D to complete early test-harness and cutover-runbook preparation before upstream Finish-to-Start handoffs close."
+    options:
+      true:
+        summary: "Downstream gated projects may log early mobilization and readiness preparation prior to upstream gate closure."
+        pros:
+          - "Reflects realistic enterprise cutover preparation running ahead of final production handoff"
+        cons:
+          - "Requires splitting mobilization activities from hard-gated execution in the IMS"
+      false:
+        summary: "Enforces strict zero-start gating so downstream Finish-to-Start projects remain at 0% until all predecessors reach 100%."
+        pros:
+          - "Guarantees clean out-of-sequence logic audits under DCMA 14-Point schedule checks"
+        cons:
+          - "Defers all cutover preparation until upstream development finishes"
+  p4_duration_days:
+    label: "Project D Assumed Duration (Days)"
+    type: integer
+    status: open
+    selected: 40
+    rationale: "40 working days (8 weeks) represents a standard enterprise integration validation, cutover, and hypercare window."
+    values: [30, 40, 60]
+    attributes:
+      daily_burn_kusd: 6
+  p4_progress_pct:
+    label: "Project D Current Progress (%)"
+    type: integer
+    status: open
+    selected: 10
+    rationale: "Assumes 10% early readiness progress when pre-gate work is allowed, or 0% under strict Finish-to-Start gating."
+    values: [0, 10, 20]
+  alt_methodology:
+    label: "Recommended Superior Methodology"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      evm_earned_schedule: 60
+      milestone_point_value: 25
+      sra_evm_hybrid: 15
+    rationale: "Integrated Earned Value Management + Earned Schedule (EVM + ES) weights progress by real effort/budget while providing valid time-based schedule variance across both dependent and independent topologies."
+    options:
+      evm_earned_schedule:
+        label: "Earned Value + Earned Schedule (EVM + ES)"
+        summary: "Computes overall program progress via EV / BAC (budget or effort-weighted) paired with Lipke's Earned Schedule SPI(t) = ES / AT."
+        pros:
+          - "Eliminates duration-only bias by weighting projects according to Budget at Completion (cost or labor hours)"
+          - "SPI(t) accurately diagnoses time lag in both serial (Scenario 1) and parallel (Scenario 2) programs without converging to 1.0 when late"
+        cons:
+          - "Requires baseline resource-hour or budget weights across all constituent projects"
+        attributes:
+          overhead_hrs: 14
+          accuracy_index: 92
+      milestone_point_value:
+        label: "Weighted Deliverable Milestone Method (0/100 & 50/50)"
+        summary: "Assigns objective point weights to verifiable deliverable gates across projects rather than subjective duration percent-complete estimates."
+        pros:
+          - "Removes subjective manager optimism bias without requiring full timesheet accounting"
+          - "Works seamlessly across mixed Agile/Waterfall and independent project workstreams"
+        cons:
+          - "Step-wise credit between major milestones provides coarser intra-period granularity"
+        attributes:
+          overhead_hrs: 8
+          accuracy_index: 84
+      sra_evm_hybrid:
+        label: "Monte Carlo Schedule Risk Analysis + EVM (SRA-EVM)"
+        summary: "Pairs BAC-weighted EVM progress with probabilistic Monte Carlo network simulation to model merge bias and P80 finish dates."
+        pros:
+          - "Quantifies parallel convergence risk (merge bias) at Scenario 1 Gate D and Scenario 2 program completion"
+          - "Highest predictive accuracy for complex defense, aerospace, and capital programs"
+        cons:
+          - "Requires three-point duration estimates and dedicated probabilistic scheduling tooling"
+        attributes:
+          overhead_hrs: 22
+          accuracy_index: 97
+  pmo_overhead_cap_hrs:
+    label: "Monthly PMO Governance Budget (Hours)"
+    type: integer
+    status: open
+    selected: 32
+    rationale: "Allocates up to 32 PMO analyst hours per month for master schedule updates, logic audits, and performance rollup."
+    min: 20
+    max: 40
+    step: 4
+  ims_implementation_steps:
+    label: "IMS & Governance Implementation Sequence"
+    type: permutation
+    status: open
+    selected: [wbs_harmonization, milestone_dictionary, network_linking, baseline_freeze]
+    confidence:
+      - order: [wbs_harmonization, milestone_dictionary, network_linking, baseline_freeze]
+        weight: 60
+      - order: [milestone_dictionary, wbs_harmonization, network_linking, baseline_freeze]
+        weight: 40
+    rationale: "Calendar/WBS alignment and objective completion criteria must precede baseline freeze, and WBS harmonization must precede cross-project logic linking."
+    items:
+      wbs_harmonization:
+        label: "WBS & Working-Calendar Harmonization"
+        summary: "Align all four projects onto a shared WBS hierarchy, uniform calendar, and synchronized reporting status date."
+      milestone_dictionary:
+        label: "Objective Progress & Milestone Dictionary"
+        summary: "Define verifiable physical/deliverable rules for measuring project % complete to prevent subjective drift."
+      network_linking:
+        label: "Cross-Project Network Linking & CPM Pass"
+        summary: "Insert inter-project Finish-to-Start logic (Scenario 1) or parallel program start/finish milestones (Scenario 2) and run forward/backward passes."
+      baseline_freeze:
+        label: "Performance Measurement Baseline (PMB) Freeze"
+        summary: "Snapshot baseline dates, duration weights, and time-phased Planned Value curves for period-over-period variance tracking."
+constraints:
+  - "!allow_prework_overlap => p4_progress_pct == 0"
+  - "rollup_formula.overhead_hrs + alt_methodology.overhead_hrs <= pmo_overhead_cap_hrs"
+  - "alt_methodology == sra_evm_hybrid => rollup_formula == critical_path_weighted"
+  - "ims_implementation_steps.wbs_harmonization before ims_implementation_steps.network_linking"
+  - "ims_implementation_steps.milestone_dictionary before ims_implementation_steps.baseline_freeze"
+  - "ims_implementation_steps.network_linking before ims_implementation_steps.baseline_freeze"
+---
+
+# Program Progress Calculation Specification: Program Master Schedule (IMS) & Superior Alternatives
+
+## 1. Governance Parameters & Assumed Four-Project Portfolio
+
+This specification models program-level `% Complete` calculation using the **Program Master Schedule** method—formally known in PMI and GAO standards as an **Integrated Master Schedule (IMS)**—across two contrasting four-project topologies:
+1. **Scenario 1 (Interdependent Program):** Sequential and parallel projects linked via cross-project Finish-to-Start (`FS`) dependencies with a convergence gate.
+2. **Scenario 2 (Independent Program):** Four completely decoupled projects executing concurrently with zero inter-project dependencies.
+
+All schedule networks are normalized onto a <Decision id="calendar_basis" /> and rolled up using <Decision id="rollup_formula" />. Pre-handoff readiness policy is configured via <Decision id="allow_prework_overlap" />.
+
+### Assumed Constituent Project Baseline (Applied to Both Scenarios)
+
+To isolate the mathematical effect of dependencies and rollup methodology, both scenarios evaluate the same four constituent projects inside an **Enterprise Digital Core Program**, with Project D's duration set to <Decision id="p4_duration_days" /> working days and current progress set to <Decision id="p4_progress_pct" />%:
+
+| Project ID | Project Name | Baseline Duration ($D_i$) | Current Progress ($P_i$) | Earned Duration ($ED_i = D_i \times P_i$) | Reference Resource Burn & $BAC_i$ (for Section 4) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Project A** | Core Cloud Foundation | `40` days | `100%` | `40.00` days | `$5k/day` ($BAC_A = \$200\text{k}$, $EV_A = \$200.00\text{k}$) |
+| **Project B** | Data Platform & Core APIs | `60` days | `50%` | `30.00` days | `$10k/day` ($BAC_B = \$600\text{k}$, $EV_B = \$300.00\text{k}$) |
+| **Project C** | Security & IAM Hardening | `20` days | `75%` | `15.00` days | `$4k/day` ($BAC_C = \$80\text{k}$, $EV_C = \$60.00\text{k}$) |
+| **Project D** | Enterprise Cutover & Enablement | <Choice id="p4_duration_days" /> days | <Choice id="p4_progress_pct" />% | <Value expr="(p4_duration_days * p4_progress_pct) / 100" format="0.00" /> days | `$6k/day` ($BAC_D =$ $<Value expr="p4_duration_days * 6" />k, $EV_D =$ $<Value expr="(p4_duration_days * 6 * p4_progress_pct) / 100" format="0.00" />k) |
+| **Program Sum** | **4 Constituent Projects** | **<Value expr="120 + p4_duration_days" /> project-days** | *See Rollups Below* | **<Value expr="85 + (p4_duration_days * p4_progress_pct) / 100" format="0.00" /> earned days** | **$BAC =$ $<Value expr="880 + p4_duration_days * 6" />k / $EV =$ $<Value expr="560 + (p4_duration_days * 6 * p4_progress_pct) / 100" format="0.00" />k** |
+
+---
+
+## 2. Program Master Schedule Implementation Protocol
+
+Implementing the Program Master Schedule method across either scenario follows this ordered PMO governance sequence:
+
+<Decision id="ims_implementation_steps" />
+
+### Mathematical Rollup Equations in an IMS Tool (MS Project / Primavera P6)
+
+In standard scheduling engines, a Program Summary WBS row aggregates sub-project durations using **Duration-Weighted Percent Complete**:
+
+$$\text{Program \% Complete}_{\text{IMS}} = \frac{\sum_{i=1}^{n} \left( D_i \times P_i \right)}{\sum_{i=1}^{n} D_i} = \frac{\sum_{i=1}^{n} ED_i}{\sum_{i=1}^{n} D_i}$$
+
+Alongside the summary-bar duration rollup, the CPM engine computes **Critical-Path Schedule Progress** across the zero-float driving chain $CP$:
+
+$$\text{Program \% Complete}_{\text{CP}} = \frac{\sum_{i \in CP} \left( D_i \times P_i \right)}{\sum_{i \in CP} D_i}$$
+
+---
+
+## 3. Worked Scenarios Using the Program Master Schedule Method
+
+### Scenario 1: Four Projects WITH Inter-Project Dependencies
+
+#### 3.1.1 Dependency Topology & CPM Forward/Backward Pass
+Assume the following inter-project Finish-to-Start (`FS`) handoffs inside the Integrated Master Schedule:
+- **Project A (`40d`)**: Starts on **Day 1**, finishes **Day 40** (`ES = 0, EF = 40`). No predecessors.
+- **Project B (`60d`)**: Depends `FS` on Project A (`ES = 40, EF = 100`; Working Days `41–100`).
+- **Project C (`20d`)**: Depends `FS` on Project A (`ES = 40, EF = 60`; Working Days `41–60`), executing in parallel with Project B.
+- **Project D (<Choice id="p4_duration_days" /> days)**: Convergence gate depending `FS` on **both** Project B and Project C (`ES = max(100, 60) = 100`, `EF =` <Value expr="100 + p4_duration_days" />; Working Days `101`–<Value expr="100 + p4_duration_days" />).
+
+Running the CPM backward pass from Program Finish (`LF =` <Value expr="100 + p4_duration_days" /> working days):
+- **Critical Path (`Total Float = 0`):** `Project A -> Project B -> Project D`, yielding a **Program Master Schedule Span of <Value expr="100 + p4_duration_days" /> working days**.
+- **Non-Critical Parallel Branch:** **Project C** has Late Finish `LF = 100` and Late Start `LS = 80`, giving **`Total Float = 40` working days**. At **Data Date = Working Day 70**, Project A (`100%`) and Project B (`50%`, 30 of 60 days complete) are exactly on baseline, while Project C (`75%`, 15 of 20 days earned) has consumed `10` days of its `40`-day Total Float (`30` days of float remaining, so Program Finish is unimpacted).
+
+<When expr="allow_prework_overlap">
+- **Pre-Gate Mobilization Handling:** Because pre-gate readiness work is enabled, Project D models an unconstrained readiness sub-task (test-harness and cutover runbook authoring) logging <Choice id="p4_progress_pct" />% (<Value expr="(p4_duration_days * p4_progress_pct) / 100" format="0.00" /> earned days) prior to the Day-100 `FS` production cutover gate.
+</When>
+
+<When expr="!allow_prework_overlap">
+- **Strict Finish-to-Start Gate Enforcement:** Because out-of-sequence pre-gate work is disabled, Project D is locked at `0%` (`0.00` earned days) until both Project B (`50%`) and Project C (`75%`) reach `100%` completion.
+</When>
+
+#### 3.1.2 Scenario 1 Step-by-Step Progress Calculation
+1. **Compute Earned Duration ($ED_i$) per project:**
+   - $ED_A = 40 \times 100\% = 40.00\text{ days}$
+   - $ED_B = 60 \times 50\% = 30.00\text{ days}$
+   - $ED_C = 20 \times 75\% = 15.00\text{ days}$
+   - $ED_D =$ <Choice id="p4_duration_days" /> $\times$ <Choice id="p4_progress_pct" />$\% =$ <Value expr="(p4_duration_days * p4_progress_pct) / 100" format="0.00" /> $\text{days}$
+2. **Aggregate Program Numerator & Denominator:**
+   - Total Earned Duration $\sum ED_i = 40.00 + 30.00 + 15.00 +$ <Value expr="(p4_duration_days * p4_progress_pct) / 100" format="0.00" /> $=$ **<Value expr="85 + (p4_duration_days * p4_progress_pct) / 100" format="0.00" /> days**
+   - Total Scheduled Duration $\sum D_i = 40 + 60 + 20 +$ <Choice id="p4_duration_days" /> $=$ **<Value expr="120 + p4_duration_days" /> days**
+3. **Resulting Scenario 1 Overall Program Progress:**
+   - **Duration-Weighted IMS Summary Progress:** **<Value expr="(8500 + p4_duration_days * p4_progress_pct) / (120 + p4_duration_days)" format="0.00" />%**
+   - **Critical-Path (`A -> B -> D`) Schedule Progress:** <Value expr="70 + (p4_duration_days * p4_progress_pct) / 100" format="0.00" /> / <Value expr="100 + p4_duration_days" /> $=$ **<Value expr="(7000 + p4_duration_days * p4_progress_pct) / (100 + p4_duration_days)" format="0.00" />%**
+
+<When expr="rollup_formula == duration_weighted">
+> **Active Scenario 1 Reported KPI (Duration-Weighted):** **<Value expr="(8500 + p4_duration_days * p4_progress_pct) / (120 + p4_duration_days)" format="0.00" />%** across <Value expr="120 + p4_duration_days" /> total project-days (Master Calendar Span: <Value expr="100 + p4_duration_days" /> working days).
+</When>
+
+<When expr="rollup_formula == critical_path_weighted">
+> **Active Scenario 1 Reported KPI (Critical-Path Rollup):** **<Value expr="(7000 + p4_duration_days * p4_progress_pct) / (100 + p4_duration_days)" format="0.00" />%** along the <Value expr="100 + p4_duration_days" />-day driving path `A -> B -> D` (with Project C tracked separately at `30` days remaining float).
+</When>
+
+---
+
+### Scenario 2: Four Projects WITHOUT Any Inter-Project Dependencies
+
+#### 3.2.1 Parallel Network Implementation in the Master Schedule
+To implement four completely independent projects inside a Program Master Schedule without leaving dangling open ends (violating GAO/DCMA network rules), each project is linked solely from a **Program Start Milestone (Day 1)** (`SS`) and into a **Program Completion Milestone** (`FS`):
+- **Project A (`40d`)**: Scheduled **Days 1–40** (`Total Float = 20d`); currently `100%` complete (`10` days ahead at Data Date = Day 30).
+- **Project B (`60d`)**: Scheduled **Days 1–60** (`Total Float = 0d`, **Driving Longest Path**); currently `50%` complete (on schedule at Day 30).
+- **Project C (`20d`)**: Scheduled **Days 1–20** (`Total Float = 40d`); currently `75%` complete (`15` earned days; behind its early finish but still holding positive float relative to Day 60).
+- **Project D (<Choice id="p4_duration_days" /> days)**: Scheduled **Days 1–<Choice id="p4_duration_days" />** (`Total Float =` <Value expr="60 - p4_duration_days" /> days); currently <Choice id="p4_progress_pct" />% complete.
+
+Because all four projects start concurrently on Day 1, the **Program Master Schedule Span** is $\max(40, 60, 20, D_D) =$ **`60` working days**—an `80`-day reduction from Scenario 1 when Project D is 40 days.
+
+<When expr="p4_duration_days == 60">
+- **Co-Critical Parallel Paths:** Because Project D is set to `60` days, **both Project B (`60d` at `50%`) and Project D (`60d` at <Choice id="p4_progress_pct" />%) have `0` Total Float** and form dual co-critical longest paths. Since Project D is only <Choice id="p4_progress_pct" />% complete at Day 30, Project D immediately drives a program completion slip!
+</When>
+
+<When expr="p4_duration_days != 60">
+- **Single Driving Longest Path with Float Masking:** Because Project D is <Choice id="p4_duration_days" /> days, **Project B (`60d`) is the sole zero-float critical path**, while Project D holds <Value expr="60 - p4_duration_days" /> working days of Total Float against the Day-60 program finish milestone.
+</When>
+
+#### 3.2.2 Scenario 2 Step-by-Step Progress Calculation
+1. **Duration-Weighted IMS Summary Bar Calculation:**
+   - $\sum ED_i = 40(1.00) + 60(0.50) + 20(0.75) +$ <Value expr="(p4_duration_days * p4_progress_pct) / 100" format="0.00" /> $=$ **<Value expr="85 + (p4_duration_days * p4_progress_pct) / 100" format="0.00" /> earned days**
+   - $\sum D_i = 40 + 60 + 20 +$ <Choice id="p4_duration_days" /> $=$ **<Value expr="120 + p4_duration_days" /> scheduled project-days**
+   - **Duration-Weighted Program Progress:** **<Value expr="(8500 + p4_duration_days * p4_progress_pct) / (120 + p4_duration_days)" format="0.00" />%**
+2. **Longest-Path Schedule Progress:**
+   - Along the 60-day longest path (Project B), elapsed critical-path progress is **`50.00%`** (`30.00 / 60` days)—or lower if co-critical Project D (`60d`) governs the delayed finish date.
+
+<When expr="rollup_formula == duration_weighted">
+> **Active Scenario 2 Reported KPI (Duration-Weighted):** **<Value expr="(8500 + p4_duration_days * p4_progress_pct) / (120 + p4_duration_days)" format="0.00" />%**—mathematically **identical** to Scenario 1 despite zero dependencies, a `60`-day elapsed horizon, and Project D lagging behind its parallel Day-30 plan!
+</When>
+
+<When expr="rollup_formula == critical_path_weighted">
+> **Active Scenario 2 Reported KPI (Critical-Path Rollup):** **`50.00%`** along the 60-day driving path (Project B), which completely omits independent progress from Projects A (`100%`) and C (`75%`).
+</When>
+
+---
+
+## 4. Superior Methodology for Both Scenarios (With References)
+
+### Why the Program Master Schedule Method Alone Is Insufficient
+Comparing Scenarios 1 and 2 exposes three structural flaws in pure Program Master Schedule `% Complete` calculations:
+1. **Effort-Intensity Blindness:** Duration weighting treats `1 day` of Project C (`$4k/day` security audit) as identical to `1 day` of Project B (`$10k/day` core platform build), inflating reported progress here by **+3.49 percentage points** (`55.63%` duration-weighted vs. `52.14%` effort/budget-weighted at baseline defaults).
+2. **Topology Insensitivity vs. Parallel Masking:** Duration-weighted summary bars produce the **exact same percentage** (<Value expr="(8500 + p4_duration_days * p4_progress_pct) / (120 + p4_duration_days)" format="0.00" />%) in Scenario 1 (`140d` serial chain) and Scenario 2 (`60d` parallel portfolio), whereas Critical-Path rollup ignores `3 of 4` independent projects in Scenario 2.
+3. **Merge-Bias Ignorance:** Deterministic CPM ignores the statistical probability that at least one parallel branch slips at convergence gates.
+
+### Core Equations of the Benchmark Upgrade (EVM + Earned Schedule)
+To handle **both** dependent (Scenario 1) and independent (Scenario 2) multi-project programs without duration bias, **Earned Value Management (EVM)** weights physical progress by Budget at Completion ($BAC_i$, in currency or standard labor-hours), while **Walt Lipke's Earned Schedule ($ES$)** projects cumulative $EV$ onto the topology-specific time-phased baseline ($PV_t$) at Actual Time $AT$:
+
+$$\text{Program \% Complete}_{\text{EVM}} = \frac{\sum_{i=1}^{n} EV_i}{\sum_{i=1}^{n} BAC_i}, \qquad SPI(t) = \frac{ES}{AT}$$
+
+### Recommended Replacement: <Decision id="alt_methodology" />
+
+Monthly PMO analytical effort for combining <Choice id="rollup_formula" /> with <Choice id="alt_methodology" /> is **<Value expr="rollup_formula.overhead_hrs + alt_methodology.overhead_hrs" /> hours/month** against a governance cap of <Decision id="pmo_overhead_cap_hrs" /> hours/month (remaining capacity: **<Value expr="pmo_overhead_cap_hrs - rollup_formula.overhead_hrs - alt_methodology.overhead_hrs" /> hours/month**).
+
+<When expr="alt_methodology == evm_earned_schedule">
+- **Selected Method — Earned Value + Earned Schedule (EVM + ES):** Computes overall program completion via $EV / BAC$ while measuring schedule adherence via Lipke's time-based $SPI(t) = ES / AT$ alongside IMS critical-path float checks.
+- **Live Effort/Budget-Weighted Program Progress (Scenarios 1 & 2):** **<Value expr="(56000 + p4_duration_days * 6 * p4_progress_pct) / (880 + p4_duration_days * 6)" format="0.00" />%** ($EV =$ $<Value expr="560 + (p4_duration_days * 6 * p4_progress_pct) / 100" format="0.00" />k of $<Value expr="880 + p4_duration_days * 6" />k total $BAC$), eliminating duration-only over-reporting.
+- **Scenario 1 Earned Schedule (Data Date $AT = 70$d):** Time-phased $PV_{60} = \$480\text{k}$ plus `$10k/day` on Days `61–100`; at baseline default ($EV = \$584\text{k}$), $ES = 60 + (584 - 480)/10 = \mathbf{70.40\text{ days}}$ and $\mathbf{SPI(t) = 1.01}$ (confirming critical path `A -> B -> D` is on schedule).
+- **Scenario 2 Earned Schedule (Data Date $AT = 30$d):** Concurrent Day-1 start yields $PV_{20} = \$500\text{k}$ plus `$21k/day` on Days `21–40` ($PV_{30} = \$710\text{k}$ at $D_D = 40\text{d}$); mapping $EV = \$584\text{k}$ gives $ES = 20 + (584 - 500)/21 = \mathbf{24.00\text{ days}}$ and $\mathbf{SPI(t) = 0.80}$, immediately exposing the `-6.00`-day parallel lag on Project D that IMS duration rollup hid.
+</When>
+
+<When expr="alt_methodology == milestone_point_value">
+- **Selected Method — Weighted Deliverable Milestone Method (0/100 & 50/50 Gates):** Assigns objective point weights ($W_m$, summing to `1,000` program points proportional to effort/value) to audited deliverable milestones across all four projects.
+- **Zero-Subjectivity Rules:** Short packages (up to 1 reporting period) earn `0%` until signed off and `100%` upon verified completion (`0/100` rule); medium packages earn `50%` at mobilization and `50%` at verified acceptance (`50/50` rule).
+- **Unified Handling of Both Scenarios:** Cross-project handoffs in Scenario 1 carry explicit gate exit criteria, while independent deliverables in Scenario 2 aggregate cleanly via $\sum W_{\text{completed}} / 1000$ without requiring timesheet cost accounting.
+</When>
+
+<When expr="alt_methodology == sra_evm_hybrid">
+- **Selected Method — Monte Carlo Schedule Risk Analysis + EVM (SRA-EVM):** Pairs **EVM ($EV / BAC =$ <Value expr="(56000 + p4_duration_days * 6 * p4_progress_pct) / (880 + p4_duration_days * 6)" format="0.00" />%)** for current physical completion with 3-point probabilistic CPM simulation for finish-date forecasting.
+- **Solves Merge Bias in Both Scenarios:** Quantifies each project's **Criticality Index** (% of simulation trials on the driving path) and **Schedule Sensitivity Index (SSI)**, capturing parallel convergence risk at Gate D in Scenario 1 and at the Day-60 Program Finish Milestone in Scenario 2.
+</When>
+
+### Authoritative References
+1. **Lipke, W. H. (2003).** "Schedule is Different." *The Measurable News*, College of Performance Management (CPM), Summer 2003, pp. 31–34; and **Lipke, W. H. (2009).** *Earned Schedule*. Lulu Publishing. *(Introduces Earned Schedule $ES$ and $SPI(t) = ES / AT$, proving validity past planned finish dates where traditional $SPI = EV/PV$ fails).*
+2. **Vanhoucke, M., & Vandevoorde, S. (2007).** "A simulation and evaluation of earned value metrics to forecast the project duration." *Journal of the Operational Research Society*, 58(10), 1361–1374. *(Empirically validates across serial vs. completely parallel/independent network topologies—measured via the Serial/Parallel indicator $SP \in [0,1]$—that Earned Schedule outperforms raw duration and PV methods in both scenarios).*
+3. **Project Management Institute (PMI).** *The Standard for Program Management* (5th ed., 2024) & *Practice Standard for Earned Value Management* (3rd ed., 2019). *(Codifies Integrated Master Schedule governance and BAC-weighted $EV/BAC$ rollup across multi-project programs).*
+4. **U.S. Government Accountability Office (GAO).** *GAO Schedule Assessment Guide: Best Practices for Project Schedules* (GAO-16-89G, 2015). *(Defines Best Practices 4–9 for IMS logic linking, horizontal/vertical integration, Total Float tracking, and Monte Carlo Schedule Risk Analysis).*
+5. **International Organization for Standardization (ISO).** *ISO 21508:2018 — Earned value management in project and programme management*. *(International standard for multi-project programme EVM and Earned Schedule integration).*
+6. **Hulett, D. T. (2009).** *Practical Schedule Risk Analysis*. Gower Publishing. *(Standard reference on merge bias where independent or parallel project paths converge on program milestones).*

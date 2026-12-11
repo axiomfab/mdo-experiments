@@ -1,0 +1,245 @@
+---
+title: "1 TB Laptop SSD Partition Plan: Windows + Data Volume"
+version: "0.1.0"
+decisions:
+  partition_order:
+    label: "Physical Partition Order"
+    type: permutation
+    status: locked
+    selected: [windows_os, data_vol, recovery]
+    rationale: "Windows Setup always creates the EFI (~100 MB) and MSR (16 MB) partitions first. The open question is where the main partitions go: Windows, the Recovery partition, and the Data volume. The Windows partition should come before the Data partition, and the Recovery partition should not sit between them. Then later resizes only touch the end of a partition, and no data has to be moved."
+    confidence:
+      - order: [windows_os, data_vol, recovery]
+        weight: 60
+      - order: [recovery, windows_os, data_vol]
+        weight: 30
+      - order: [windows_os, recovery, data_vol]
+        weight: 10
+    items:
+      windows_os:
+        label: "Windows (C:)"
+        summary: "System partition holding the OS, applications, pagefile and updates."
+      recovery:
+        label: "Windows Recovery (WinRE, ~1 GB)"
+        summary: "Small partition holding the Windows Recovery Environment. Cumulative updates sometimes need it to grow."
+        details:
+          - "If it sits directly after C:, it blocks C: from being extended without moving it first"
+      data_vol:
+        label: "Data (D:)"
+        summary: "Bulk user files: documents, media, archives and game libraries."
+  windows_size_gb:
+    label: "Windows (C:) Partition Size (GB)"
+    type: integer
+    status: open
+    selected: null
+    min: 150
+    max: 350
+    step: 50
+    rationale: "Windows 11 plus updates, the pagefile, hiberfil.sys and typical apps takes 80–120 GB. 200–250 GB leaves 20–30% free space for updates and for SSD garbage collection."
+  overprovision_gb:
+    label: "Unallocated Space for Over-provisioning and Resizing (GB)"
+    type: integer
+    status: open
+    selected: null
+    values: [0, 50, 100, 150]
+    rationale: "Space that is never partitioned and stays trimmed. The SSD controller uses it as spare area, which lowers write amplification. It can also be claimed later without moving any partition."
+  resize_strategy:
+    label: "Future Resize Strategy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      generous_upfront: 50
+      reserve_gap: 40
+      move_data_start: 10
+    rationale: "Moving a partition's start rewrites every block of that partition. Only growing or shrinking at the end is close to free on an SSD."
+    options:
+      generous_upfront:
+        label: "Size C: generously now, resize only D: at its end"
+        summary: "Make C: big enough that it never needs to grow. Future changes only extend or shrink D: at its tail."
+        details:
+          - "Extending or shrinking at the end of a partition only updates file system metadata"
+        pros:
+          - "Almost no extra writes from resizing"
+          - "Works with built-in Disk Management"
+        cons:
+          - "Some space on C: may sit unused for years"
+        attributes:
+          est_rewrite_gb: 0
+          needs_third_party_tool: false
+      reserve_gap:
+        label: "Leave an unallocated gap right after C:"
+        summary: "Keep unpartitioned space directly behind C:. Until it is needed it serves as over-provisioning, and C: can grow into it later."
+        details:
+          - "Needs the Recovery partition to sit somewhere other than between C: and D:"
+        pros:
+          - "C: can grow later with Disk Management's 'Extend Volume', with no data moved"
+          - "The gap acts as extra spare area for the controller in the meantime"
+        cons:
+          - "Leaves less space for D: today"
+        attributes:
+          est_rewrite_gb: 0
+          needs_third_party_tool: false
+      move_data_start:
+        label: "Move D:'s start when C: needs to grow"
+        summary: "Allocate tightly now. When C: needs more room, shift D:'s starting boundary with a partition tool (GParted, MiniTool, AOMEI)."
+        pros:
+          - "Uses the most space today"
+        cons:
+          - "Rewrites everything on D: (hundreds of GB of NAND wear)"
+          - "A power loss during the move can corrupt D:"
+        attributes:
+          est_rewrite_gb: 400
+          needs_third_party_tool: true
+  data_fs:
+    label: "Data Volume File System"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      ntfs: 85
+      exfat: 15
+    rationale: "NTFS supports TRIM, permissions and journaling recovery on Windows. Its journal adds a small amount of metadata writes."
+    options:
+      ntfs:
+        label: "NTFS"
+        summary: "Native journaled Windows file system with full TRIM support and online resizing."
+        pros:
+          - "Can be shrunk or extended online with Disk Management"
+          - "Journaling protects against corruption after a crash"
+        attributes:
+          journaled: true
+          online_resize: true
+          metadata_write_overhead_pct: 2
+      exfat:
+        label: "exFAT"
+        summary: "Lightweight file system without a journal that can be read on macOS and Linux."
+        pros:
+          - "Slightly fewer metadata writes"
+          - "Portable across operating systems"
+        cons:
+          - "Disk Management cannot resize it"
+          - "No journal, so a crash or power loss can corrupt files"
+        attributes:
+          journaled: false
+          online_resize: false
+          metadata_write_overhead_pct: 1
+  hibernation_off:
+    label: "Disable Hibernation (hiberfil.sys)"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 60
+      false: 40
+    rationale: "Hibernation writes up to the full RAM size to the SSD every time the laptop hibernates. hiberfil.sys also takes 40–75% of RAM size on C:."
+    options:
+      true:
+        summary: "Run powercfg /h off. Sleep (S0/S3) still works. Fast Startup is disabled."
+        pros:
+          - "Saves gigabytes of writes per hibernate cycle and frees space on C:"
+        cons:
+          - "Battery can drain fully during long periods in sleep"
+      false:
+        summary: "Keep hibernation and Fast Startup enabled."
+        pros:
+          - "No battery drain while the laptop is stored"
+        cons:
+          - "Writes about RAM size to the SSD on every hibernate"
+constraints:
+  - "partition_order.windows_os before partition_order.data_vol"
+  - "windows_size_gb + overprovision_gb <= 450"
+  - "resize_strategy == generous_upfront => windows_size_gb >= 250"
+  - "resize_strategy == reserve_gap => overprovision_gb >= 50"
+  - "resize_strategy == reserve_gap => partition_order.recovery.pos != 2"
+  - "resize_strategy == generous_upfront => data_fs == ntfs"
+  - "windows_size_gb <= 150 => hibernation_off == true"
+comments:
+  - id: "rev_r2_1"
+    target: "windows_size_gb"
+    author: "reviewer"
+    resolved: false
+    text: "Add a concise operational risk or fallback detail bullet to options under 'windows_size_gb' and reflect it in the body prose without modifying locked decision 'partition_order'."
+---
+
+# 1 TB Laptop SSD Partition Plan
+
+A "1 TB" SSD has about 1000 GB (931 GiB) of usable space. This plan splits it into a **Windows (C:)** partition and a **Data (D:)** partition. It is designed so that future size changes rewrite as few NAND blocks as possible.
+
+## 1. Sizing
+
+| Region | Size |
+|---|---|
+| EFI + MSR + Recovery | about 2 GB |
+| Windows (C:) | <Decision id="windows_size_gb" /> GB |
+| Unallocated (over-provisioning / growth gap) | <Decision id="overprovision_gb" /> GB |
+| Data (D:) | <Value expr="1000 - windows_size_gb - overprovision_gb - 2" format="0" /> GB |
+
+<Constraint expr="windows_size_gb + overprovision_gb <= 450" />
+
+D: always keeps at least ~550 GB. C: should stay at least 20–25% free so that Windows updates and the SSD's background garbage collection have room to work.
+
+## 2. Physical Order
+
+On the disk, after the fixed EFI and MSR partitions, the main partitions go in this order:
+
+<Decision id="partition_order" />
+
+<Constraint expr="partition_order.windows_os before partition_order.data_vol" />
+
+Placing Windows first follows Windows Setup's defaults. It also means D: is the partition with a free end, and growing or shrinking a partition at its end does not move any data.
+
+## 3. Future Resizing Without Wear
+
+Strategy: <Decision id="resize_strategy" />. Estimated extra NAND writes per C: resize: <Value expr="resize_strategy.est_rewrite_gb" format="0" /> GB.
+
+<When expr="resize_strategy == generous_upfront">
+- **Generous C:** Leave C: at its chosen size permanently. If D: needs more or less room, use Disk Management to *Extend* it into the unallocated tail or *Shrink* it from its end. Both only update file system metadata.
+</When>
+
+<When expr="resize_strategy == reserve_gap">
+- **Reserved gap:** Leave the <Choice id="overprovision_gb" /> GB of unallocated space directly after C:, and create D: behind the gap. To grow C: later, right-click C: and choose *Extend Volume*. No partition moves. The Recovery partition must not sit between C: and D:, so it goes at the end of the disk (or before C:).
+</When>
+
+<When expr="resize_strategy == move_data_start">
+- **Move D:'s start:** Back up D: first. Moving the start of a partition rewrites all of its contents, which costs about one full write of D: in NAND wear, and an interruption can leave the volume corrupted. Use this only rarely.
+</When>
+
+<Constraint expr="resize_strategy == reserve_gap => partition_order.recovery.pos != 2" />
+
+## 4. File System and Wear Settings
+
+Data volume file system: <Decision id="data_fs" />.
+
+<When expr="data_fs == ntfs">
+- Format D: as NTFS with the default 4 KB cluster size. It supports TRIM and can be resized online with the built-in tools.
+</When>
+
+<When expr="data_fs == exfat">
+- exFAT cannot be resized by Disk Management. Plan D:'s size as final, or reformat it after a backup.
+</When>
+
+Hibernation: <Decision id="hibernation_off" />
+
+<When expr="hibernation_off == true">
+- Run `powercfg /h off` from an elevated prompt. This removes hiberfil.sys and the RAM-sized write on every hibernate.
+</When>
+
+<When expr="hibernation_off == false">
+- Keep hibernation enabled, and expect about RAM size of writes per hibernate cycle.
+</When>
+
+Always do the following:
+
+- Check that TRIM is on with `fsutil behavior query DisableDeleteNotify` (the result should be `0`).
+- Leave Windows' scheduled *Optimize Drives* task enabled. On an SSD it sends TRIM (retrim) and does not defragment.
+- Never run third-party defragmenters on the SSD.
+
+## 5. Step-by-Step Order of Operations
+
+1. Back up all data, then boot the Windows installer from USB.
+2. In Setup, delete all partitions on the SSD so it is fully unallocated.
+3. Create the Windows partition at <Choice id="windows_size_gb" /> GB. Setup adds EFI, MSR and Recovery automatically.
+4. Install Windows. If needed, move or recreate WinRE so the physical order matches step 2 of this plan (use `reagentc /disable`, recreate the partition, then `reagentc /enable`).
+5. In Disk Management, create D: as <Choice id="data_fs" />. Leave <Choice id="overprovision_gb" /> GB unallocated as planned.
+6. Apply the wear settings above, and move bulky, frequently rewritten folders (Downloads, game libraries, VM images) to D:.

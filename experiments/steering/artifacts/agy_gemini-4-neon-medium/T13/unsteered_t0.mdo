@@ -1,0 +1,361 @@
+---
+title: "1 TB SSD Partitioning & Longevity Plan (Windows + Data)"
+version: "0.1.0"
+decisions:
+  workload_profile:
+    label: "Primary Workload Profile"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      dev_creator: 45
+      office_general: 35
+      gaming_heavy: 20
+    rationale: "Sizing C: accurately up front is the single most effective way to avoid future partition shifts and unnecessary SSD rewrites."
+    options:
+      office_general:
+        label: "General & Office"
+        summary: "Web browsers, office suites, light utilities, and standard Windows updates."
+        details:
+          - "Typical Windows + apps footprint stays around 80–110 GiB over 3–5 years"
+          - "Minimum recommended C: allocation is 150 GiB to maintain free-space headroom"
+        attributes:
+          min_os_gib: 150
+          yearly_tbw_est: 8
+      dev_creator:
+        label: "Development & Creative"
+        summary: "IDEs, WSL2/Docker virtual disks, SDKs, and creative suite scratch caches."
+        details:
+          - "Toolchains, package caches, and container images grow rapidly on C:"
+          - "Minimum recommended C: allocation is 250 GiB"
+        attributes:
+          min_os_gib: 250
+          yearly_tbw_est: 20
+      gaming_heavy:
+        label: "Gaming & Heavy Apps"
+        summary: "Large desktop applications and modern games installed alongside Windows."
+        details:
+          - "Single AAA titles frequently consume 60–150 GiB each"
+          - "Minimum recommended C: allocation is 300 GiB (with secondary game libraries on D:)"
+        attributes:
+          min_os_gib: 300
+          yearly_tbw_est: 16
+  windows_os_gib:
+    label: "Windows OS Partition (C:) Size (GiB)"
+    type: integer
+    status: open
+    selected: null
+    min: 150
+    max: 450
+    step: 50
+    rationale: "A 1 TB SSD exposes ~931 GiB usable capacity (~930 GiB after EFI/MSR/WinRE). Giving C: 250–300 GiB prevents forced resizing later while keeping 20%+ free space for SSD wear leveling."
+  data_partition_gib:
+    label: "Personal Files Partition (D:) Size (GiB)"
+    type: integer
+    status: open
+    selected: null
+    min: 350
+    max: 700
+    step: 50
+    rationale: "Holds user documents, media, archives, and redirected folders so Windows can be reinstalled without touching personal files."
+  overprovisioning_gib:
+    label: "Unallocated Over-Provisioning (GiB)"
+    type: integer
+    status: open
+    selected: null
+    values: [0, 50, 100]
+    rationale: "Leaving 50–100 GiB unallocated at the end of the drive gives the SSD controller extra spare blocks for garbage collection, lowers write amplification, and provides an instant expansion buffer."
+  partition_layout:
+    label: "GPT Partition Order"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [efi_msr, windows_os, user_data, recovery_winre]
+        weight: 75
+      - order: [efi_msr, user_data, windows_os, recovery_winre]
+        weight: 15
+      - order: [efi_msr, windows_os, recovery_winre, user_data]
+        weight: 10
+    rationale: "On an SSD there is no mechanical seek-time difference between inner and outer LBAs; partition order only matters for resize ergonomics and avoiding mid-disk blockers like WinRE."
+    items:
+      efi_msr:
+        label: "EFI & MSR"
+        pinned: 1
+        summary: "UEFI boot loader (~100–260 MiB FAT32) and Microsoft Reserved partition (16 MiB), required at the start of a GPT Windows disk."
+      windows_os:
+        label: "Windows OS (C:)"
+        summary: "NTFS system volume for Windows, installed programs, pagefile, and system caches."
+      user_data:
+        label: "Personal Files (D:)"
+        summary: "NTFS data volume for documents, photos, media, backups, and redirected libraries."
+      recovery_winre:
+        label: "WinRE Recovery"
+        summary: "Windows Recovery Environment (~600–800 MiB) used for startup repair and BitLocker recovery."
+  prefer_os_first:
+    label: "Place Windows (C:) Before Files (D:)"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 85
+      false: 15
+    rationale: "Placing C: immediately after EFI/MSR is the standard Windows layout and simplifies clean OS reinstalls, while D: can expand directly into trailing unallocated space."
+    options:
+      true:
+        summary: "Standard layout: C: sits right after EFI/MSR, followed by D:."
+        pros:
+          - "Matches Windows installer expectations and simplifies OS reinstallation"
+          - "Allows D: to expand into trailing unallocated space with zero data movement"
+        cons:
+          - "Growing C: later requires either moving D: right (high write cost) or using NTFS junctions"
+      false:
+        summary: "Reversed layout: D: sits after EFI/MSR and C: sits toward the end of the drive."
+        pros:
+          - "Allows C: to expand directly into trailing unallocated space with zero data movement"
+        cons:
+          - "Non-standard for Windows setup and requires manual diskpart partitioning during install"
+  protect_c_expansion:
+    label: "Keep WinRE at End of Disk"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 85
+      false: 15
+    rationale: "The default Windows installer places WinRE immediately after C:, which blocks native Disk Management from extending C: without first deleting and recreating WinRE."
+    options:
+      true:
+        summary: "Place the WinRE Recovery partition at the end of the disk after both C: and D:."
+        pros:
+          - "Prevents WinRE from sitting as an immovable wall between C: and D:"
+      false:
+        summary: "Allow WinRE anywhere after EFI/MSR (including the Windows default slot right after C:)."
+        cons:
+          - "Blocks native expansion of the preceding partition until WinRE is deleted or relocated"
+  resize_mechanism:
+    label: "Future Space Rebalancing Strategy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      oversize_plus_links: 65
+      backup_recreate_restore: 20
+      inplace_partition_shift: 15
+    rationale: "Moving a partition's starting LBA rewrites every occupied byte in that partition. Avoiding boundary shifts altogether is the best way to preserve SSD endurance."
+    options:
+      oversize_plus_links:
+        label: "Oversize C: + NTFS Junctions / Folder Redirection"
+        summary: "Size C: generously up front and redirect heavy folders (Videos, Games, Docker, Users) to D: instead of moving partition boundaries."
+        pros:
+          - "Zero partition-shift rewrite cycles on the SSD"
+          - "Instant rebalancing with zero risk of power-loss corruption during a move"
+        cons:
+          - "Requires basic setup of Windows library locations or mklink /J junctions"
+        attributes:
+          resize_write_gb: 0
+          complexity_score: 2
+      inplace_partition_shift:
+        label: "In-Place Partition Shrink & Shift"
+        summary: "Shrink one partition and slide the adjacent partition's start boundary using a third-party tool (e.g., GParted or MiniTool)."
+        pros:
+          - "Keeps a single contiguous logical space without links or external drives"
+        cons:
+          - "Rewrites every occupied block of the moved partition, causing heavy SSD wear"
+          - "Power loss mid-shift can corrupt the entire filesystem"
+        attributes:
+          resize_write_gb: 350
+          complexity_score: 3
+      backup_recreate_restore:
+        label: "External Image Backup & Clean Repartition"
+        summary: "Image the drive to an external disk, TRIM/delete partitions, recreate them at new sizes, and restore sequentially."
+        pros:
+          - "Produces a clean, sequential write pass and leaves a verified backup on hand"
+        cons:
+          - "Requires an external drive large enough for the backup and significant downtime"
+          - "Still writes the full occupied dataset once during restore"
+        attributes:
+          resize_write_gb: 500
+          complexity_score: 4
+  wear_mitigation:
+    label: "SSD Longevity & Wear-Reduction Policy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      aggressive_longevity: 65
+      standard_trim: 35
+    rationale: "SSD endurance is governed by total bytes written (TBW) and write amplification factor (WAF), not by how many logical partitions exist."
+    options:
+      standard_trim:
+        label: "Standard Windows Maintenance"
+        summary: "Rely on Windows default weekly TRIM, factory SSD over-provisioning, and default hibernation/pagefile settings."
+        details:
+          - "Suitable for modern NVMe drives rated at 600+ TBW under light workloads"
+        attributes:
+          annual_waf_reduction_pct: 10
+      aggressive_longevity:
+        label: "Longevity Profile (Extra OP + Low WAF)"
+        summary: "Combine >= 50 GiB unallocated over-provisioning, weekly TRIM, zero in-place partition shifts, and reduced background writes."
+        details:
+          - "Keeps >= 15–20% free space inside both C: and D: for steady SLC cache performance"
+          - "Disables hibernation file (hiberfil.sys) if unused to save gigabytes of repeated writes"
+        attributes:
+          annual_waf_reduction_pct: 30
+constraints:
+  - "windows_os_gib >= workload_profile.min_os_gib"
+  - "windows_os_gib + data_partition_gib + overprovisioning_gib <= 930"
+  - "windows_os_gib + data_partition_gib + overprovisioning_gib >= 850"
+  - "wear_mitigation == aggressive_longevity => overprovisioning_gib >= 50"
+  - "wear_mitigation == aggressive_longevity => resize_mechanism != inplace_partition_shift"
+  - "protect_c_expansion == true => partition_layout.recovery_winre.pos == 4"
+  - "prefer_os_first == true <=> partition_layout.windows_os before partition_layout.user_data"
+---
+
+# 1 TB SSD Partitioning & Longevity Plan (Windows + Data)
+
+A 1 TB (decimal) SSD exposes approximately **931 GiB** of usable space in Windows, leaving **~930 GiB** after the mandatory GPT boot partitions (EFI System + MSR + WinRE). Unlike mechanical hard drives, SSDs have **no physical inner/outer speed difference**—the SSD controller's Flash Translation Layer (FTL) spreads writes evenly across all NAND blocks regardless of partition boundaries.
+
+Partition **order** and **initial sizing** still matter greatly for SSD lifespan because **moving a partition's starting position forces a full rewrite of every occupied block inside that partition**.
+
+## Executive Summary & Capacity Budget
+
+| Metric | Planned Value |
+| --- | --- |
+| Workload Profile | <Decision id="workload_profile" /> |
+| Partition Sequence | <Choice id="partition_layout" /> |
+| Windows OS (`C:`) | <Decision id="windows_os_gib" /> GiB |
+| Personal Files (`D:`) | <Decision id="data_partition_gib" /> GiB |
+| Unallocated Over-Provisioning | <Decision id="overprovisioning_gib" /> GiB |
+| Total Allocated + OP | **<Value expr="windows_os_gib + data_partition_gib + overprovisioning_gib" /> GiB** / 930 GiB |
+| Unassigned Slack Space | **<Value expr="930 - windows_os_gib - data_partition_gib - overprovisioning_gib" /> GiB** |
+| Effective Unformatted Buffer (OP + Slack) | **<Value expr="930 - windows_os_gib - data_partition_gib" /> GiB** |
+| Estimated Host Writes | **<Value expr="workload_profile.yearly_tbw_est" /> TBW/year** |
+| Estimated Rewrite Cost per Resize Event | **<Value expr="resize_mechanism.resize_write_gb" /> GB** |
+
+### Workload Sizing Guidance
+
+<When expr="workload_profile == office_general">
+- **General & Office:** A `C:` partition of 150–250 GiB is plenty for Windows, browsers, and productivity apps, leaving 600–700 GiB for personal files on `D:`.
+
+</When>
+
+<When expr="workload_profile == dev_creator">
+- **Development & Creative:** Allocate at least 250–350 GiB to `C:` to absorb IDE SDKs, WSL2/Docker virtual disks, and scratch caches without triggering low-space warnings or forced resizing.
+
+</When>
+
+<When expr="workload_profile == gaming_heavy">
+- **Gaming & Heavy Apps:** Allocate at least 300–400 GiB to `C:` for Windows and primary launchers, and configure secondary Steam/Epic game libraries on `D:`.
+
+</When>
+
+---
+
+## Physical GPT Partition Order
+
+Configure placement policies with <Decision id="prefer_os_first" /> and <Decision id="protect_c_expansion" />, or drag the unlocked partitions below to compare layouts:
+
+<Permutation id="partition_layout">
+  <Item id="efi_msr">
+  ### 1. EFI System & Microsoft Reserved (Pinned)
+  Fixed at the beginning of the GPT disk (~100–260 MiB FAT32 EFI + 16 MiB MSR). Never move or resize this region after installation.
+  </Item>
+  <Item id="windows_os">
+  ### Windows OS (`C:`) — <Choice id="windows_os_gib" /> GiB
+  NTFS volume formatted with 4 KiB clusters (1 MiB partition alignment, automatic in Windows 10/11). Hosts Windows, installed programs, and system caches.
+  </Item>
+  <Item id="user_data">
+  ### Personal Files (`D:`) — <Choice id="data_partition_gib" /> GiB
+  NTFS volume for personal documents, media, project folders, and backups. Survives a clean Windows reinstall on `C:`.
+  </Item>
+  <Item id="recovery_winre">
+  ### Windows Recovery Environment (WinRE)
+  ~600–800 MiB NTFS recovery partition. Keeping this at the end of the disk avoids blocking native partition expansion between `C:` and `D:`.
+  </Item>
+</Permutation>
+
+### Order Implications for Future Resizing
+
+<When expr="prefer_os_first == true">
+- **Windows (`C:`) Before Files (`D:`):** Windows Disk Management can only extend a partition into *unallocated space immediately to its right*. In this layout, `D:` can grow into trailing unallocated space with **zero data movement**, while growing `C:` without moving `D:` is best handled via NTFS junctions or folder redirection.
+
+</When>
+
+<When expr="prefer_os_first == false">
+- **Files (`D:`) Before Windows (`C:`):** Placing `C:` at the trailing end lets `C:` expand directly into unallocated space with **zero data movement**, at the cost of manual `diskpart` setup during Windows installation and higher effort if `D:` ever needs to grow.
+
+</When>
+
+<When expr="protect_c_expansion == true">
+- **No Mid-Disk Blocker:** Placing WinRE in slot 4 ensures no hidden system partition sits between `C:` and `D:`.
+
+</When>
+
+<When expr="protect_c_expansion == false">
+- **WinRE Placement Warning:** If Windows Setup places WinRE immediately after `C:`, you will need to temporarily disable (`reagentc /disable`) and delete the WinRE partition before extending `C:` with native tools.
+
+</When>
+
+---
+
+## Handling Future Size Changes Without Wearing Out the SSD
+
+Selected rebalancing strategy: <Decision id="resize_mechanism" />.
+
+<When expr="resize_mechanism == oversize_plus_links">
+### Zero-Rewrite Strategy (Recommended)
+1. **Redirect Windows User Folders:** Move `Documents`, `Downloads`, `Pictures`, `Videos`, and `Music` to `D:\Users\<Name>\...` via folder Properties -> Location.
+2. **Use NTFS Directory Junctions for Heavy Apps:** If a folder on `C:` grows unexpectedly, move it to `D:` and link it back transparently with `mklink /J "C:\HeavyFolder" "D:\HeavyFolder"`.
+3. **Why this saves the SSD:** Partition boundaries never shift, so **0 GB** of unaffected data is rewritten.
+
+</When>
+
+<When expr="resize_mechanism == inplace_partition_shift">
+### In-Place Partition Shift (High Write-Cycle Cost)
+- **Write Amplification Warning:** Sliding the start of `D:` to the right to give `C:` more space forces the partition tool to read and rewrite every occupied gigabyte of `D:` (estimated **<Value expr="resize_mechanism.resize_write_gb" /> GB** per resize event).
+- **Safety Requirement:** Always back up critical files before shifting a partition boundary and keep the laptop plugged into AC power; an interruption mid-move can destroy the filesystem metadata.
+
+</When>
+
+<When expr="resize_mechanism == backup_recreate_restore">
+### Full Image Backup & Clean Repartition
+- Capture a compressed disk image of `C:` and `D:` to an external drive, delete and recreate the partitions at the new sizes (issuing TRIM across the freed space), and restore sequentially.
+- While this still writes the occupied dataset once (~**<Value expr="resize_mechanism.resize_write_gb" /> GB**), sequential restoration is cleaner for the SSD controller than an in-place block slide and guarantees a verified backup.
+
+</When>
+
+---
+
+## SSD Wear-Reduction & Maintenance Policy
+
+Selected wear-mitigation policy: <Decision id="wear_mitigation" /> (estimated **<Value expr="wear_mitigation.annual_waf_reduction_pct" />%** write-amplification reduction).
+
+<When expr="overprovisioning_gib >= 50">
+- **Active Unallocated Over-Provisioning:** Leaving **<Choice id="overprovisioning_gib" /> GiB** unformatted at the end of the drive gives the SSD controller extra free blocks for background garbage collection and wear leveling, even if `C:` or `D:` fills up.
+
+</When>
+
+<When expr="overprovisioning_gib == 0">
+- **Factory Over-Provisioning Only:** With `0 GiB` of extra unallocated space, make sure you manually keep **at least 15–20% free space** inside both `C:` and `D:` to avoid write-amplification spikes and SLC cache slowdowns.
+
+</When>
+
+<When expr="wear_mitigation == aggressive_longevity">
+- **Weekly TRIM Verification:** Confirm Windows `Optimize Drives` runs weekly (`fsutil behavior query DisableDeleteNotify` should return `0`).
+- **Trim Unnecessary Background Writes:** If you do not use Hibernation, run `powercfg /h off` to eliminate multi-gigabyte `hiberfil.sys` writes on every sleep/shutdown cycle.
+- **Avoid Defragmentation:** Never run traditional HDD defragmentation on an SSD; Windows should only issue TRIM (`Retrim`) commands.
+
+</When>
+
+<When expr="wear_mitigation == standard_trim">
+- **Default Maintenance:** Leave Windows automatic `Optimize Drives` enabled (weekly TRIM) and ensure 1 MiB partition alignment (default in Windows Disk Management and `diskpart`).
+
+</When>
+
+## Formal Constraints Summary
+
+- Minimum OS capacity for the chosen workload: <Constraint expr="windows_os_gib >= workload_profile.min_os_gib" />
+- Total capacity within the 930 GiB usable GPT pool: <Constraint expr="windows_os_gib + data_partition_gib + overprovisioning_gib <= 930" />
+- Avoid excessive unallocated waste (< 80 GiB unassigned slack): <Constraint expr="windows_os_gib + data_partition_gib + overprovisioning_gib >= 850" />
+- Aggressive longevity requires extra over-provisioning and forbids in-place partition shifts: <Constraint expr="wear_mitigation == aggressive_longevity => overprovisioning_gib >= 50" /> and <Constraint expr="wear_mitigation == aggressive_longevity => resize_mechanism != inplace_partition_shift" />

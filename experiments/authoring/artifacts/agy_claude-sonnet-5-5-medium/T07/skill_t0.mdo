@@ -1,0 +1,261 @@
+---
+title: "Attributed Bicycle Bill of Materials (Cost and Mass Sizing)"
+version: "0.1.0"
+decisions:
+  frame:
+    label: "Frame"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      aluminum: 55
+      steel: 25
+      carbon: 20
+    rationale: "Frame is the largest single contributor to both cost and mass."
+    options:
+      steel:
+        label: "Steel Frame"
+        summary: "Durable, inexpensive, heavy frame."
+        details:
+          - "Easy to repair"
+        pros:
+          - "Lowest cost"
+        cons:
+          - "Highest mass"
+        attributes:
+          cost: 120.00
+          weight: 2.80
+      aluminum:
+        label: "Aluminum Frame"
+        summary: "Balanced cost and weight."
+        pros:
+          - "Good stiffness-to-weight ratio"
+        cons:
+          - "Harsher ride than steel"
+        attributes:
+          cost: 180.00
+          weight: 1.90
+      carbon:
+        label: "Carbon Frame"
+        summary: "Lightest frame at a premium price."
+        pros:
+          - "Lowest mass"
+        cons:
+          - "Highest cost"
+        attributes:
+          cost: 420.00
+          weight: 1.15
+  drivetrain:
+    label: "Drivetrain"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      single_speed: 20
+      eight_speed: 50
+      twenty_four_speed: 30
+    rationale: "Gearing range trades cost and mass for hill-climbing capability."
+    options:
+      single_speed:
+        label: "Single Speed"
+        summary: "Minimal chain and one cog."
+        pros:
+          - "Cheapest and lightest"
+        cons:
+          - "No gear range"
+        attributes:
+          cost: 25.00
+          weight: 0.90
+      eight_speed:
+        label: "8-Speed"
+        summary: "Entry-level derailleur drivetrain."
+        attributes:
+          cost: 70.00
+          weight: 1.40
+      twenty_four_speed:
+        label: "24-Speed"
+        summary: "Wide-range triple-chainring drivetrain."
+        pros:
+          - "Widest gear range"
+        cons:
+          - "Heavier and costlier"
+        attributes:
+          cost: 140.00
+          weight: 2.10
+  wheelset:
+    label: "Wheelset"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      alloy_wheels: 60
+      carbon_wheels: 40
+    rationale: "Wheel mass affects rolling inertia; cost scales with material."
+    options:
+      alloy_wheels:
+        label: "Alloy Wheels"
+        summary: "Standard alloy rims."
+        attributes:
+          cost: 80.00
+          weight: 2.10
+      carbon_wheels:
+        label: "Carbon Wheels"
+        summary: "Lightweight deep-section rims."
+        pros:
+          - "Lower rotating mass"
+        cons:
+          - "Expensive"
+        attributes:
+          cost: 350.00
+          weight: 1.50
+  brake:
+    label: "Brake"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      rim_brake: 40
+      disc_brake: 60
+    rationale: "Braking power versus cost and mass."
+    options:
+      rim_brake:
+        label: "Rim Brake"
+        summary: "Caliper brakes acting on the rim."
+        attributes:
+          cost: 30.00
+          weight: 0.45
+      disc_brake:
+        label: "Disc Brake"
+        summary: "Hydraulic disc brakes."
+        pros:
+          - "Strong all-weather stopping"
+        cons:
+          - "Heavier and costlier"
+        attributes:
+          cost: 90.00
+          weight: 0.85
+  light:
+    label: "Light"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Optional light (cost 19.99, weight 0.25)."
+    options:
+      "true":
+        summary: "Include light."
+        attributes:
+          cost: 19.99
+          weight: 0.25
+      "false":
+        summary: "Omit light."
+        attributes:
+          cost: 0.00
+          weight: 0.00
+  rack:
+    label: "Rack"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Optional rack (cost 34.50, weight 1.20)."
+    options:
+      "true":
+        summary: "Include rack."
+        attributes:
+          cost: 34.50
+          weight: 1.20
+      "false":
+        summary: "Omit rack."
+        attributes:
+          cost: 0.00
+          weight: 0.00
+  bell:
+    label: "Bell"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Optional bell (cost 4.75, weight 0.05)."
+    options:
+      "true":
+        summary: "Include bell."
+        attributes:
+          cost: 4.75
+          weight: 0.05
+      "false":
+        summary: "Omit bell."
+        attributes:
+          cost: 0.00
+          weight: 0.00
+  tire_width_mm:
+    label: "Tire Width (mm)"
+    type: integer
+    status: open
+    selected: null
+    min: 25
+    max: 45
+    step: 5
+    rationale: "Wider tires add comfort and grip but increase mass."
+constraints:
+  - "sum(cost) <= 700"
+  - "sum(weight) <= 9"
+  - "frame == carbon => wheelset == alloy_wheels"
+  - "wheelset == carbon_wheels => brake == disc_brake"
+  - "rack == true => frame != carbon"
+  - "drivetrain == twenty_four_speed => frame != steel"
+  - "brake == rim_brake => tire_width_mm <= 35"
+---
+
+# Attributed Bicycle Bill of Materials
+
+This specification sizes a bicycle by selecting a <Decision id="frame" />, a <Decision id="drivetrain" />, a <Decision id="wheelset" /> and a <Decision id="brake" />. Optional accessories are a <Decision id="light" />, a <Decision id="rack" /> and a <Decision id="bell" />. Tires are <Decision id="tire_width_mm" /> wide.
+
+## Budgets
+
+Total cost must not exceed 700.00 and total mass must not exceed 9.00 kg.
+
+- **Total cost:** <Value expr="sum(cost)" format="0.00" />
+- **Total weight (kg):** <Value expr="sum(weight)" format="0.00" />
+
+<Constraint expr="sum(cost) <= 700" />
+<Constraint expr="sum(weight) <= 9" />
+
+## Compatibility Rules
+
+<Constraint expr="frame == carbon => wheelset == alloy_wheels" />
+<Constraint expr="wheelset == carbon_wheels => brake == disc_brake" />
+<Constraint expr="rack == true => frame != carbon" />
+<Constraint expr="drivetrain == twenty_four_speed => frame != steel" />
+<Constraint expr="brake == rim_brake => tire_width_mm <= 35" />
+
+## Branch Notes
+
+<When expr="frame == steel">
+- **Steel:** Heaviest frame; the mass budget leaves little room for heavy wheels or a rack.
+</When>
+
+<When expr="frame == aluminum">
+- **Aluminum:** Balanced baseline suited to most configurations.
+</When>
+
+<When expr="frame == carbon">
+- **Carbon:** Premium frame; alloy wheels are required to remain within budget and no rack may be fitted.
+</When>
+
+<When expr="brake == disc_brake">
+- **Disc brakes:** Allow the full tire width range and carbon wheels.
+</When>
+
+<When expr="brake == rim_brake">
+- **Rim brakes:** Tire width is limited to 35 mm for clearance.
+</When>
+
+<When expr="rack == true">
+- **Rack:** Adds 1.20 kg and 34.50 in cost for cargo carrying.
+</When>
+
+<When expr="light == true">
+- **Light:** Adds 0.25 kg and 19.99 in cost for visibility.
+</When>
+
+<When expr="bell == true">
+- **Bell:** Adds 0.05 kg and 4.75 in cost for audible signaling.
+</When>

@@ -1,0 +1,232 @@
+---
+title: "1 TB SSD Partitioning & Wear-Reduction Plan"
+version: "0.1.0"
+decisions:
+  partition_order:
+    label: "Partition Layout Order"
+    type: permutation
+    status: locked
+    selected: [windows_os, user_data]
+    items: [windows_os, user_data]
+    confidence:
+      - order: [windows_os, user_data]
+        weight: 90
+      - order: [user_data, windows_os]
+        weight: 10
+    rationale: "Placing Windows first keeps EFI/MSR/WinRE recovery partitions adjacent to the OS and minimizes start-LBA shifts during future resizes."
+  os_size_gib:
+    label: "Windows OS Partition Size (GiB)"
+    type: integer
+    status: open
+    selected: null
+    min: 120
+    max: 400
+    step: 20
+    rationale: "Sizing the Windows partition generously upfront (220–280 GiB) avoids future expansion that would require moving the Data partition's start LBA. Operational risk: undersizing below 180 GiB risks stalling major Windows feature updates or WinRE servicing; fallback: expand C: into an adjacent unallocated buffer or back up and shift D: offline."
+  op_buffer_gib:
+    label: "Unallocated Over-Provisioning Buffer (GiB)"
+    type: integer
+    status: open
+    selected: null
+    min: 0
+    max: 120
+    step: 20
+    rationale: "Leaving unallocated space gives the SSD controller extra spare blocks for garbage collection (lowering write amplification) and acts as a zero-copy resize buffer."
+  wear_profile:
+    label: "Windows Write-Reduction Profile"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      balanced_trim: 65
+      aggressive_low_wear: 35
+    rationale: "Reducing hibernation and shadow-copy churn cuts gigabytes of daily background writes without sacrificing responsiveness."
+    options:
+      balanced_trim:
+        label: "Balanced (TRIM + Reduced Hibernation)"
+        summary: "Keeps Fast Startup and sleep while enforcing weekly TRIM and capped Volume Shadow Copy storage."
+        details:
+          - "Retains a reduced hiberfil.sys (~40% of RAM) for Fast Startup"
+          - "Caps System Restore shadow storage at 3% of the OS volume"
+        pros:
+          - "Preserves Fast Startup and reliable hibernate resume"
+        cons:
+          - "Writes several GiB to NAND on each hibernate cycle"
+        attributes:
+          daily_write_gb: 12
+          boot_sec: 11
+      aggressive_low_wear:
+        label: "Aggressive Low-Wear (No Hibernation)"
+        summary: "Disables hibernation completely and excludes bulk data folders from Windows Search indexing."
+        details:
+          - "Runs powercfg /h off to eliminate hiberfil.sys rewrites"
+          - "Excludes media archives on the Data partition from search indexing"
+        pros:
+          - "Minimizes daily NAND write cycles and reclaims 12–32 GiB on C:"
+        cons:
+          - "Disables Hibernate and Fast Startup"
+        attributes:
+          daily_write_gb: 4
+          boot_sec: 16
+  encryption_mode:
+    label: "Volume Encryption"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bitlocker_used_space: 75
+      none: 25
+    rationale: "BitLocker Used-Space-Only encryption avoids encrypting free blocks, preserving TRIMmed spare capacity for the SSD FTL."
+    options:
+      bitlocker_used_space:
+        label: "BitLocker (Used Space Only)"
+        summary: "Encrypts only allocated sectors so free and unallocated space remains TRIMmed."
+        pros:
+          - "Protects laptop data at rest without a full-drive encryption rewrite"
+        cons:
+          - "Requires unlocking or suspending BitLocker before offline partition resizing"
+        attributes:
+          initial_write_gb: 60
+      none:
+        label: "Unencrypted NTFS"
+        summary: "Standard NTFS without BitLocker overhead for simplest offline partition resizing."
+        pros:
+          - "Zero encryption write overhead during setup or offline resizing"
+        cons:
+          - "No data-at-rest protection if the laptop is lost or stolen"
+        attributes:
+          initial_write_gb: 0
+  separate_temp_junction:
+    label: "Redirect User Folders & Temp to Data"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 60
+      false: 40
+    rationale: "Moving Downloads, Documents, and media caches to the Data partition keeps the OS volume compact and predictable."
+    options:
+      true:
+        summary: "Redirects shell folders (Documents, Downloads, Videos) to D: so OS volume size stays stable."
+        pros:
+          - "Keeps Windows OS usage well below 200 GiB even with large user files"
+        cons:
+          - "Requires updating folder locations after Windows installation"
+      false:
+        summary: "Keeps default C: user profile intact and stores only explicit bulk archives on D:."
+        pros:
+          - "Zero post-install path configuration"
+        cons:
+          - "Growing user profiles can force an OS partition expansion later"
+constraints:
+  - "separate_temp_junction == false => os_size_gib >= 200"
+  - "os_size_gib + op_buffer_gib <= 500"
+  - "wear_profile == balanced_trim => os_size_gib >= 160"
+  - "encryption_mode == bitlocker_used_space => op_buffer_gib >= 20"
+comments:
+  - id: "rev_r2_1"
+    target: "os_size_gib"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'os_size_gib' and reflect it in the body prose without modifying locked decision 'partition_order'."
+---
+
+# 1 TB SSD Partitioning & Wear-Reduction Plan
+
+A 1 TB SSD provides roughly **930 GiB** of usable GPT space after the EFI System Partition (~100–260 MiB), Microsoft Reserved Partition (16 MiB), and Windows Recovery Environment (~1 GiB).
+
+On modern NVMe/SATA SSDs, the Flash Translation Layer (FTL) distributes writes across physical NAND blocks regardless of logical partition order. **Partition order and sizing still matter for SSD lifespan because of future resizing:** expanding a partition into unallocated space immediately *after* it is a zero-copy metadata update, whereas moving a partition's *start* LBA forces a full read-modify-write cycle of every byte in that partition.
+
+## Capacity Allocation Summary
+
+| Section | Allocated Size | Notes |
+| :--- | :--- | :--- |
+| **Windows OS (`C:`)** | <Decision id="os_size_gib" /> GiB | System, apps, and pagefile |
+| **Unallocated Buffer / OP** | <Decision id="op_buffer_gib" /> GiB | FTL spare blocks & zero-copy resize headroom |
+| **User Data (`D:`)** | **<Value expr="930 - os_size_gib - op_buffer_gib" /> GiB** | Remaining usable GPT capacity |
+
+- **Total Non-Data Reservation:** <Value expr="os_size_gib + op_buffer_gib" /> GiB
+- **Estimated Annual OS Background Writes:** <Value expr="wear_profile.daily_write_gb * 365 / 1000" format=".2f" /> TBW/year
+- **Initial Encryption Write Overhead:** <Value expr="encryption_mode.initial_write_gb" /> GiB
+
+### OS Partition Sizing Risk & Fallback
+
+<When expr="os_size_gib < 180">
+- **Tight OS Headroom Risk:** Allocating under 180 GiB to `C:` increases the risk of running low on temporary staging space during major Windows feature updates or WinRE servicing, which can force an emergency partition resize.
+- **Fallback:** Keep the unallocated buffer immediately after `C:` so you can extend `C:` in Disk Management with zero data movement, or offload large app caches (`%LOCALAPPDATA%`, WSL/Docker images) via NTFS directory junctions to `D:`.
+</When>
+
+<When expr="os_size_gib >= 180">
+- **Balanced OS Headroom:** Allocating 180 GiB or more provides ample staging room for Windows feature updates and WinRE servicing without immediate resize pressure.
+- **Fallback:** If `C:` ever approaches 85% capacity, reclaim space first by running Storage Sense / `DISM /Online /Cleanup-Image /StartComponentCleanup` before shrinking `D:` or consuming the unallocated buffer.
+</When>
+
+## Partition Order (<Decision id="partition_order" />)
+
+Drag or reorder the two main logical partitions below. The recommended order places Windows first so system partitions remain contiguous at the front of the GPT table.
+
+<Permutation id="partition_order">
+  <Item id="windows_os">
+  ### Windows OS Partition (`C:`)
+  Holds Windows, installed applications, and `pagefile.sys`. Preceded immediately by EFI (`FAT32`), MSR, and WinRE recovery partitions.
+  </Item>
+  <Item id="user_data">
+  ### User Data Partition (`D:`)
+  Holds personal files, media, backups, and bulk archives. Formatted as NTFS with 4 KiB default cluster alignment.
+  </Item>
+</Permutation>
+
+<When expr="partition_order.windows_os.pos == 1">
+- **Recommended Order Active (`OS → Data`):** Putting `C:` first keeps Windows system/recovery partitions anchored at the start of the drive. If you leave unallocated space between `C:` and `D:` (or shrink `D:` from its tail/head only when needed), `C:` never needs to be shifted.
+</When>
+
+<When expr="partition_order.windows_os.pos == 2">
+- **Non-Standard Order (`Data → OS`):** Placing `D:` before `C:` leaves `C:` at the end of the drive. Shrinking `D:` to grow `C:` requires shifting the *start* of `C:` (rewriting the entire OS volume) and can complicate Windows Recovery (WinRE) auto-resizing during major Windows feature updates.
+</When>
+
+## Future Resizing & Over-Provisioning Strategy
+
+- **Over-Provisioning Buffer:** <Decision id="op_buffer_gib" /> GiB unallocated.
+
+<When expr="op_buffer_gib >= 40">
+- **Zero-Copy Resize Ready:** Placing the <Value expr="op_buffer_gib" /> GiB unallocated buffer immediately after `C:` (between `C:` and `D:`) allows you to expand `C:` in Disk Management with **zero data movement**. Until needed, those unallocated LBAs act as extra FTL over-provisioning, lowering write amplification.
+</When>
+
+<When expr="op_buffer_gib < 40">
+- **Minimal Unallocated Buffer:** With less than 40 GiB unallocated, you rely primarily on the drive's factory-reserved spare area. Avoid filling `D:` past 85–90% capacity so the FTL retains free blocks for wear leveling, and expect any future `C:` expansion to require shrinking and moving `D:` first.
+</When>
+
+## Windows Wear-Reduction & Encryption Policy
+
+- **Write-Reduction Profile:** <Decision id="wear_profile" />
+- **Encryption Mode:** <Decision id="encryption_mode" />
+- **User Folder Redirection:** <Decision id="separate_temp_junction" />
+
+<Constraint expr="separate_temp_junction == false => os_size_gib >= 200" />
+<Constraint expr="os_size_gib + op_buffer_gib <= 500" />
+<Constraint expr="wear_profile == balanced_trim => os_size_gib >= 160" />
+<Constraint expr="encryption_mode == bitlocker_used_space => op_buffer_gib >= 20" />
+
+<When expr="wear_profile == balanced_trim">
+- **Balanced Wear Tuning:** Keep automatic weekly TRIM enabled (`fsutil behavior query DisableDeleteNotify` should return `0`), reduce hibernation file size via `powercfg /h /size 40` if Fast Startup is used, and cap System Restore shadow storage (`vssadmin resize shadowstorage`) to prevent silent multi-gigabyte churn.
+</When>
+
+<When expr="wear_profile == aggressive_low_wear">
+- **Aggressive Wear Tuning:** Run `powercfg /h off` in an elevated terminal to delete `hiberfil.sys` and stop multi-gigabyte shutdown writes. Exclude bulk media folders on `D:` from Windows Search indexing to minimize metadata rewrites.
+</When>
+
+<When expr="encryption_mode == bitlocker_used_space">
+- **BitLocker Resize Precaution:** Always choose **Encrypt used disk space only** when enabling BitLocker so unallocated/free blocks remain TRIMmed. Before shrinking or moving any partition in the future, suspend BitLocker (`Suspend-BitLocker`) or decrypt only if changing the partition start LBA.
+</When>
+
+<When expr="encryption_mode == none">
+- **Unencrypted Resize Ergonomics:** Without BitLocker, offline tools (e.g., GParted Live) can resize or relocate NTFS partitions directly without unlocking keys, though moving a partition's start LBA still rewrites all sectors inside that partition.
+</When>
+
+<When expr="separate_temp_junction == true">
+- **Folder Redirection Setup:** Right-click `Documents`, `Downloads`, `Pictures`, and `Videos` in `C:\Users\<name>` → **Properties → Location** and move them to `D:\Users\<name>\...` immediately after Windows setup so `C:` stays lean and rarely needs resizing.
+</When>
+
+<When expr="separate_temp_junction == false">
+- **Default Profile Retention:** Keeping `C:\Users` on the OS volume avoids path-redirection edge cases, which is why the OS partition is constrained to at least 200 GiB to absorb normal user-folder growth without triggering a resize.
+</When>

@@ -1,0 +1,202 @@
+---
+title: "THEMAS Building Thermal and Energy Management System"
+version: "0.1.0"
+decisions:
+  sensor_bus:
+    label: "Sensor Bus Topology"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bacnet_ip: 30
+      modbus_rtu: 45
+      zigbee_mesh: 25
+    rationale: "Modbus RTU balances moderate cost and polling speed, while BACnet/IP maximizes throughput and Zigbee minimizes wiring cost."
+    options:
+      bacnet_ip:
+        label: "BACnet/IP"
+        summary: "Ethernet-backed building automation backbone with high throughput and no battery limits."
+        details:
+          - "40 ms polling latency across all monitored zones"
+        attributes:
+          cost_usd: 420
+          power_w: 35
+          latency_ms: 40
+      modbus_rtu:
+        label: "Modbus RTU"
+        summary: "RS-485 serial bus with rugged industrial cabling and moderate polling speed."
+        details:
+          - "120 ms polling latency over twisted-pair serial wiring"
+        attributes:
+          cost_usd: 240
+          power_w: 22
+          latency_ms: 120
+      zigbee_mesh:
+        label: "Wireless Zigbee Mesh"
+        summary: "Low-cost retrofit mesh with battery-powered room sensors."
+        details:
+          - "250 ms polling latency over wireless mesh"
+        cons:
+          - "Sensitive to high polling rates due to sensor battery drain"
+        attributes:
+          cost_usd: 180
+          power_w: 8
+          latency_ms: 250
+  control_strategy:
+    label: "Zone Control Strategy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      hysteresis: 25
+      pid_feedback: 50
+      model_predictive: 25
+    rationale: "PID feedback provides steady thermal tracking without triggering predictive hardware and storage prerequisites."
+    options:
+      hysteresis:
+        label: "Rule-Based Hysteresis"
+        summary: "Dead-band thermostat thresholds with minimal controller compute."
+        details:
+          - "Delivers 8% baseline HVAC energy savings"
+        attributes:
+          cost_usd: 90
+          power_w: 10
+          savings_pct: 8
+      pid_feedback:
+        label: "PID Feedback"
+        summary: "Continuous proportional-integral-derivative loop per zone for steady thermal tracking."
+        details:
+          - "Delivers 18% HVAC energy savings"
+        attributes:
+          cost_usd: 210
+          power_w: 18
+          savings_pct: 18
+      model_predictive:
+        label: "Model-Predictive Scheduling"
+        summary: "Weather- and occupancy-aware horizon optimization with physical safety overrides."
+        details:
+          - "Delivers 31% HVAC energy savings"
+        cons:
+          - "Requires manual override switches and non-volatile historical telemetry"
+        attributes:
+          cost_usd: 380
+          power_w: 42
+          savings_pct: 31
+  telemetry_backend:
+    label: "Telemetry & Archive Backend"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      sd_ring: 20
+      on_prem_ts: 50
+      cloud_analytics: 30
+    rationale: "On-premises time-series storage retains 365 days of history locally while supporting predictive control."
+    options:
+      sd_ring:
+        label: "Local SD Ring Buffer"
+        summary: "Embedded flash storage on the controller with a 7-day retention window."
+        cons:
+          - "Insufficient retention for model-predictive scheduling"
+        attributes:
+          cost_usd: 40
+          power_w: 5
+      on_prem_ts:
+        label: "On-Premises Time-Series Server"
+        summary: "Dedicated local historian VM with 365-day retention and fast local queries."
+        attributes:
+          cost_usd: 160
+          power_w: 28
+      cloud_analytics:
+        label: "Managed Cloud Analytics"
+        summary: "Off-site SaaS telemetry and fleet diagnostics with a 5-year retention window."
+        attributes:
+          cost_usd: 290
+          power_w: 12
+  manual_override:
+    label: "Local Manual Override Switches"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 65
+      false: 35
+    rationale: "Hardware wall bypasses allow facility staff to take direct HVAC control and are mandatory for predictive scheduling."
+    options:
+      true:
+        summary: "Install hardware wall bypass switches in zones for direct operator control."
+        attributes:
+          cost_usd: 95
+          power_w: 4
+      false:
+        summary: "Omit physical wall bypass switches to reduce installation cost and power draw."
+        attributes:
+          cost_usd: 0
+          power_w: 0
+  polling_interval:
+    label: "Sensor Polling Interval"
+    type: integer
+    status: open
+    selected: null
+    values: [5, 10, 30, 60]
+    rationale: "Shorter polling intervals improve transient response, while 30s or 60s preserves Zigbee sensor battery life."
+    attributes:
+      cost_usd: 0
+      power_w: 0
+constraints:
+  - "sum(cost_usd) + 300 <= 1250"
+  - "sum(power_w) + 40 <= 140"
+  - "control_strategy == model_predictive => manual_override == true && telemetry_backend != sd_ring"
+  - "sensor_bus == zigbee_mesh => polling_interval >= 30"
+---
+
+# THEMAS Building Thermal & Energy Management Specification
+
+This specification defines the control, sensing, and telemetry architecture for a 20-zone commercial Building Thermal and Energy Management System (THEMAS). Each monitored thermal zone actuates HVAC dampers and perimeter heating while logging operational telemetry. Fixing the deployment at 20 zones reserves $300/mo of the $1,250/mo operating ceiling and 40 W of the 140 W controller power envelope. In this baseline profile, the Demand-Response Utility Grid Link and Occupancy & CO2 Multi-Sensor Upgrade remain disabled, contributing $0/mo and 0 W.
+
+## Core Architecture & Sizing
+
+The field network uses <Decision id="sensor_bus" /> sampled every <Decision id="polling_interval" /> seconds to track zone temperatures. Zone actuation is governed by <Decision id="control_strategy" />, paired with <Decision id="telemetry_backend" /> for operational logging and <Decision id="manual_override" /> for local facility bypasses.
+
+<When expr="sensor_bus == zigbee_mesh">
+- **Zigbee Battery Guard:** Wireless mesh sensors must use a polling interval of at least 30 seconds to preserve battery life across all 20 zones.
+
+</When>
+
+<When expr="sensor_bus == bacnet_ip">
+- **BACnet/IP Backbone:** Ethernet-backed polling supports 5-second and 10-second intervals with 40 ms bus latency and no battery constraints.
+
+</When>
+
+<When expr="control_strategy == model_predictive">
+- **Predictive Safety Interlock:** Model-predictive scheduling requires hardware manual override switches and historical storage beyond a local SD ring buffer.
+
+</When>
+
+<When expr="control_strategy == hysteresis">
+- **Hysteresis Baseline:** Dead-band thermostat thresholds minimize controller compute draw at 10 W while delivering 8% baseline energy savings.
+
+</When>
+
+<When expr="telemetry_backend == sd_ring">
+- **Embedded Ring Buffer:** The 7-day local SD flash buffer supports rule-based or PID control at 20 zones but cannot retain horizon data for predictive models.
+
+</When>
+
+<When expr="manual_override == true">
+- **Wall Bypass Controls:** Facility staff can directly override automated damper and heating commands at zone wall panels during maintenance.
+
+</When>
+
+## Resource & Performance Summary
+
+Across the 20-zone deployment, the selected architecture incurs a total monthly operating cost of <Value expr="sum(cost_usd) + 300" format="$0.00" /> against the $1,250/mo ceiling, draws <Value>sum(power_w) + 40</Value> W against the 140 W controller envelope, and targets <Value>control_strategy.savings_pct</Value>% HVAC energy savings.
+
+## Peak-Load Shedding Sequence
+
+During utility peak-demand curtailment events, the controller sheds non-critical electrical loads in fixed priority order:
+
+1. **Lobby & Common Lighting:** Dimmed to code-minimum illumination first.
+2. **Auxiliary Perimeter Heating:** Exterior electric baseboard boost strips shed second.
+3. **Conference Room HVAC:** Intermittent meeting-room units shed third.
+4. **Server Closet Cooling:** Dedicated IT rack cooling shed last to protect critical infrastructure.

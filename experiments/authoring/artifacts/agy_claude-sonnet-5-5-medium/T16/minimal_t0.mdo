@@ -1,0 +1,176 @@
+---
+title: "Equipment-Free 6-Day Hypertrophy and Strength Program"
+version: "0.1.0"
+decisions:
+  split:
+    label: "Weekly split structure"
+    status: open
+    selected: null
+    rationale: "Every muscle must be hit at least twice per week across 6 training days plus 1 rest day."
+    options:
+      ppl2:
+        label: "Push/Pull/Legs x2"
+        summary: "Each muscle group is trained 2x per week, with one session per group per 3 days."
+        pros: ["Simple to follow", "High volume per session"]
+        cons: ["Core and calves must be woven into every day", "Fatigue builds within a session"]
+        attributes:
+          freq_per_muscle: 2
+          session_minutes: 70
+          recovery_hours: 72
+      ul3:
+        label: "Upper/Lower x3"
+        summary: "Alternating upper and lower days, 3 sessions each."
+        pros: ["Higher frequency of 3x per muscle", "Shorter sessions"]
+        cons: ["Fewer exercises per muscle per session"]
+        attributes:
+          freq_per_muscle: 3
+          session_minutes: 55
+          recovery_hours: 48
+      fb:
+        label: "Full body x6 (rotating emphasis)"
+        summary: "Daily full-body work with a rotating emphasis."
+        pros: ["Maximum frequency", "Consistent daily routine"]
+        cons: ["Hard to apply enough intensity", "High joint stress"]
+        attributes:
+          freq_per_muscle: 6
+          session_minutes: 45
+          recovery_hours: 24
+  progression:
+    label: "Primary progression method (no external load)"
+    status: open
+    selected: null
+    options:
+      tempo:
+        label: "Slow tempo (4s eccentric)"
+        attributes:
+          stimulus: 7
+          joint_stress: 4
+      unilateral:
+        label: "Harder unilateral variations"
+        attributes:
+          stimulus: 9
+          joint_stress: 6
+      mix:
+        label: "Tempo + unilateral + pauses"
+        attributes:
+          stimulus: 10
+          joint_stress: 7
+  sets_per_session:
+    label: "Working sets per muscle group per session"
+    status: open
+    type: integer
+    min: 3
+    max: 8
+    step: 1
+    selected: null
+  core_in_every_day:
+    label: "Include core work in every session"
+    status: locked
+    type: boolean
+    selected: true
+    rationale: "The user requires core work daily, with no dedicated ab day."
+  rest_seconds:
+    label: "Rest between sets (seconds)"
+    status: open
+    type: integer
+    values: [45, 60, 90, 120]
+    selected: null
+  pull_substitute:
+    label: "Pulling substitute (no pull-up bar)"
+    status: open
+    selected: null
+    options:
+      towel_rows:
+        label: "Towel door rows"
+        attributes:
+          lat_stimulus: 6
+      table_rows:
+        label: "Inverted rows under a sturdy table"
+        attributes:
+          lat_stimulus: 8
+      prone_pulls:
+        label: "Prone Y/T raises and floor pulls"
+        attributes:
+          lat_stimulus: 4
+  day_order:
+    label: "Order of the training days"
+    status: open
+    type: permutation
+    items:
+      push: { label: "Push" }
+      pull: { label: "Pull" }
+      legs: { label: "Legs" }
+    selected: null
+constraints:
+  - "split.ppl2 -> sets_per_session >= 4"
+  - "split.fb -> sets_per_session <= 4"
+  - "split.fb -> rest_seconds <= 90"
+  - "core_in_every_day == true"
+  - "progression.mix -> sets_per_session <= 6"
+  - "pull_substitute.prone_pulls -> progression.mix"
+  - "day_order.push before day_order.pull"
+  - "day_order.legs.pos != 1 or split.ul3 == false"
+---
+
+# Equipment-Free 6-Day Hypertrophy and Strength Program
+
+This plan has 6 training days and 1 rest day each week. It uses no equipment, no pull-up bar and no cardio. Every muscle is trained at least twice per week. Core work is included in each session.
+
+## Structure
+
+<Decision id="split" />
+
+<When expr="split == 'ppl2'">
+Run Push, Pull and Legs twice each. Place the rest day after the second legs session. Put 5 to 6 minutes of core work at the end of every session.
+</When>
+<When expr="split == 'ul3'">
+Alternate upper and lower days. Each muscle is hit 3 times per week. Put core work, such as hollow holds and leg raises, in every session.
+</When>
+<When expr="split == 'fb'">
+Train the full body every day, rotating the emphasis. Keep the volume per muscle low per session to protect recovery.
+</When>
+
+Selected: <Choice id="split" />, with about <Value>split.session_minutes</Value> minutes per session.
+
+## Progression and volume
+
+<Decision id="progression" />
+<Decision id="sets_per_session" />
+<Decision id="rest_seconds" />
+
+<When expr="progression == 'mix'">
+Combine 4-second lowering phases, 2-second pauses and single-limb variations. Use sets taken close to failure, with 8 to 20 reps per set.
+</When>
+<When expr="progression == 'unilateral'">
+Use pistol squat progressions, single-leg hip thrusts and archer or one-arm push-up progressions.
+</When>
+<When expr="progression == 'tempo'">
+Use slow eccentrics on every rep, with extra reps per set to keep the stimulus high.
+</When>
+
+Stimulus score: <Value>progression.stimulus</Value>. Joint stress: <Value>progression.joint_stress</Value>.
+
+## Pulling without a bar
+
+<Decision id="pull_substitute" />
+
+<When expr="pull_substitute == 'table_rows'">
+Use inverted rows under a sturdy table. Make them harder by raising the feet or using a single arm.
+</When>
+
+## Core
+
+<Decision id="core_in_every_day" />
+
+Every session ends with 2 to 3 core exercises, such as planks, dead bugs, hollow holds, leg raises and side planks.
+
+## Day ordering
+
+<Permutation id="day_order">
+  <Item id="push">Push: push-up variations, pike push-ups, dips between chairs, triceps extensions.</Item>
+  <Item id="pull">Pull: table rows, prone raises, towel curls, rear-delt work.</Item>
+  <Item id="legs">Legs: split squats, Bulgarian splits, glute bridges, Nordic curl variations, calf raises.</Item>
+</Permutation>
+
+<Constraint expr="split.fb -> sets_per_session <= 4" />
+<Constraint expr="progression.mix -> sets_per_session <= 6" />

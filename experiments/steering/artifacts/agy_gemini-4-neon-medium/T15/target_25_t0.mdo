@@ -1,0 +1,330 @@
+---
+title: "Program Master Schedule Progress Calculation & Governance Model"
+version: "0.1.0"
+decisions:
+  scenario_topology:
+    label: "Program Dependency Topology"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      dependent_network: 60
+      independent_parallel: 40
+    rationale: "Selects whether the active program rollup models inter-project Finish-to-Start dependencies (Scenario 1) or independent parallel execution (Scenario 2)."
+    options:
+      dependent_network:
+        label: "Scenario 1: Dependent Project Network"
+        summary: "Four projects linked by Finish-to-Start dependencies with a 120-day critical path."
+        details:
+          - "Projects A, B, C, and D total 160 planned project-days across a 120-day master calendar span."
+          - "Project B (60d) and Project C (40d) start after Project A (40d); Project D (20d) waits for both B and C."
+        pros:
+          - "Captures predecessor handoffs, float, and critical-path bottlenecks explicitly"
+        cons:
+          - "Requires weekly dependency-network updates and integration buffer management"
+        attributes:
+          pmo_hours_wk: 6
+      independent_parallel:
+        label: "Scenario 2: Independent Parallel Portfolio"
+        summary: "Four standalone projects executing concurrently with zero inter-project dependencies."
+        details:
+          - "Projects W, X, Y, and Z total 200 planned project-days across an 80-day master calendar span."
+          - "Overall finish date is governed solely by the longest single project (Project Z at 80 days)."
+        pros:
+          - "Minimal cross-team coordination overhead and straightforward parallel rollup"
+        cons:
+          - "No shared critical-path chain; progress can mask late single-project outliers"
+        attributes:
+          pmo_hours_wk: 2
+  tracking_method:
+    label: "Progress Calculation Method"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      pms_duration_weighted: 40
+      evm_bcwp: 35
+      earned_schedule: 25
+    rationale: "Chooses between the Program Master Schedule (duration-weighted) method and industry-standard alternatives (EVM or Earned Schedule)."
+    options:
+      pms_duration_weighted:
+        label: "Program Master Schedule (Duration-Weighted)"
+        summary: "Computes overall progress as the sum of earned project durations divided by total planned project durations."
+        details:
+          - "Formula: Sum(Duration_i * Progress_i) / Sum(Duration_i)."
+          - "Requires only schedule durations and percent-complete estimates per project."
+        pros:
+          - "Fast to implement in any Gantt or master schedule tool without cost-accounting integration"
+        cons:
+          - "Treats low-effort calendar wait time identically to high-burn engineering duration"
+        attributes:
+          pmo_hours_wk: 3
+      evm_bcwp:
+        label: "Earned Value Management (EVM)"
+        summary: "Computes overall progress by weighting each project by Budget at Completion (BAC) and summing Earned Value (EV)."
+        details:
+          - "Formula: Sum(EV_i) / Sum(BAC_i), paired with SPI = EV / PV and CPI = EV / AC."
+          - "Standardized under PMI PMBOK Guide and ANSI/EIA-748."
+        pros:
+          - "Handles both dependent and independent portfolios while reflecting true cost and effort weight"
+        cons:
+          - "Traditional SPI converges to 1.00 at completion even when the program finishes late"
+        attributes:
+          pmo_hours_wk: 6
+      earned_schedule:
+        label: "Earned Schedule (ES)"
+        summary: "Extends EVM into time units (ES vs. Actual Time) to measure schedule efficiency SPI(t) accurately through completion."
+        details:
+          - "Formula: SPI(t) = ES / AT and IEAC(t) = PD / SPI(t), introduced by Walt Lipke (2003)."
+          - "Supports both duration-based and cost-weighted performance measurement baselines."
+        pros:
+          - "Eliminates late-stage SPI convergence distortion and forecasts exact completion dates"
+        cons:
+          - "Highest PMO analytical overhead and requires time-phased baseline tracking"
+        attributes:
+          pmo_hours_wk: 8
+  weighting_basis:
+    label: "Rollup Weighting Basis"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      duration_days: 55
+      budget_effort: 45
+    rationale: "Determines whether component project progress is weighted by planned calendar days or by budgeted cost/effort (BAC)."
+    options:
+      duration_days:
+        label: "Planned Duration (Working Days)"
+        summary: "Weights each project proportionally to its planned schedule duration in working days."
+        details:
+          - "Directly aligns with Gantt bar lengths in the Program Master Schedule."
+        attributes:
+          pmo_hours_wk: 1
+      budget_effort:
+        label: "Budget at Completion (BAC)"
+        summary: "Weights each project proportionally to its approved budget or labor-hour baseline."
+        details:
+          - "Prevents long, low-cost procurement tasks from dominating high-effort engineering projects."
+        attributes:
+          pmo_hours_wk: 3
+  include_critical_path_weighting:
+    label: "Critical-Path Float Reporting"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 35
+      false: 65
+    rationale: "Adds a dedicated zero-float critical-path progress metric alongside the aggregate program rollup for dependent networks."
+    options:
+      true:
+        summary: "Report critical-path progress separately alongside aggregate program progress."
+        details:
+          - "Exposes when off-critical-path progress masks delays on zero-float projects."
+        attributes:
+          pmo_hours_wk: 3
+      false:
+        summary: "Report aggregate program progress without separate critical-path float partitioning."
+        details:
+          - "Keeps executive dashboards concise when all projects are tracked at the master rollup level."
+        attributes:
+          pmo_hours_wk: 0
+  critical_path_buffer_days:
+    label: "Master Schedule Buffer (Days)"
+    type: integer
+    status: open
+    selected: null
+    min: 0
+    max: 15
+    step: 5
+    rationale: "Management schedule reserve added to the master calendar span to absorb integration or delivery variance."
+    attributes:
+      pmo_hours_wk: 0.2
+constraints:
+  - "tracking_method == pms_duration_weighted => weighting_basis == duration_days"
+  - "tracking_method == evm_bcwp => weighting_basis == budget_effort"
+  - "scenario_topology == independent_parallel => include_critical_path_weighting == false"
+  - "sum(pmo_hours_wk) <= 18"
+---
+
+# Program Master Schedule Progress Calculation & Governance Specification
+
+This specification models how to calculate overall program progress (in %) using the **Program Master Schedule (PMS)** method across two four-project scenarios—one with inter-project dependencies and one with fully independent projects—and evaluates stronger industry-standard alternatives (**Earned Value Management** and **Earned Schedule**) with formal references.
+
+## Active Governance Configuration
+
+- **Active Scenario:** <Decision id="scenario_topology" />
+- **Progress Method:** <Decision id="tracking_method" />
+- **Weighting Basis:** <Decision id="weighting_basis" />
+- **Critical-Path Float Reporting:** <Decision id="include_critical_path_weighting" />
+- **Master Schedule Buffer:** <Decision id="critical_path_buffer_days" /> working days
+- **Estimated PMO Reporting Effort:** <Value format=".1f">sum(pmo_hours_wk)</Value> hours/week (capped at `18.0` hours/week)
+
+<Constraint expr="scenario_topology == dependent_network => critical_path_buffer_days >= 5" />
+<Constraint expr="scenario_topology == independent_parallel => critical_path_buffer_days <= 10" />
+
+---
+
+## Program Master Schedule (PMS) Method Overview
+
+In the **Program Master Schedule** method, all constituent projects are consolidated into a single integrated master schedule. Rather than taking a naive unweighted average of project percentages, overall program progress is calculated by weighting each project's current completion percentage ($P_i$) by its planned duration ($D_i$):
+
+$$\text{Earned Duration}_i = D_i \times P_i$$
+
+$$\text{Overall Program Progress (\%)} = \frac{\sum_{i=1}^{n} (D_i \times P_i)}{\sum_{i=1}^{n} D_i} \times 100\%$$
+
+### Step-by-Step Implementation
+
+1. **Establish the Master Baseline:** Enter all four projects into the Program Master Schedule with planned start dates, planned durations ($D_i$), and any Finish-to-Start (FS) or Start-to-Start (SS) links.
+2. **Determine Calendar Span vs. Total Work Duration:** Compute the master calendar span (the critical path for dependent projects, or $\max(D_i)$ for parallel projects) separately from the sum of individual project durations ($\sum D_i$).
+3. **Collect Project Status:** At the status date, capture each project's physical percent complete ($P_i$).
+4. **Compute Earned Duration per Project:** Multiply each project's planned duration by its current percent complete ($ED_i = D_i \times P_i$).
+5. **Roll Up to Program Progress:** Divide the sum of earned durations by the sum of planned durations to obtain the overall program percentage.
+
+---
+
+## Scenario 1: Four Projects with Inter-Project Dependencies
+
+In this scenario, four projects inside an Enterprise Platform Modernization Program have explicit Finish-to-Start (FS) dependencies:
+
+- **Project A** must finish before **Project B** and **Project C** can begin.
+- **Project B** and **Project C** run in parallel after Project A completes.
+- **Project D** cannot begin until **both Project B and Project C** finish.
+
+| Project | Dependencies | Planned Schedule Window | Planned Duration ($D_i$) | Current Progress ($P_i$) | Earned Duration ($D_i \times P_i$) | Planned Budget ($BAC_i$) | Earned Value ($EV_i$) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Project A** (Cloud Foundation) | None | Days 1–40 | 40 days | 100% | 40.0 days | $400k | $400k |
+| **Project B** (Data Migration) | FS from A | Days 41–100 | 60 days | 50% | 30.0 days | $600k | $300k |
+| **Project C** (Identity & API) | FS from A | Days 41–80 | 40 days | 75% | 30.0 days | $300k | $225k |
+| **Project D** (Portal Cutover) | FS from B & C | Days 101–120 | 20 days | 0% | 0.0 days | $200k | $0k |
+| **Program Total** | **Critical Path: A → B → D** | **120-day span** | **160 days** | — | **100.0 days** | **$1,500k** | **$925k** |
+
+### Scenario 1 Calculation
+
+- **Critical Path Analysis:**
+  - Path 1 ($A \to B \to D$): $40 + 60 + 20 = 120\text{ working days}$ (**Critical Path**, 0 days float).
+  - Path 2 ($A \to C \to D$): $40 + 40 + 20 = 100\text{ working days}$ (20 days total float).
+  - Buffered Master Baseline Span: **<Value>120 + critical_path_buffer_days</Value> working days** (120-day critical path plus <Choice id="critical_path_buffer_days" /> days of integration buffer).
+- **Overall Program Progress (PMS Duration-Weighted):**
+  $$\text{Overall Progress} = \frac{40.0 + 30.0 + 30.0 + 0.0}{40 + 60 + 40 + 20} \times 100\% = \frac{100.0}{160} \times 100\% = \mathbf{62.5\%}$$
+- **Critical-Path Progress Diagnostic:**
+  - Evaluating only zero-float projects ($A, B, D$): $\frac{40.0 + 30.0 + 0.0}{40 + 60 + 20} \times 100\% = \frac{70.0}{120} \times 100\% = \mathbf{58.33\%}$.
+  - Because Project C is off the critical path and ahead at 75%, the aggregate PMS rollup (62.5%) is 4.17 percentage points higher than true critical-path completion (58.33%).
+- **Comparison under EVM (Budget-Weighted):**
+  $$\text{EVM \% Complete} = \frac{\$925\text{k}}{\$1{,}500\text{k}} \times 100\% = \mathbf{61.67\%}$$
+
+<When expr="scenario_topology == dependent_network">
+### Active Policy Guidance for Scenario 1 (Dependent Network)
+
+- **Mandatory Integration Buffer:** Because predecessor slippage cascades directly into successor start dates, the master schedule enforces at least 5 working days of buffer (currently <Choice id="critical_path_buffer_days" /> days, yielding a <Value>120 + critical_path_buffer_days</Value>-day total baseline).
+- **Dependency Gate Reviews:** Project D remains locked at 0% until both Project B and Project C pass exit criteria; schedule updates must re-run forward and backward passes every reporting cycle.
+
+</When>
+
+<When expr="include_critical_path_weighting == true">
+- **Dual-Metric Executive Reporting Enabled:** Publish both the aggregate rollup (`62.5%` under PMS / `61.67%` under EVM) and the zero-float Critical-Path Progress (`58.33%`) so stakeholders immediately see schedule-driver health.
+
+</When>
+
+<When expr="include_critical_path_weighting == false">
+- **Single-Metric Rollup Mode:** Publish the aggregate program completion percentage directly without partitioning zero-float critical-path projects into a separate executive KPI.
+
+</When>
+
+---
+
+## Scenario 2: Four Independent Projects (No Dependencies)
+
+In this scenario, four projects inside a Digital Operations Program execute concurrently starting on Day 1 with zero inter-project dependencies.
+
+| Project | Dependencies | Planned Schedule Window | Planned Duration ($D_i$) | Current Progress ($P_i$) | Earned Duration ($D_i \times P_i$) | Planned Budget ($BAC_i$) | Earned Value ($EV_i$) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Project W** (Website Redesign) | None | Days 1–30 | 30 days | 80% | 24.0 days | $150k | $120k |
+| **Project X** (CRM Analytics) | None | Days 1–50 | 50 days | 60% | 30.0 days | $350k | $210k |
+| **Project Y** (Mobile Accessibility) | None | Days 1–40 | 40 days | 25% | 10.0 days | $200k | $50k |
+| **Project Z** (SOC 2 Automation) | None | Days 1–80 | 80 days | 50% | 40.0 days | $500k | $250k |
+| **Program Total** | **None (Parallel)** | **80-day span** | **200 days** | — | **104.0 days** | **$1,200k** | **$630k** |
+
+### Scenario 2 Calculation
+
+- **Master Calendar Span:**
+  - With all four projects starting concurrently, the program calendar span is $\max(30, 50, 40, 80) = 80\text{ working days}$ (governed solely by Project Z).
+  - Buffered Master Baseline Span: **<Value>80 + critical_path_buffer_days</Value> working days** (80-day longest project plus <Choice id="critical_path_buffer_days" /> days of portfolio buffer).
+- **Overall Program Progress (PMS Duration-Weighted):**
+  $$\text{Overall Progress} = \frac{24.0 + 30.0 + 10.0 + 40.0}{30 + 50 + 40 + 80} \times 100\% = \frac{104.0}{200} \times 100\% = \mathbf{52.0\%}$$
+  - Note: A naive unweighted average would yield $\frac{80\% + 60\% + 25\% + 50\%}{4} = 53.75\%$, distorting overall status by giving the 30-day Project W the same weight as the 80-day Project Z.
+- **Comparison under EVM (Budget-Weighted):**
+  $$\text{EVM \% Complete} = \frac{\$630\text{k}}{\$1{,}200\text{k}} \times 100\% = \mathbf{52.5\%}$$
+
+<When expr="scenario_topology == independent_parallel">
+### Active Policy Guidance for Scenario 2 (Independent Parallel Portfolio)
+
+- **Capped Portfolio Buffer:** Because no project blocks another, master buffer is capped at 10 working days (currently <Choice id="critical_path_buffer_days" /> days, yielding an <Value>80 + critical_path_buffer_days</Value>-day total baseline).
+- **Outlier Monitoring:** Track Project Y (25% complete) and Project Z (longest duration at 80 days) individually so high completion in smaller projects (Project W at 80%) does not obscure delivery risk.
+
+</When>
+
+---
+
+## Active Calculation & Weighting Implementation Rules
+
+<When expr="tracking_method == pms_duration_weighted">
+### Active Method: Program Master Schedule (Duration-Weighted)
+
+- **Rollup Formula:** Sum earned project durations divided by total planned project durations (`62.5%` in Scenario 1; `52.0%` in Scenario 2).
+- **Weighting Alignment:** Locked to `Planned Duration (Working Days)` so every project's weight directly reflects its Gantt duration in the master schedule.
+
+</When>
+
+<When expr="tracking_method == evm_bcwp">
+### Active Method: Earned Value Management (EVM)
+
+- **Rollup Formula:** Sum Earned Value ($EV$) across all four projects divided by total Budget at Completion ($BAC$) (`61.67%` in Scenario 1; `52.5%` in Scenario 2).
+- **Variance Metrics:** Track Schedule Performance Index ($SPI = EV / PV$) and Cost Performance Index ($CPI = EV / AC$) at each reporting cutoff.
+
+</When>
+
+<When expr="tracking_method == earned_schedule">
+### Active Method: Earned Schedule (ES)
+
+- **Time-Based Rollup:** Project Earned Value onto the time-phased Performance Measurement Baseline to determine Earned Schedule ($ES$) in working days, then compute $SPI(t) = ES / AT$ and independent duration forecast $IEAC(t) = PD / SPI(t)$.
+- **Late-Stage Accuracy:** Unlike traditional cost-based $SPI$, $SPI(t)$ remains accurate through the final 20% of the program and reflects true schedule delay on both dependent and independent portfolios.
+
+</When>
+
+<When expr="weighting_basis == duration_days">
+- **Data Requirement (`duration_days`):** Requires maintained project start/finish dates, baseline durations, and verified percent-complete updates in the master schedule tool.
+
+</When>
+
+<When expr="weighting_basis == budget_effort">
+- **Data Requirement (`budget_effort`):** Requires an approved time-phased Budget at Completion (BAC) or labor-hour baseline per project reconciled with finance/PMO actuals.
+
+</When>
+
+---
+
+## Better Alternative Methods for Both Scenarios (With References)
+
+While the Program Master Schedule (duration-weighted) method is simple and intuitive, it has two structural weaknesses: (1) **duration is a poor proxy for value or effort** (a 60-day vendor procurement wait with 1 person receives the same weight as a 60-day engineering sprint with 20 engineers), and (2) **aggregate duration progress ignores schedule efficiency and cost burn**. Two superior, industry-standard methods resolve these limitations across **both dependent and independent** program scenarios:
+
+### 1. Earned Value Management (EVM)
+
+**Why it is better:** EVM replaces calendar-duration weighting with **Budgeted Cost of Work Scheduled (PV / BAC)** weighting. Overall program progress is computed identically for dependent networks and independent portfolios:
+
+$$\text{Program \% Complete} = \frac{\sum_{i=1}^{n} EV_i}{\sum_{i=1}^{n} BAC_i} \times 100\%, \quad SPI = \frac{\sum EV_i}{\sum PV_i}, \quad CPI = \frac{\sum EV_i}{\sum AC_i}$$
+
+- Handles **Scenario 1 (Dependent)** by linking work packages to the Integrated Master Schedule (IMS) so delayed predecessors immediately depress $EV$ relative to $PV$ ($SPI < 1.0$).
+- Handles **Scenario 2 (Independent)** by cleanly aggregating heterogeneous parallel projects into a single dollar- or hour-weighted executive metric.
+
+### 2. Earned Schedule (ES) — Recommended Extension to EVM
+
+**Why it is even stronger for schedule forecasting:** Standard EVM measures schedule variance in monetary units ($SV = EV - PV$), which causes $SPI$ to artificially converge to $1.00$ as a late program nears completion. **Earned Schedule (ES)** translates earned value into time units by finding the point on the planned value baseline where $PV = EV$, yielding time-based schedule efficiency $SPI(t) = ES / AT$ (where $AT$ is Actual Time) and a reliable completion-date forecast $IEAC(t) = PD / SPI(t)$. When combined with schedule adherence ($P$-factor), ES directly detects out-of-sequence work and critical-path drag in dependent programs while remaining fully applicable to parallel independent portfolios.
+
+### Authoritative References
+
+1. **Project Management Institute (PMI).** *The Standard for Earned Value Management* (2019). Newtown Square, PA: Project Management Institute. (Covers program-level EVM rollup, baseline integration, and the Earned Schedule extension.)
+2. **Project Management Institute (PMI).** *A Guide to the Project Management Body of Knowledge (PMBOK Guide)*, 7th Edition (2021), & *The Standard for Program Management*, 5th Edition (2024). Newtown Square, PA: PMI.
+3. **SAE International / ANSI.** *EIA-748-D: Earned Value Management Systems* (2018). (Industry standard for integrating the Integrated Master Schedule with Earned Value across multi-project programs.)
+4. **Lipke, W.** (2003). "Schedule is Different," *The Measurable News*, March 2003, pp. 31–34; and **Lipke, W.** (2009), *Earned Schedule*, Lulu Publishing. (Foundational formulation of $ES$, $SPI(t)$, and $IEAC(t)$.)
+5. **Fleming, Q. W., & Koppelman, J. M.** (2016). *Earned Value Project Management*, 4th Edition. Project Management Institute. (Practical implementation guide for multi-project EVM and schedule integration.)

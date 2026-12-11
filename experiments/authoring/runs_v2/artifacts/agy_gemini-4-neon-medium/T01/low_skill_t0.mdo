@@ -1,0 +1,203 @@
+---
+title: "THEMAS Building Thermal and Energy Management System"
+version: "0.1.0"
+decisions:
+  control_strategy:
+    label: "Zone Control Strategy"
+    type: select
+    status: open
+    selected: pid_feedback
+    rationale: "PID feedback balances thermal tracking and energy savings without requiring predictive safety interlocks."
+    confidence:
+      pid_feedback: 55
+      mpc_scheduling: 30
+      hysteresis: 15
+    options:
+      hysteresis:
+        label: "Rule-Based Hysteresis"
+        summary: "Dead-band thermostat thresholds with minimal controller compute."
+        details:
+          - "8% projected HVAC energy savings"
+        pros:
+          - "Lowest recurring cost ($90/mo) and power draw (10 W)"
+        cons:
+          - "Cannot participate in dynamic utility grid bidding"
+        attributes:
+          cost_usd: 90
+          power_w: 10
+          savings_pct: 8
+      pid_feedback:
+        label: "PID Feedback"
+        summary: "Continuous proportional-integral-derivative control loop per thermal zone."
+        details:
+          - "18% projected HVAC energy savings"
+        pros:
+          - "Steady thermal tracking without external forecast dependencies"
+        cons:
+          - "Higher monthly cost ($210/mo) than simple hysteresis"
+        attributes:
+          cost_usd: 210
+          power_w: 18
+          savings_pct: 18
+      mpc_scheduling:
+        label: "Model-Predictive Scheduling"
+        summary: "Weather- and occupancy-aware horizon optimization across zones."
+        details:
+          - "31% projected HVAC energy savings"
+        pros:
+          - "Highest energy reduction across multi-zone commercial loads"
+        cons:
+          - "Requires hardware manual override switches and non-SD historical telemetry"
+        attributes:
+          cost_usd: 380
+          power_w: 42
+          savings_pct: 31
+  telemetry_backend:
+    label: "Telemetry & Archive Backend"
+    type: select
+    status: open
+    selected: on_prem_tsdb
+    rationale: "An on-premises time-series server supports full-year retention and predictive workloads with site data privacy."
+    confidence:
+      on_prem_tsdb: 50
+      managed_cloud: 35
+      local_sd: 15
+    options:
+      local_sd:
+        label: "Local SD Ring Buffer"
+        summary: "Embedded flash storage on the controller with a 7-day rolling window."
+        details:
+          - "7-day retention window on local flash"
+        pros:
+          - "Minimal recurring cost ($40/mo) and power draw (5 W)"
+        cons:
+          - "Unsupported for predictive control or deployments of 24+ zones"
+        attributes:
+          cost_usd: 40
+          power_w: 5
+      on_prem_tsdb:
+        label: "On-Premises Time-Series Server"
+        summary: "Dedicated local historian VM for private, low-latency telemetry queries."
+        details:
+          - "365-day local retention window"
+        pros:
+          - "Full on-site data privacy with fast local analytics"
+        cons:
+          - "Highest local power draw (28 W) among telemetry backends"
+        attributes:
+          cost_usd: 160
+          power_w: 28
+      managed_cloud:
+        label: "Managed Cloud Analytics"
+        summary: "Off-site SaaS telemetry platform with long-term fleet diagnostics."
+        details:
+          - "5-year cloud retention window"
+        pros:
+          - "Low local power draw (12 W) and longest archival horizon"
+        cons:
+          - "Highest recurring subscription cost ($290/mo)"
+        attributes:
+          cost_usd: 290
+          power_w: 12
+  manual_override:
+    label: "Local Manual Override Switches"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Hardware wall bypasses allow facility staff to take direct HVAC control during anomalies or predictive faults."
+    confidence:
+      true: 65
+      false: 35
+    options:
+      true:
+        summary: "Install hardware wall bypass switches for direct operator HVAC control."
+        details:
+          - "Adds $95/month and 4 W controller load"
+          - "Mandatory safety interlock when Model-Predictive Scheduling is selected"
+        attributes:
+          cost_usd: 95
+          power_w: 4
+      false:
+        summary: "Rely exclusively on software controller actuation without wall bypasses."
+        details:
+          - "Contributes $0/month and 0 W"
+        attributes:
+          cost_usd: 0
+          power_w: 0
+  monitored_zones:
+    label: "Monitored Thermal Zones"
+    type: integer
+    status: open
+    selected: 16
+    min: 4
+    max: 32
+    step: 4
+    rationale: "Sizing monitored zones sets per-zone metering cost ($15/mo) and bus power draw (2 W) within ceiling limits."
+    attributes:
+      cost_usd: 15
+      power_w: 2
+constraints:
+  - "sum(cost_usd) + 420 <= 1250"
+  - "sum(power_w) + 35 <= 140"
+  - "control_strategy == mpc_scheduling => (manual_override == true && telemetry_backend != local_sd)"
+  - "monitored_zones >= 24 => telemetry_backend != local_sd"
+---
+
+# Building Thermal and Energy Management System (THEMAS)
+
+## System Scope & Fixed Baseline
+
+This specification defines the core control, telemetry, safety override, and zone-sizing architecture for a multi-zone commercial Building Thermal and Energy Management System (THEMAS). The controller monitors room temperatures across independently metered thermal zones, actuates HVAC dampers and perimeter heating, logs operational telemetry, and sheds non-critical electrical loads during peak-demand events.
+
+Secondary architectural parameters are fixed cleanly in this baseline:
+
+- **Sensor Bus Topology:** Standardized on **BACnet/IP** ($420/month, 35 W, 40 ms latency) over the building Ethernet backbone to avoid battery limits and support full zone scaling.
+- **Sensor Polling Interval:** Fixed at **30 seconds** across all zones.
+- **Disabled Optional Modules:** **Demand-Response Utility Grid Link** and **Occupancy & CO2 Multi-Sensor Upgrade** are disabled ($0/month, 0 W).
+- **Peak-Load Shedding Priority Sequence:** Fixed in ascending criticality: (1) Lobby & Common Lighting, (2) Auxiliary Perimeter Heating, (3) Conference Room HVAC, and (4) Server Closet Cooling. This ordering satisfies all shedding precedence rules.
+
+## Core Architectural Decisions
+
+The controller manages <Decision id="monitored_zones" /> independently metered thermal zones using <Decision id="control_strategy" /> for HVAC actuation, <Decision id="telemetry_backend" /> for archival logging, and <Decision id="manual_override" /> for physical bypass capability.
+
+### Zone Control Behavior
+
+<When expr="control_strategy == hysteresis">
+- **Rule-Based Hysteresis:** Applies dead-band thermostat thresholds per zone with minimal compute overhead ($90/month, 10 W), delivering 8% baseline energy savings.
+
+</When>
+
+<When expr="control_strategy == pid_feedback">
+- **PID Feedback:** Executes continuous proportional-integral-derivative loops per zone ($210/month, 18 W) for steady thermal tracking and 18% projected energy savings.
+
+</When>
+
+<When expr="control_strategy == mpc_scheduling">
+- **Model-Predictive Scheduling:** Runs weather- and occupancy-aware horizon optimization ($380/month, 42 W) for 31% energy savings. Hard safety rules mandate enabling **Local Manual Override Switches** and excluding **Local SD Ring Buffer**.
+
+</When>
+
+### Telemetry & Archival Strategy
+
+<When expr="telemetry_backend == local_sd">
+- **Local SD Ring Buffer:** Retains 7 days of operational logs on embedded controller flash ($40/month, 5 W). Deployments of 24 or more zones cannot use local flash storage.
+
+</When>
+
+<When expr="telemetry_backend == on_prem_tsdb">
+- **On-Premises Time-Series Server:** Archives 365 days of telemetry on a dedicated local historian VM ($160/month, 28 W), preserving site privacy and fast local queries.
+
+</When>
+
+<When expr="telemetry_backend == managed_cloud">
+- **Managed Cloud Analytics:** Streams telemetry to off-site SaaS storage for 5-year retention and fleet diagnostics ($290/month, 12 W), reducing local controller power draw.
+
+</When>
+
+## Quantitative Budget & Performance Summary
+
+All selected options, override hardware, monitored zones, and the fixed BACnet/IP backbone must stay within the **$1,250/month** operating budget and **140 W** controller power envelope:
+
+- **Total Monthly Operating Cost:** <Value format="$0.00">sum(cost_usd) + 420</Value> / month (ceiling: $1,250/month)
+- **Total Controller & Bus Power:** <Value>sum(power_w) + 35</Value> W (ceiling: 140 W)
+- **Projected HVAC Energy Savings:** <Value>control_strategy.savings_pct</Value>% via <Choice id="control_strategy" />

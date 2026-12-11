@@ -1,0 +1,141 @@
+---
+title: "THEMAS — Building Thermal and Energy Management Architecture"
+version: "0.1.0"
+decisions:
+  bus:
+    label: "Sensor Bus Topology"
+    type: "select"
+    status: "open"
+    selected: "modbus"
+    rationale: "Sets the cost, power, and polling-latency baseline for every zone."
+    options:
+      bacnet:
+        label: "BACnet/IP"
+        summary: "Ethernet-backed building automation backbone; high throughput, no battery limits."
+        attributes: { cost: 420, power: 35, latency_ms: 40 }
+      modbus:
+        label: "Modbus RTU"
+        summary: "RS-485 serial bus; rugged industrial cabling, moderate polling speed."
+        attributes: { cost: 240, power: 22, latency_ms: 120 }
+      zigbee:
+        label: "Wireless Zigbee Mesh"
+        summary: "Low-cost retrofit mesh with battery-powered room sensors."
+        attributes: { cost: 180, power: 8, latency_ms: 250 }
+  control:
+    label: "Zone Control Strategy"
+    type: "select"
+    status: "open"
+    selected: "pid"
+    options:
+      hysteresis:
+        label: "Rule-Based Hysteresis"
+        summary: "Dead-band thermostat thresholds; cannot take part in dynamic grid bidding."
+        attributes: { cost: 90, power: 10, savings_pct: 8 }
+      pid:
+        label: "PID Feedback"
+        summary: "Continuous PID loop per zone; steady thermal tracking."
+        attributes: { cost: 210, power: 18, savings_pct: 18 }
+      mpc:
+        label: "Model-Predictive Scheduling"
+        summary: "Weather- and occupancy-aware horizon optimization."
+        attributes: { cost: 380, power: 42, savings_pct: 31 }
+  telemetry:
+    label: "Telemetry & Archive Backend"
+    type: "select"
+    status: "open"
+    selected: "onprem"
+    options:
+      sd:
+        label: "Local SD Ring Buffer"
+        summary: "Embedded flash storage, 7-day retention."
+        attributes: { cost: 40, power: 5, retention: "7 days" }
+      onprem:
+        label: "On-Premises Time-Series Server"
+        summary: "Dedicated local historian VM, 365-day retention."
+        attributes: { cost: 160, power: 28, retention: "365 days" }
+      cloud:
+        label: "Managed Cloud Analytics"
+        summary: "Off-site SaaS telemetry, 5-year retention."
+        attributes: { cost: 290, power: 12, retention: "5 years" }
+  override:
+    label: "Local Manual Override Switches"
+    type: "boolean"
+    status: "open"
+    selected: true
+    options:
+      true:
+        summary: "Hardware wall bypasses that give facility staff direct HVAC control."
+        attributes: { cost: 95, power: 4 }
+      false:
+        summary: "No hardware bypass."
+        attributes: { cost: 0, power: 0 }
+  dr:
+    label: "Demand-Response Utility Grid Link"
+    type: "boolean"
+    status: "open"
+    selected: true
+    options:
+      true:
+        summary: "Automated OpenADR signaling for utility peak-pricing events."
+        attributes: { cost: 110, power: 6 }
+      false:
+        summary: "No utility grid signaling."
+        attributes: { cost: 0, power: 0 }
+constraints:
+  - "control == mpc => (override == true && telemetry != sd)"
+  - "dr == true => control != hysteresis"
+  - "sum(cost) + 240 <= 1250"
+  - "sum(power) + 32 <= 140"
+---
+
+# THEMAS Control & Telemetry Architecture
+
+This specification covers the sensing, control, telemetry, and peak-shedding architecture for a multi-zone commercial building.
+
+## Fixed Parameters
+
+The deployment covers **16 monitored thermal zones**. Each zone adds 15 USD/mo and 2 W, so the zones contribute a fixed 240 USD/mo and 32 W. The sensor polling interval is fixed at **30 seconds**. These values meet the Zigbee battery-life guard (polling at least 30 s, no more than 24 zones). Because the zone count stays below 24, the large-deployment storage rule does not apply. The Occupancy & CO2 Multi-Sensor Upgrade is **disabled**.
+
+## Core Choices
+
+- Sensor bus: <Decision id="bus" />
+- Zone control: <Decision id="control" />
+- Telemetry backend: <Decision id="telemetry" />
+- Manual override switches: <Decision id="override" />
+- Demand-response grid link: <Decision id="dr" />
+
+The current configuration uses <Choice id="bus" /> sensing with <Choice id="control" /> control and archives to <Choice id="telemetry" />.
+
+## Budget Summary
+
+- Total monthly cost: <Value>sum(cost) + 240</Value> USD/mo (ceiling 1,250 USD/mo)
+- Remaining budget headroom: <Value>1250 - sum(cost) - 240</Value> USD/mo
+- Total controller power: <Value>sum(power) + 32</Value> W (envelope 140 W)
+
+<When expr="control == mpc">
+**Predictive safety interlock:** Model-Predictive Scheduling needs the manual override switches enabled for physical safety. It also needs historical telemetry from the On-Premises Time-Series Server or Managed Cloud Analytics, so it cannot use the SD ring buffer.
+</When>
+
+<When expr="control == hysteresis">
+**Static control:** Rule-Based Hysteresis saves only 8% energy and cannot take part in dynamic grid bidding, so the demand-response link must stay off.
+</When>
+
+<When expr="dr == true">
+**Grid coupling:** The OpenADR link responds to utility peak-pricing events automatically. It requires PID Feedback or Model-Predictive Scheduling.
+</When>
+
+<When expr="bus == zigbee">
+**Retrofit mesh:** The battery-powered Zigbee sensors run at the fixed 30-second polling interval across 16 zones. This stays within the battery-life guard but gives 250 ms polling latency.
+</When>
+
+<When expr="bus == bacnet">
+**Ethernet backbone:** BACnet/IP gives 40 ms polling latency but costs 420 USD/mo. That leaves little budget headroom for predictive control.
+</When>
+
+<When expr="telemetry == sd">
+**Short retention:** The SD ring buffer keeps only 7 days of data. That is enough for reactive control but not for predictive models.
+</When>
+
+## Peak-Load Shedding Sequence
+
+The shedding priority order is fixed: (1) Lobby & Common Lighting, (2) Auxiliary Perimeter Heating, (3) Conference Room HVAC, (4) Server Closet Cooling. Lighting is shed before conference HVAC, and conference HVAC before server cooling. Because occupancy sensors are disabled, perimeter heating is also shed before server closet cooling. Server cooling, the most critical load, is always shed last.

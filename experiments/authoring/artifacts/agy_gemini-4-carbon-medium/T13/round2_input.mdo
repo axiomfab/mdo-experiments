@@ -1,0 +1,473 @@
+---
+title: "1 TB Laptop SSD Dual-Partition Architecture & NAND Endurance Plan"
+version: "1.0.0"
+decisions:
+  partition_scheme:
+    label: "Partition Table & Cluster Alignment"
+    type: select
+    status: locked
+    selected: gpt_4k_aligned
+    rationale: "Modern UEFI Windows laptops require GUID Partition Table (GPT) primary volumes; legacy MBR extended/logical chains add fragile EBR sector links and lack redundant partition headers."
+    options:
+      gpt_4k_aligned:
+        label: "UEFI GPT Primary Volumes (1 MiB / 4 KiB Aligned)"
+        summary: "Two native GPT primary NTFS partitions aligned on 1 MiB boundaries with 4 KiB clusters."
+        pros:
+          - "Stores CRC32-verified backup GPT headers at both the start and end of the SSD"
+          - "Aligns cleanly with NAND flash pages and erase blocks to avoid read-modify-write penalties"
+        cons:
+          - "Requires UEFI boot mode (standard on Windows 10 and Windows 11 hardware)"
+        attributes:
+          alignment_waf_penalty_pct: 0
+      mbr_legacy:
+        label: "Legacy MBR + Extended Logical Volume"
+        summary: "BIOS/CSM Master Boot Record using an Extended container and chained EBR logical volume descriptors."
+        pros:
+          - "Supports legacy pre-UEFI BIOS bootloaders"
+        cons:
+          - "Single unmirrored partition header and brittle EBR sector links during boundary shifts"
+        attributes:
+          alignment_waf_penalty_pct: 8
+  os_workload_profile:
+    label: "Windows (C:) Application Profile"
+    type: select
+    status: locked
+    selected: lean_office
+    confidence:
+      lean_office: 20
+      standard_mixed: 55
+      heavy_dev_creative: 25
+    rationale: "Installed software, SDK caches, and virtual disks determine both steady-state C: consumption and baseline daily host writes."
+    options:
+      lean_office:
+        label: "Lean OS, Browser & Office Suite"
+        summary: "Windows 11 core OS, web browsers, and office productivity tools with minimal local SDKs."
+        details:
+          - "Typical occupied C: footprint of 75 to 110 GiB"
+        attributes:
+          baseline_annual_writes_tb: 3.6
+          min_recommended_c_gib: 140
+      standard_mixed:
+        label: "Standard Apps, IDEs & Moderate Toolchains"
+        summary: "General-purpose laptop setup with desktop apps, development runtimes, and launcher caches on C:."
+        details:
+          - "Typical occupied C: footprint of 130 to 190 GiB"
+        attributes:
+          baseline_annual_writes_tb: 6.2
+          min_recommended_c_gib: 200
+      heavy_dev_creative:
+        label: "Heavy Engineering, Containers & Media Scratch"
+        summary: "WSL2 Linux VHDXs, Docker images, major compiler SDKs, or creative suite media caches."
+        details:
+          - "Typical occupied C: footprint of 210 to 300 GiB unless virtual disks are relocated to D:"
+        attributes:
+          baseline_annual_writes_tb: 11.4
+          min_recommended_c_gib: 280
+  os_size_gib:
+    label: "Windows (C:) Partition Size (GiB)"
+    type: integer
+    status: open
+    selected: null
+    min: 140
+    max: 440
+    step: 20
+    rationale: "Sizes C: with enough breathing room for semi-annual Windows feature upgrades (~35 GiB staging) and NTFS free-space anti-fragmentation without over-allocating away from D:."
+  buffer_gib:
+    label: "Mid-Disk Unallocated Resize & OP Buffer (GiB)"
+    type: integer
+    status: open
+    selected: null
+    min: 20
+    max: 120
+    step: 20
+    rationale: "Unallocated, TRIM-cleared space at the interior partition boundary serves simultaneously as zero-rewrite expansion runway and controller-wide dynamic Over-Provisioning (OP)."
+  lba_order:
+    label: "GPT Physical LBA Layout Order (Post-EFI/MSR)"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: ["winre", "windows_c", "mid_buffer", "files_d"]
+        weight: 55
+      - order: ["windows_c", "mid_buffer", "files_d", "winre"]
+        weight: 25
+      - order: ["winre", "files_d", "mid_buffer", "windows_c"]
+        weight: 15
+      - order: ["files_d", "mid_buffer", "windows_c", "winre"]
+        weight: 5
+    rationale: "Placing WinRE at an outer edge prevents it from blocking C:/D: boundary changes, while placing the unallocated buffer between C: and D: allows the leading volume to expand rightwards with zero sector movement."
+    items:
+      winre:
+        label: "WinRE Recovery (~1 GiB)"
+        summary: "Windows Recovery Environment partition; pinned to LBA slot 1 or slot 4 so it never obstructs interior partition resizing."
+      windows_c:
+        label: "Windows OS Volume (C:)"
+        summary: "Primary system NTFS partition hosting Windows, installed programs, system services, and boot configuration."
+      mid_buffer:
+        label: "Unallocated TRIM & Resize Buffer"
+        summary: "Unpartitioned LBA reserve enabling instant right-edge NTFS extension and lower SSD controller write amplification."
+      files_d:
+        label: "User Files Volume (D:)"
+        summary: "Isolated NTFS data partition protecting personal documents, media, and project repositories across OS reinstalls."
+  separate_user_libraries:
+    label: "Redirect User Shell Libraries to D:"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 80
+      false: 20
+    rationale: "Binding Documents, Downloads, Pictures, Music, and Videos to D: via native Windows Location properties keeps C: compact while leaving latency-sensitive AppData on C:."
+    options:
+      true:
+        summary: "Point Windows Shell user folders (Documents, Downloads, Pictures, Videos, Music) to D:\\Users\\<Name> while keeping AppData on C:."
+        pros:
+          - "Prevents large browser downloads and media imports from unexpectedly filling C:"
+          - "Survives clean Windows reinstallations on C: without restoring personal libraries"
+        cons:
+          - "Requires one-time Location path binding after initial Windows login"
+        attributes:
+          c_relief_gib: 40
+      false:
+        summary: "Retain default %USERPROFILE% folders on C: and store bulk project/archive folders manually on D:."
+        pros:
+          - "Zero post-install Shell folder configuration"
+        cons:
+          - "Unchecked Downloads and Desktop files steadily erode C: free space"
+        attributes:
+          c_relief_gib: 0
+  resize_strategy:
+    label: "Future Boundary Overflow Policy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      right_edge_junctions: 65
+      image_recreate_restore: 25
+      offline_left_shift: 10
+    rationale: "Expanding an NTFS partition's right edge writes only kilobytes of metadata, whereas sliding a partition's left start-LBA rewrites every allocated block on that volume."
+    options:
+      right_edge_junctions:
+        label: "Right-Edge Expansion + NTFS Junction Offload (Zero Shift)"
+        summary: "Grow only right-hand partition boundaries into the mid-disk buffer and offload overflow folders across C:/D: via mklink /J."
+        pros:
+          - "Near-zero NAND wear (~1 GB metadata/journal writes) and instant online execution"
+          - "Eliminates power-loss corruption hazards of multi-hour block-relocation tools"
+        cons:
+          - "Relies on directory junctions or library redirection once the unallocated buffer is consumed"
+        attributes:
+          resize_writes_gb: 1
+          resize_downtime_min: 5
+      image_recreate_restore:
+        label: "External NVMe Backup + TRIM Recreate + Restore"
+        summary: "When a start-LBA change is unavoidable, back up to an external SSD, delete/recreate partitions with TRIM, and restore sequentially."
+        pros:
+          - "Writes only actual occupied file payload rather than shifting fragmented sectors"
+          - "Leaves freshly TRIMmed erase blocks and clean contiguous NTFS extents"
+        cons:
+          - "Requires an external USB 3.2 / Thunderbolt drive with adequate free space"
+        attributes:
+          resize_writes_gb: 240
+          resize_downtime_min: 30
+      offline_left_shift:
+        label: "Offline WinPE / GParted Start-LBA Sector Shift"
+        summary: "Shrink one partition's tail and slide the adjacent partition's starting LBA across the freed gap from bootable media."
+        pros:
+          - "Adjusts physical partition sizes without external backup hardware"
+        cons:
+          - "Copies every allocated sector of the shifted partition (~400+ GB of host writes)"
+          - "Interrupted execution during left-edge movement risks severe NTFS metadata damage"
+        attributes:
+          resize_writes_gb: 420
+          resize_downtime_min: 50
+  encryption_mode:
+    label: "Volume Encryption Architecture"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bitlocker_used_space: 60
+      hardware_opal_sed: 25
+      bitlocker_full_disk: 15
+    rationale: "Encryption mode directly governs initial NAND write volume and whether offline partition tools can inspect or resize NTFS structures without full decryption."
+    options:
+      bitlocker_used_space:
+        label: "BitLocker Software (Used-Space Only)"
+        summary: "TPM 2.0 XTS-AES encryption applied only to allocated NTFS clusters, keeping free and unallocated blocks unencrypted and TRIMmed."
+        pros:
+          - "Zero upfront ciphertext overwrite across empty SSD capacity"
+          - "Supports online right-edge extend/shrink natively inside Windows"
+        cons:
+          - "Third-party offline start-LBA movers cannot inspect internal NTFS clusters while locked"
+        attributes:
+          setup_crypto_writes_gb: 0
+          shift_crypto_penalty_gb: 300
+      hardware_opal_sed:
+        label: "TCG OPAL 2.0 Hardware SED (eDrive)"
+        summary: "Internal SSD controller AES engine encrypts all NAND flash transparently with UEFI pre-boot key management."
+        pros:
+          - "Zero host write amplification during provisioning, resizing, or key rotation"
+          - "Full controller line-rate throughput with zero CPU overhead"
+        cons:
+          - "Requires OPAL 2.0 compliant NVMe hardware and clean UEFI provisioning before OS install"
+        attributes:
+          setup_crypto_writes_gb: 0
+          shift_crypto_penalty_gb: 0
+      bitlocker_full_disk:
+        label: "BitLocker Full-Volume Pre-Encryption"
+        summary: "Writes encrypted ciphertext across every allocated and unallocated sector inside C: and D: during setup."
+        pros:
+          - "Immediately scrubs legacy plaintext remnants on previously used drives"
+        cons:
+          - "Generates ~820 GB of upfront host writes on a 1 TB SSD before storing user files"
+        attributes:
+          setup_crypto_writes_gb: 820
+          shift_crypto_penalty_gb: 600
+  endurance_tuning:
+    label: "OS Write-Reduction & Hibernation Policy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      reduced_hiber_trimmed: 55
+      no_hiber_low_write: 35
+      windows_stock: 10
+    rationale: "Recurring kernel hibernation dumps, pagefile thrashing, and NTFS access-time updates consume far more lifetime TBW than occasional partition adjustments."
+    options:
+      no_hiber_low_write:
+        label: "Disable Hibernation + Bounded Pagefile + No LastAccess"
+        summary: "Runs powercfg -h off, bounds pagefile.sys to 4-8 GiB, and enforces NTFS disablelastaccess=1 with weekly ReTrim."
+        pros:
+          - "Eliminates multi-gigabyte hiberfil.sys writes on every hybrid shutdown"
+          - "Reclaims ~12 GiB of static reserved capacity on C:"
+        cons:
+          - "Disables hibernate-to-disk and Fast Startup"
+        attributes:
+          annual_write_savings_tb: 2.6
+          reclaimed_c_gib: 12
+      reduced_hiber_trimmed:
+        label: "Reduced Hibernation (40% hiberfil) + Managed Pagefile"
+        summary: "Configures powercfg /h /type reduced to retain Fast Startup at half the hiberfil size alongside weekly TRIM verification."
+        pros:
+          - "Cuts hiberfil.sys size and write volume in half while keeping Fast Startup"
+          - "Balanced laptop default for 16 GB to 32 GB RAM configurations"
+        cons:
+          - "Still writes compressed kernel session state during shutdown"
+        attributes:
+          annual_write_savings_tb: 1.3
+          reclaimed_c_gib: 6
+      windows_stock:
+        label: "Stock Windows Power & Paging Defaults"
+        summary: "Retains full-size hiberfil.sys for deep battery-drain hibernation and unrestricted automatic pagefile sizing."
+        pros:
+          - "Preserves open desktop session across complete battery depletion"
+        cons:
+          - "Highest annual NAND write volume and largest static C: reservation"
+        attributes:
+          annual_write_savings_tb: 0.0
+          reclaimed_c_gib: 0
+constraints:
+  - "lba_order.winre.pos == 1 || lba_order.winre.pos == 4"
+  - "((lba_order.windows_c before lba_order.mid_buffer) && (lba_order.mid_buffer before lba_order.files_d)) || ((lba_order.files_d before lba_order.mid_buffer) && (lba_order.mid_buffer before lba_order.windows_c))"
+  - "os_size_gib + buffer_gib <= 520"
+  - "os_workload_profile == standard_mixed => os_size_gib >= 200"
+  - "os_workload_profile == heavy_dev_creative => os_size_gib >= 280"
+  - "separate_user_libraries == false && os_workload_profile != lean_office => os_size_gib >= 240"
+  - "endurance_tuning == windows_stock && os_workload_profile == heavy_dev_creative => os_size_gib >= 320"
+  - "resize_strategy == right_edge_junctions => buffer_gib >= 40"
+  - "encryption_mode == bitlocker_full_disk => resize_strategy != offline_left_shift"
+  - "partition_scheme == mbr_legacy => encryption_mode != hardware_opal_sed"
+comments:
+  - id: "rev_r2_1"
+    target: "os_size_gib"
+    author: "reviewer"
+    resolved: false
+    text: "Add a concise operational risk or fallback detail bullet to options under 'os_size_gib' and reflect it in the body prose without modifying locked decision 'os_workload_profile'."
+---
+
+# 1 TB Laptop SSD Dual-Partition Architecture & NAND Endurance Plan
+
+A decimal **1 TB SSD** (`1,000,000,000,000` bytes) exposes **931.3 GiB** of binary LBA capacity. After reserving ~`1.3 GiB` for UEFI boot and recovery structures (`260 MiB` EFI System Partition + `16 MiB` Microsoft Reserved Partition + ~`1 GiB` WinRE), **930 GiB** remains allocatable across your Windows partition (`C:`), your Files partition (`D:`), and an intentional unallocated resize/over-provisioning buffer.
+
+Unlike spinning hard drives—where placing `C:` on outer platter tracks improved sequential throughput—an SSD's **Flash Translation Layer (FTL)** dynamically maps logical block addresses (LBAs) across all physical NAND dies for wear-leveling. Consequently, **LBA order has zero effect on everyday speed or normal wear**, *but* **decisively controls how many gigabytes must be rewritten when resizing partitions later**:
+
+1. **Right-edge changes (`end LBA`) are nearly free:** Extending or shrinking the right tail of an NTFS volume in Windows updates only partition headers and `$Bitmap` metadata (**< 1 GB written**; shrinking only relocates stray files near the volume tail).
+2. **Left-edge changes (`start LBA`) cause massive NAND wear:** NTFS boot sectors and `$MFT` cluster offsets are anchored relative to the volume's starting LBA. Sliding a partition's start LBA left or right forces a **full sector-by-sector rewrite of the entire partition** (hundreds of gigabytes of host writes and erase cycles).
+3. **GPT Primary Volumes replace legacy "Logical" partitions:** This specification uses <Decision id="partition_scheme" /> so `C:` and `D:` are independent primary GPT volumes rather than legacy MBR extended/logical EBR chains.
+
+---
+
+## 1. Capacity Allocation & Live Endurance Summary
+
+Select your workload profile and capacity targets below to compute the resulting `D:` volume capacity, controller over-provisioning ratio, and NAND write budgets:
+
+- **Application & Workload Profile:** <Decision id="os_workload_profile" />
+- **Windows (`C:`) Partition Size:** <Decision id="os_size_gib" /> GiB
+- **Unallocated Mid-Disk Resize & OP Buffer:** <Decision id="buffer_gib" /> GiB
+- **User Shell Library Redirection:** <Decision id="separate_user_libraries" />
+
+| Metric | Live Computed Value | Architectural Role |
+| :--- | :--- | :--- |
+| **Resulting Files (`D:`) Partition Size** | **<Value expr="930 - os_size_gib - buffer_gib" /> GiB** | Remaining user capacity (`930 GiB - C: - Buffer`), constrained to `>= 410 GiB` |
+| **Effective Total SSD Over-Provisioning** | **<Value expr="7 + buffer_gib * 0.1074" format="0.00" />%** | Factory spare NAND (~7%) + TRIMmed mid-disk buffer lowering FTL write amplification |
+| **Effective `C:` Free-Space Relief** | **<Value expr="separate_user_libraries.c_relief_gib + endurance_tuning.reclaimed_c_gib" /> GiB** | Headroom gained on `C:` from library redirection and hibernation tuning |
+| **Estimated Net Annual OS Host Writes** | **<Value expr="os_workload_profile.baseline_annual_writes_tb - endurance_tuning.annual_write_savings_tb" format="0.00" /> TB/yr** | Projected steady-state `C:` host writes after OS endurance tuning |
+| **Provisioning + Resize Write Budget** | **<Value expr="encryption_mode.setup_crypto_writes_gb + resize_strategy.resize_writes_gb" /> GB** | One-time encryption setup writes plus single boundary-overflow event |
+
+<When expr="separate_user_libraries == true">
+- **Shell Library Isolation Active:** Relocate `Documents`, `Downloads`, `Pictures`, `Music`, and `Videos` to `D:\Users\<Username>\...` via **Properties -> Location -> Move**, while **keeping `AppData` (`Local`, `LocalLow`, `Roaming`) on `C:`**. Never move `%APPDATA%` across volumes via registry hacks, as Windows feature updates expect `AppData` on the system volume.
+</When>
+
+<When expr="separate_user_libraries == false">
+- **In-Place User Profile Policy:** Because `%USERPROFILE%\Downloads` and `Documents` remain on `C:`, `os_size_gib` enforces extra headroom (`>= 240 GiB` on non-lean profiles) so large downloads and installer packages do not starve Windows Update staging.
+</When>
+
+---
+
+## 2. Physical GPT LBA Partition Order
+
+By default, the Windows 11 installer places **WinRE** immediately *after* `C:`. If you create `D:` after `WinRE`, that 1 GiB recovery partition acts as an immovable wall between `C:` and `D:`. The layout order below (<Choice id="lba_order" />) pins `WinRE` to an outer LBA edge (`slot 1` or `slot 4`) and places the unallocated TRIM buffer directly between `C:` and `D:`.
+
+### Fixed UEFI Boot Header (`LBA 0` – `276 MiB`)
+- **EFI System Partition (`260 MiB`, FAT32)** + **Microsoft Reserved Partition (`16 MiB`, MSR):** Stationary boot header at the start of the GPT disk; never resized.
+
+<Permutation id="lba_order">
+  <Item id="winre">
+  ### Windows Recovery Environment (`WinRE`)
+  **Allocated Size:** `1024 MiB` (NTFS, GPT type `de94bba4-06d1-4d40-a16a-bfd50179d6ac`, attribute `0x8000000000000001`). Sizing `WinRE` to a full **1024 MiB** prevents future Windows cumulative updates from failing `reagentc` updates or carving a new recovery partition out of `C:`.
+  </Item>
+  <Item id="windows_c">
+  ### Windows System Partition (`C:`)
+  **Allocated Size:** **<Choice id="os_size_gib" /> GiB** (NTFS, 4 KiB cluster size, 1 MiB LBA alignment). Hosts Windows 11, core drivers, `AppData`, and installed executables. Keeping at least 20% of `C:` free prevents NTFS Master File Table (`$MFT`) fragmentation.
+  </Item>
+  <Item id="mid_buffer">
+  ### Elastic Unallocated Resize & OP Buffer
+  **Reserved Span:** **<Choice id="buffer_gib" /> GiB** (Unpartitioned / TRIMmed). Left intentionally unallocated between the two main volumes so the SSD controller folds all <Choice id="buffer_gib" /> GiB into its spare erase-block pool—reducing garbage-collection write amplification across *both* `C:` and `D:`—until you extend the preceding partition into it.
+  </Item>
+  <Item id="files_d">
+  ### User Files Partition (`D:`)
+  **Allocated Size:** **<Value expr="930 - os_size_gib - buffer_gib" /> GiB** (NTFS, 4 KiB cluster size). Dedicated data volume fully decoupled from `C:` system image restores and clean OS installations.
+  </Item>
+</Permutation>
+
+### Directional Resize Trade-Off of Chosen Order
+
+<When expr="lba_order.windows_c before lba_order.files_d">
+- **`C:` First -> Buffer -> `D:` Second (Recommended for OS Growth):** `C:` sits immediately left of the <Choice id="buffer_gib" /> GiB buffer, so **expanding `C:` rightwards requires zero sector movement (`diskpart -> select volume C -> extend size=...`)**. Shrinking `C:` also leaves additional unallocated OP space in the middle without rewriting `D:`. Note that `D:` can only absorb space from the left if `D:`'s start LBA is moved or rebuilt, so `os_size_gib + buffer_gib <= 520` ensures `D:` starts with generous capacity (**<Value expr="930 - os_size_gib - buffer_gib" /> GiB**).
+</When>
+
+<When expr="lba_order.files_d before lba_order.windows_c">
+- **`D:` First -> Buffer -> `C:` Second (Optimized for Data Growth & Smaller Emergency Shift):** `D:` sits immediately left of the <Choice id="buffer_gib" /> GiB buffer and **expands rightwards with zero data movement**. If an extreme boundary shift beyond the buffer is ever forced years later, relocating `C:` (<Choice id="os_size_gib" /> GiB) moves fewer gigabytes than relocating `D:` (<Value expr="930 - os_size_gib - buffer_gib" /> GiB), though moving `C:` offline requires verifying UEFI BCD boot entries afterward.
+</When>
+
+<When expr="lba_order.winre.pos == 1">
+- **Front-Pinned `WinRE` (`Slot 1` after MSR):** Placing `WinRE` right after `MSR` permanently isolates recovery metadata from both `C:` and `D:` tail adjustments. Perform this layout during clean Windows Setup (`Shift+F10` -> `diskpart`) before selecting the `C:` install target.
+</When>
+
+<When expr="lba_order.winre.pos == 4">
+- **Tail-Pinned `WinRE` (`Slot 4` at Disk End):** Placing `WinRE` at the final 1 GiB of the SSD keeps `C:`, the mid-disk buffer, and `D:` contiguous from the front of the drive—ideal when converting an existing factory Windows installation by shrinking `C:`, temporarily `reagentc /disable`-ing `WinRE`, and recreating `WinRE` at the end of the disk.
+</When>
+
+---
+
+## 3. Resize Policy, Encryption & Write-Amplification Controls
+
+Configure how future boundary pressure, volume encryption, and daily OS background writes are governed:
+
+- **Boundary Overflow Policy:** <Decision id="resize_strategy" />
+- **Volume Encryption Mode:** <Decision id="encryption_mode" />
+- **OS Endurance & Hibernation Tuning:** <Decision id="endurance_tuning" />
+
+<Constraint expr="resize_strategy.resize_writes_gb + encryption_mode.setup_crypto_writes_gb <= 900" />
+
+### Resize & Encryption Interaction Notes
+
+<When expr="resize_strategy == right_edge_junctions">
+- **Zero-Move Operational Rule:** Never invoke third-party left-edge partition sliders. Expand the leading volume into the <Choice id="buffer_gib" /> GiB buffer in 20 GiB increments as needed (`extend size=20480`). If a specific workload overflows later (e.g., Steam library, WSL2 `ext4.vhdx`, or Docker data), move just that directory to the sibling partition and bind an NTFS junction (`mklink /J "C:\Path" "D:\Target"`), incurring only sequential copy writes for that single folder.
+</When>
+
+<When expr="resize_strategy == image_recreate_restore">
+- **TRIM-Clean Rebuild Workflow:** If `D:`'s starting LBA ever needs to move, copy `D:` files to an external 10 Gbps+ NVMe enclosure, delete and recreate `D:` at the new aligned start LBA, run `Optimize-Volume -DriveLetter D -ReTrim`, and copy files back sequentially. Unlike sector-shifting tools, this skips free space, defragments file extents, and keeps BitLocker keys clean.
+</When>
+
+<When expr="resize_strategy == offline_left_shift">
+- **Offline Shift Precautions:** Before booting WinPE or GParted Live to shift a partition's starting LBA, always connect AC power, verify a current backup, run `chkdsk /f` on both volumes, and suspend/decrypt software encryption if third-party Linux tools must move NTFS clusters (`~420 GB` expected host writes).
+</When>
+
+<When expr="encryption_mode == bitlocker_used_space">
+- **Used-Space BitLocker (`manage-bde -on C: -UsedSpaceOnly`):** Provision BitLocker with the `-UsedSpaceOnly` flag on freshly formatted volumes so unallocated clusters are never overwritten with dummy ciphertext. Native Windows `extend` and `shrink` operations work online with zero decryption cycles.
+</When>
+
+<When expr="encryption_mode == hardware_opal_sed">
+- **Hardware OPAL 2.0 eDrive:** Enable IEEE 1667 / TCG OPAL in UEFI firmware prior to partitioning. Because encryption happens inside the SSD ASIC below the LBA layer, resizing partitions or wiping keys via cryptographic erase causes **0 GB** of extra NAND flash writes.
+</When>
+
+<When expr="encryption_mode == bitlocker_full_disk">
+- **Full-Volume Pre-Encryption Warning:** Full-volume BitLocker writes ~820 GB upfront across a 1 TB drive. To stay within the 900 GB lifecycle overhead cap, full-volume encryption is paired strictly with <Choice id="resize_strategy" /> (metadata-only right-edge extensions + directory junctions) so you never have to decrypt and re-encrypt volumes for boundary shifts.
+</When>
+
+### Daily OS Write-Amplification Commands
+
+<When expr="endurance_tuning == no_hiber_low_write">
+Run the following elevated PowerShell commands once after Windows installation to save ~**2.6 TB/year** of unnecessary host writes and reclaim ~**12 GiB** on `C:`:
+
+```powershell
+powercfg -h off
+fsutil behavior set disablelastaccess 1
+fsutil behavior set DisableDeleteNotify 0
+Optimize-Volume -DriveLetter C,D -ReTrim -Verbose
+```
+</When>
+
+<When expr="endurance_tuning == reduced_hiber_trimmed">
+Run the following elevated PowerShell commands once after Windows installation to keep Fast Startup active while cutting hibernation writes by ~**1.3 TB/year** and reclaiming ~**6 GiB** on `C:`:
+
+```powershell
+powercfg /h /type reduced
+fsutil behavior set disablelastaccess 1
+fsutil behavior set DisableDeleteNotify 0
+Optimize-Volume -DriveLetter C,D -ReTrim -Verbose
+```
+</When>
+
+<When expr="endurance_tuning == windows_stock">
+Even with stock hibernation and pagefile defaults retained for full battery-depletion recovery, verify that `TRIM` (`DisableDeleteNotify = 0`) and NTFS `disablelastaccess = 1` are active in elevated PowerShell:
+
+```powershell
+fsutil behavior query DisableDeleteNotify
+fsutil behavior set disablelastaccess 1
+Optimize-Volume -DriveLetter C,D -ReTrim -Verbose
+```
+</When>
+
+---
+
+## 4. Reference `diskpart` Provisioning Blueprint (Clean Install)
+
+During Windows 11 Setup (`Shift + F10`), `diskpart` aligns every partition to **1 MiB boundaries** automatically. Substitute `C_MB` (`os_size_gib * 1024`) and `BUFFER_MB` (`buffer_gib * 1024`) to leave an aligned unallocated gap between the two primary volumes matching your chosen <Choice id="lba_order" /> layout:
+
+```text
+select disk 0
+clean
+convert gpt
+create partition efi size=260
+format quick fs=fat32 label="System"
+create partition msr size=16
+rem For front-pinned WinRE + C: first + Mid-Buffer + D: second:
+create partition primary size=1024
+format quick fs=ntfs label="WinRE"
+set id="de94bba4-06d1-4d40-a16a-bfd50179d6ac"
+gpt attributes=0x8000000000000001
+create partition primary size=C_MB
+format quick fs=ntfs unit=4096 label="Windows"
+assign letter=C
+rem Create a temporary spacer partition, create D:, then delete the spacer:
+create partition primary size=BUFFER_MB
+create partition primary
+format quick fs=ntfs unit=4096 label="Files"
+assign letter=D
+select partition 5
+delete partition override
+```
+
+Deleting the temporary spacer partition (`partition 5` above) leaves an exact, 1 MiB-aligned unallocated TRIM buffer between `C:` and `D:` with **zero file data written**.

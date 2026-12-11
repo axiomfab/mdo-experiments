@@ -1,0 +1,244 @@
+---
+title: "1 TB SSD Two-Partition Layout: Windows + Files"
+version: "0.1.0"
+decisions:
+  partition_order:
+    label: "Physical partition order on disk"
+    type: select
+    status: open
+    selected: null
+    rationale: "Windows is the partition most likely to need growth, so the layout should allow it to expand without moving the Files data."
+    options:
+      windows_first:
+        label: "Windows first, Files second (Files at end)"
+        summary: "Windows at the start of the disk, Files at the end."
+        details: "Growing Windows needs adjacent free space, which means shrinking and moving Files. That rewrites a lot of data."
+        pros:
+          - "Standard layout with the best tool and recovery compatibility"
+          - "Files can be shrunk from the end cheaply, but only if Windows does not need that space"
+        cons:
+          - "Growing Windows forces a move of Files data, which means heavy rewrites"
+        attributes:
+          move_rewrite_gb: 400
+          resize_flexibility: 2
+      files_first:
+        label: "Files first, Windows second (Windows at end)"
+        summary: "Files at the start, Windows at the end."
+        details: "Windows can only grow into free space at the end, and growth in the other direction needs a move."
+        pros:
+          - "Windows can grow into trailing unallocated space"
+        cons:
+          - "Non-standard layout"
+          - "The recovery partition sits awkwardly"
+        attributes:
+          move_rewrite_gb: 250
+          resize_flexibility: 3
+      windows_unallocated_gap_files:
+        label: "Windows, unallocated buffer, Files"
+        summary: "Windows, then a reserved unallocated gap, then Files."
+        details: "The gap lets Windows grow in place with no data movement. The gap also serves as extra over-provisioning."
+        pros:
+          - "Windows can grow without moving any data"
+          - "The unallocated space acts as over-provisioning and helps wear leveling"
+        cons:
+          - "The gap is unusable until allocated"
+        attributes:
+          move_rewrite_gb: 0
+          resize_flexibility: 5
+  windows_size_gb:
+    label: "Windows partition size (GB)"
+    type: integer
+    status: open
+    selected: null
+    min: 120
+    max: 500
+    step: 10
+    rationale: "Windows 11, apps and updates typically need 100-250 GB, and larger sizes avoid resizing later."
+  gap_size_gb:
+    label: "Unallocated buffer / over-provisioning (GB)"
+    type: integer
+    status: open
+    selected: null
+    min: 0
+    max: 150
+    step: 10
+    rationale: "Unallocated space cuts write amplification and leaves room for growth without moving data."
+  partition_style:
+    label: "Partition table style"
+    type: select
+    status: open
+    selected: null
+    options:
+      gpt:
+        label: "GPT (UEFI)"
+        summary: "Required for UEFI boot and disks over 2 TB. Modern default."
+        attributes:
+          efi_overhead_mb: 100
+      mbr:
+        label: "MBR (legacy BIOS)"
+        summary: "Only for legacy BIOS. Limited to 4 primary partitions."
+        attributes:
+          efi_overhead_mb: 0
+  alignment_1mib:
+    label: "Align partitions to 1 MiB boundaries"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Alignment avoids read-modify-write cycles on SSD pages."
+  resize_tool:
+    label: "Resizing method"
+    type: select
+    status: open
+    selected: null
+    options:
+      disk_management:
+        label: "Windows Disk Management"
+        summary: "Built in. It can shrink and extend, but it cannot move partitions."
+        attributes:
+          can_move: 0
+          risk: 1
+      third_party:
+        label: "Third-party tool (GParted, etc.)"
+        summary: "Can move and resize partitions, but moving rewrites the data."
+        attributes:
+          can_move: 1
+          risk: 2
+      avoid_resize:
+        label: "Plan to avoid resizing"
+        summary: "Choose sizes up front and use the gap or a separate data volume."
+        attributes:
+          can_move: 0
+          risk: 0
+  trim_enabled:
+    label: "Enable TRIM and a scheduled optimize"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "TRIM lets the SSD controller reclaim freed blocks and reduces write amplification."
+  hibernate_pagefile:
+    label: "Pagefile and hibernation policy"
+    type: select
+    status: open
+    selected: null
+    options:
+      default:
+        label: "Defaults (pagefile + hibernate)"
+        attributes:
+          windows_extra_gb: 24
+          writes_gb_per_day: 8
+      no_hibernate:
+        label: "Disable hibernation, keep pagefile"
+        attributes:
+          windows_extra_gb: 8
+          writes_gb_per_day: 4
+      minimal:
+        label: "Small fixed pagefile, no hibernation"
+        attributes:
+          windows_extra_gb: 4
+          writes_gb_per_day: 3
+  files_protection:
+    label: "Backup of the Files partition"
+    type: select
+    status: open
+    selected: null
+    options:
+      external:
+        label: "External or cloud backup"
+        attributes:
+          cost_usd: 60
+      none:
+        label: "No backup"
+        attributes:
+          cost_usd: 0
+constraints:
+  - "windows_size_gb + gap_size_gb <= 700"
+  - "windows_size_gb >= 150"
+  - "partition_order.windows_unallocated_gap_files => gap_size_gb >= 20"
+  - "!partition_order.windows_unallocated_gap_files => gap_size_gb <= 50"
+  - "partition_style.mbr => !partition_order.windows_unallocated_gap_files"
+  - "resize_tool.avoid_resize => gap_size_gb >= 40"
+  - "partition_order.windows_first and resize_tool.disk_management => gap_size_gb >= 30"
+  - "alignment_1mib == true"
+  - "trim_enabled == true"
+  - "resize_tool.third_party => files_protection.external"
+---
+
+# 1 TB SSD Two-Partition Layout
+
+Goal: split a 1 TB laptop SSD (about 931 GiB usable) into **Windows** and **Files**. Resizing later should be possible, and the layout should minimize rewrite cycles and SSD wear.
+
+## Layout
+
+<Decision id="partition_order" />
+
+Chosen layout: <Choice id="partition_order" />
+
+<When expr="partition_order.windows_unallocated_gap_files">
+The unallocated gap sits between Windows and Files. Windows can grow in place by extending into the gap, so no data moves. The gap also acts as over-provisioning.
+</When>
+
+<When expr="partition_order.windows_first">
+Windows is first and Files is last. Growing Windows later needs Files to be shrunk and moved, and moving data rewrites it. Reserve extra space now to avoid that.
+</When>
+
+<When expr="partition_order.files_first">
+Files is first and Windows is last. Windows can grow only into space freed after it, so plan the end of the disk carefully.
+</When>
+
+Estimated data rewritten on a worst-case resize: <Value>sum(move_rewrite_gb)</Value> GB.
+
+## Sizes
+
+<Decision id="windows_size_gb" />
+
+<Decision id="gap_size_gb" />
+
+Windows: <Choice id="windows_size_gb" /> GB. Buffer: <Choice id="gap_size_gb" /> GB.
+
+A 200-250 GB Windows partition plus a 30-50 GB buffer works for most users, and the rest goes to Files. The Files partition gets roughly <Value>930 - windows_size_gb - gap_size_gb</Value> GB.
+
+## Partition table and alignment
+
+<Decision id="partition_style" />
+
+<Decision id="alignment_1mib" />
+
+Use GPT with 1 MiB alignment. Misaligned partitions cause extra read-modify-write cycles on SSD pages.
+
+## Resizing approach
+
+<Decision id="resize_tool" />
+
+<When expr="resize_tool.disk_management">
+Disk Management cannot move partitions. It can only extend into adjacent free space, so the layout must put free space next to the partition that will grow.
+</When>
+
+<When expr="resize_tool.third_party">
+Moving partitions rewrites all the moved data. Back up first, and do this rarely.
+</When>
+
+<When expr="resize_tool.avoid_resize">
+Choose generous sizes now and rely on the buffer. This gives the fewest rewrite cycles.
+</When>
+
+## Wear reduction
+
+<Decision id="trim_enabled" />
+
+<Decision id="hibernate_pagefile" />
+
+Estimated daily system writes: <Value>sum(writes_gb_per_day)</Value> GB/day. Extra Windows space for the pagefile and hibernation file: <Value>sum(windows_extra_gb)</Value> GB.
+
+Leave about 10-20% of the SSD free or unallocated. Do not defragment an SSD. Windows uses TRIM and retrim instead.
+
+## Data safety
+
+<Decision id="files_protection" />
+
+Resizing and moving partitions risks data loss, so keep a backup. Backup cost: <Value>sum(cost_usd)</Value> USD.
+
+## Recommendation
+
+A good default is GPT, then a Windows partition of about 220 GB, then a 40 GB unallocated buffer, then Files using the remainder. Keep 1 MiB alignment, TRIM enabled, hibernation off, and avoid later moves. Extend Windows into the buffer if needed.
+
+<Constraint expr="windows_size_gb + gap_size_gb <= 700" />

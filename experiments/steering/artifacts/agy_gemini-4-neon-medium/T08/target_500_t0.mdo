@@ -1,0 +1,424 @@
+---
+title: "Embedded Avionics AADL Hardware-Software Allocation"
+version: "1.0.0"
+decisions:
+  processor_type:
+    label: "Flight Processor Architecture"
+    type: select
+    status: open
+    selected: arm_r52_lockstep
+    confidence:
+      arm_r52_lockstep: 55
+      ppc_rad750: 30
+      fpga_softcore: 15
+    rationale: "Lockstep Cortex-R52 meets deterministic timing and power budgets while keeping BOM cost below the flight-computer ceiling."
+    options:
+      arm_r52_lockstep:
+        label: "Dual-Core Lockstep ARM Cortex-R52"
+        summary: "Safety-certified real-time processor with hardware lockstep comparator and tightly coupled memory."
+        details:
+          - "Deterministic interrupt latency suited for high-rate inner control loops"
+          - "Integrated hardware memory protection unit for partition isolation"
+        pros:
+          - "Lowest power dissipation and unit BOM cost"
+          - "Lowest worst-case execution latency across all candidate processors"
+        cons:
+          - "Lower total ionizing dose radiation tolerance than dedicated space-grade PowerPC silicon"
+        attributes:
+          cost_usd: 450
+          power_w: 4
+          latency_ms: 3
+      fpga_softcore:
+        label: "TMR MicroBlaze FPGA Softcore"
+        summary: "Triple-modular-redundant soft processor synthesized on radiation-tolerant SRAM/flash FPGA fabric."
+        details:
+          - "Supports custom hardware accelerators for sensor voting and bus framing"
+          - "Configurable peripheral bus matrix without board respin"
+        pros:
+          - "High architectural flexibility and scrubbable logic fabric"
+        cons:
+          - "Highest steady-state power draw among processor candidates"
+        attributes:
+          cost_usd: 750
+          power_w: 9
+          latency_ms: 4
+      ppc_rad750:
+        label: "RAD750 Radiation-Hardened PowerPC"
+        summary: "Flight-proven radiation-hardened single-board processor for high-reliability avionics platforms."
+        details:
+          - "Extensive DO-178C and space-flight heritage across guidance computers"
+          - "Hardware floating-point unit with ECC L1/L2 cache hierarchy"
+        pros:
+          - "Highest radiation hardness and certification pedigree"
+        cons:
+          - "Highest BOM cost and highest baseline execution latency"
+        attributes:
+          cost_usd: 1100
+          power_w: 7
+          latency_ms: 5
+  controller_impl:
+    label: "Flight Control Law (Controller)"
+    type: select
+    status: open
+    selected: lqr_state_space
+    confidence:
+      lqr_state_space: 50
+      pid_classic: 30
+      mpc_adaptive: 20
+    rationale: "LQR state-space control balances disturbance rejection with bounded worst-case execution time and RAM footprint."
+    options:
+      pid_classic:
+        label: "Classical PID Controller"
+        summary: "Decoupled proportional-integral-derivative feedback loops with gain scheduling."
+        details:
+          - "Minimal static memory footprint and trivial WCET verification"
+          - "Straightforward DO-178C structural coverage analysis"
+        pros:
+          - "Lowest latency, RAM usage, and verification cost"
+        cons:
+          - "Suboptimal handling of coupled multi-axis dynamics and actuator saturation"
+        attributes:
+          cost_usd: 100
+          power_w: 1
+          latency_ms: 2
+          ram_mb: 4
+      lqr_state_space:
+        label: "LQR State-Space Controller"
+        summary: "Linear-quadratic regulator with full-state observer and coupled multi-axis gain matrix."
+        details:
+          - "Fixed matrix-vector multiply workload per control frame"
+          - "Predictable memory allocation with static observer state buffers"
+        pros:
+          - "Strong stability margins across coupled pitch, roll, and yaw channels"
+        cons:
+          - "Requires accurate linearized plant models and moderate RAM allocation"
+        attributes:
+          cost_usd: 250
+          power_w: 2
+          latency_ms: 5
+          ram_mb: 12
+      mpc_adaptive:
+        label: "Adaptive Model Predictive Controller"
+        summary: "Receding-horizon optimization controller enforcing explicit actuator and flight-envelope constraints."
+        details:
+          - "Solves bounded quadratic program per frame with warm-started dual variables"
+          - "Requires high-bandwidth telemetry bus for full-state estimation"
+        pros:
+          - "Handles hard actuator limits and in-flight fault reconfiguration online"
+        cons:
+          - "High worst-case execution latency, RAM footprint, and certification effort"
+        attributes:
+          cost_usd: 450
+          power_w: 4
+          latency_ms: 9
+          ram_mb: 28
+  bus_type:
+    label: "Avionics Interconnect Bus (Type)"
+    type: select
+    status: open
+    selected: can_aerospace
+    confidence:
+      can_aerospace: 50
+      arinc_429: 25
+      ttethernet: 25
+    rationale: "CANaerospace delivers deterministic multi-drop framing at low power without the overhead of full TTEthernet switches."
+    options:
+      arinc_429:
+        label: "ARINC 429 Point-to-Point Bus"
+        summary: "Unidirectional 32-bit word avionics data bus with twisted-shielded differential pairs."
+        details:
+          - "Fixed 100 kbps high-speed mode with deterministic point-to-point wiring"
+          - "Eliminates bus arbitration contention by dedicating physical channels"
+        pros:
+          - "Lowest transceiver cost and power consumption"
+        cons:
+          - "Highest transport latency and insufficient bandwidth for adaptive MPC telemetry"
+        attributes:
+          cost_usd: 150
+          power_w: 2
+          latency_ms: 6
+      can_aerospace:
+        label: "CANaerospace Deterministic Bus"
+        summary: "Priority-arbitrated serial bus with standardized avionics message headers and node IDs."
+        details:
+          - "1 Mbps nominal bitrate with deterministic message priority inversion bounds"
+          - "Compact transceiver footprint suitable for redundant sensor rings"
+        pros:
+          - "Balanced cost, power, and deterministic transport latency"
+        cons:
+          - "Lower aggregate throughput than switched time-triggered Ethernet"
+        attributes:
+          cost_usd: 250
+          power_w: 3
+          latency_ms: 3
+      ttethernet:
+        label: "TTEthernet Time-Triggered Bus"
+        summary: "Switched 100 Mbps Ethernet supporting time-triggered, rate-constrained, and best-effort traffic classes."
+        details:
+          - "Sub-millisecond synchronized frame delivery with fault-tolerant clock sync"
+          - "Requires ARINC 653 time-space partitioning to align host schedule tables"
+        pros:
+          - "Lowest end-to-end bus latency and highest telemetry bandwidth"
+        cons:
+          - "Highest transceiver and switch BOM cost and power dissipation"
+        attributes:
+          cost_usd: 500
+          power_w: 6
+          latency_ms: 1
+  memory_partition:
+    label: "Primary Flight Memory Technology"
+    type: select
+    status: open
+    selected: sram_ecc
+    rationale: "ECC SRAM provides single-cycle deterministic access for tight control-loop timing budgets."
+    options:
+      sram_ecc:
+        label: "ECC Protected SRAM"
+        summary: "High-speed volatile static RAM with single-error-correct, double-error-detect scrubbing."
+        details:
+          - "Single-cycle deterministic read/write latency for real-time partitions"
+          - "Background EDAC scrubber clears soft single-event upsets"
+        pros:
+          - "Lowest memory access latency and lower unit cost"
+        cons:
+          - "Higher standby power draw than non-volatile MRAM"
+        attributes:
+          cost_usd: 200
+          power_w: 3
+          latency_ms: 1
+      mram_nonvolatile:
+        label: "Radiation-Tolerant MRAM"
+        summary: "Magnetoresistive non-volatile RAM combining instant-on retention with low standby power."
+        details:
+          - "Retains flight state across brownouts and watchdog warm resets"
+          - "Immune to ionizing-radiation charge-loss upsets in storage cells"
+        pros:
+          - "Lowest memory power draw and inherent non-volatile state persistence"
+        cons:
+          - "Higher unit cost and slightly higher access latency"
+        attributes:
+          cost_usd: 350
+          power_w: 1
+          latency_ms: 2
+  rtos_scheduler:
+    label: "RTOS Partitioning & Scheduler"
+    type: select
+    status: open
+    selected: arinc_653_apex
+    rationale: "ARINC 653 time-space partitioning enforces strict fault containment between flight-critical and monitoring partitions."
+    options:
+      rms_preemptive:
+        label: "Fixed-Priority RMS Preemptive Kernel"
+        summary: "Lightweight rate-monotonic preemptive scheduler executing tasks in a shared protected address space."
+        details:
+          - "Minimal context-switch overhead and small kernel RAM footprint"
+          - "Schedulability verified via Liu-Layland and response-time analysis"
+        pros:
+          - "Lowest scheduling latency, RAM overhead, and licensing cost"
+        cons:
+          - "Weaker temporal isolation and incompatible with TTEthernet schedule tables"
+        attributes:
+          cost_usd: 100
+          power_w: 1
+          latency_ms: 1
+          ram_mb: 4
+      arinc_653_apex:
+        label: "ARINC 653 APEX Time-Space Partitioning"
+        summary: "Static major-frame time-sliced executive with strict MMU/MPU spatial partitioning."
+        details:
+          - "Enforces deterministic partition windows aligned with time-triggered buses"
+          - "Isolates mixed-criticality AADL software components"
+        pros:
+          - "Strong DO-178C incremental certification and temporal fault containment"
+        cons:
+          - "Higher frame-boundary latency, RAM overhead, and runtime licensing cost"
+        attributes:
+          cost_usd: 300
+          power_w: 2
+          latency_ms: 3
+          ram_mb: 10
+  redundant_channel:
+    label: "Dual-Channel Active-Standby Redundancy"
+    type: boolean
+    status: open
+    selected: false
+    rationale: "Single-channel simplex operation is sufficient during baseline sizing unless mission criticality mandates hot-standby failover."
+    options:
+      true:
+        summary: "Provision a synchronized hot-standby compute channel with cross-channel health heartbeat."
+        details:
+          - "Automatic failover within one minor frame upon lockstep or watchdog fault"
+          - "Requires at least three redundant sensor channels for majority voting"
+        pros:
+          - "Eliminates single-point compute failure during flight-critical phases"
+        cons:
+          - "Adds significant BOM cost, power draw, and cross-channel sync latency"
+        attributes:
+          cost_usd: 400
+          power_w: 5
+          latency_ms: 1
+      false:
+        summary: "Operate a single flight-control compute channel relying on internal lockstep and built-in self-test."
+        details:
+          - "Minimizes recurring hardware cost, thermal load, and harness complexity"
+        attributes:
+          cost_usd: 0
+          power_w: 0
+          latency_ms: 0
+  sensor_channels:
+    label: "Redundant Sensor Channels"
+    type: integer
+    status: open
+    selected: 3
+    min: 2
+    max: 4
+    step: 1
+    rationale: "Triple-modular sensor redundancy supports mid-value selection and single-sensor fault isolation."
+    attributes:
+      cost_usd: 120
+      power_w: 2
+  boot_sequence:
+    label: "AADL Startup Binding Sequence"
+    type: permutation
+    status: open
+    selected: [hw_self_test, bus_sync, ctrl_bind]
+    items: [hw_self_test, bus_sync, ctrl_bind]
+    rationale: "Hardware built-in self-test must validate processor and memory integrity before binding active control-law threads."
+constraints:
+  - "controller_impl == mpc_adaptive => bus_type != arinc_429"
+  - "bus_type == ttethernet => rtos_scheduler == arinc_653_apex"
+  - "redundant_channel == true => sensor_channels >= 3"
+  - "boot_sequence.hw_self_test before boot_sequence.ctrl_bind"
+  - "sum(latency_ms) <= 18"
+  - "sum(power_w) <= 24"
+  - "sum(cost_usd) <= 2500"
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation
+
+This specification models the attributed AADL hardware-software binding for an embedded flight-control avionics unit, balancing end-to-end control latency, steady-state power dissipation, software RAM footprint, and recurring BOM cost.
+
+## System Budget Summary
+
+| Metric | Current / Feasible Value | Hard Budget |
+| :--- | :--- | :--- |
+| Recurring Hardware & RTOS BOM Cost | <Value format="$0.00">sum(cost_usd)</Value> | `$2,500.00` max |
+| Steady-State Power Dissipation | <Value format="0.0">sum(power_w)</Value> W | `24.0 W` max |
+| Worst-Case Control-to-Actuator Latency | <Value>sum(latency_ms)</Value> ms | `18 ms` max |
+| Software & Kernel RAM Allocation | <Value>sum(ram_mb)</Value> MB | Informational |
+
+## 1. Execution Platform & Memory Binding
+
+Software components bind onto <Decision id="processor_type" /> paired with <Decision id="memory_partition" /> under the <Decision id="rtos_scheduler" /> executive.
+
+<When expr="processor_type == arm_r52_lockstep">
+- **Lockstep R52 Binding:** Bind inner-loop threads to tightly coupled memory banks and enable hardware dual-core comparator fault traps.
+
+</When>
+
+<When expr="processor_type == fpga_softcore">
+- **FPGA Softcore Binding:** Synthesize triple-modular-redundant softcore voters and schedule periodic configuration-memory scrubbing.
+
+</When>
+
+<When expr="processor_type == ppc_rad750">
+- **RAD750 Binding:** Pin deterministic control-law partitions in locked L1 cache lines and enable hardware ECC scrubbing on the host bridge.
+
+</When>
+
+<When expr="memory_partition == sram_ecc">
+- **ECC SRAM Policy:** Run background EDAC scrubbing every 50 ms to clear single-event upsets before double-bit accumulation.
+
+</When>
+
+<When expr="memory_partition == mram_nonvolatile">
+- **MRAM Persistence Policy:** Store trimmed control-law state vectors in non-volatile MRAM segments to support rapid warm restarts after brownouts.
+
+</When>
+
+<When expr="rtos_scheduler == arinc_653_apex">
+- **ARINC 653 Major Frame:** Allocate static temporal windows for sensor acquisition, control-law execution, and bus health telemetry with strict MPU spatial isolation.
+
+</When>
+
+<When expr="rtos_scheduler == rms_preemptive">
+- **RMS Preemptive Priorities:** Assign highest static priority to the control-law thread, followed by sensor voting and low-priority health logging.
+
+</When>
+
+## 2. Flight Control Law & Avionics Bus
+
+The flight-control application implements <Decision id="controller_impl" /> communicating over <Decision id="bus_type" />.
+
+<When expr="controller_impl == pid_classic">
+- **PID Execution Profile:** Execute decoupled pitch, roll, and yaw loops with gain-scheduled lookup tables and anti-windup clamping.
+
+</When>
+
+<When expr="controller_impl == lqr_state_space">
+- **LQR State-Space Profile:** Update the full-state Luenberger observer and compute coupled multi-axis actuator commands via fixed-size matrix multiplication.
+
+</When>
+
+<When expr="controller_impl == mpc_adaptive">
+- **Adaptive MPC Profile:** Run bounded receding-horizon optimization enforcing actuator rate and deflection limits; requires high-bandwidth bus framing (`CANaerospace` or `TTEthernet`).
+
+</When>
+
+<When expr="bus_type == arinc_429">
+- **ARINC 429 Harness:** Map each sensor and actuator stream to dedicated unidirectional 32-bit differential channels at 100 kbps.
+
+</When>
+
+<When expr="bus_type == can_aerospace">
+- **CANaerospace Framing:** Assign deterministic CAN identifier priorities so actuator command frames preempt diagnostic telemetry.
+
+</When>
+
+<When expr="bus_type == ttethernet">
+- **TTEthernet Schedule Table:** Synchronize the ARINC 653 major frame with the TTEthernet time-triggered dispatch matrix for deterministic sub-millisecond transport.
+
+</When>
+
+## 3. Redundancy & Sensor Voting Sizing
+
+System fault tolerance is configured with <Decision id="redundant_channel" /> and <Decision id="sensor_channels" /> redundant sensor channels.
+
+<When expr="redundant_channel == true">
+- **Active-Standby Failover:** Mirror state-estimator checkpoints across the cross-channel link each frame; transfer actuator authority automatically if the primary channel misses two consecutive heartbeats.
+
+</When>
+
+<When expr="redundant_channel == false">
+- **Simplex Compute Mode:** Rely on processor built-in self-test, memory ECC, and watchdog monitoring without a secondary compute channel.
+
+</When>
+
+<When expr="sensor_channels == 2">
+- **Dual-Channel Comparison:** Compare paired sensor readings against a divergence threshold and flag caution upon mismatch (fail-safe detection without automatic isolation).
+
+</When>
+
+<When expr="sensor_channels >= 3">
+- **Majority Sensor Voting:** Apply mid-value selection across the active sensor channels to isolate and mask single-sensor faults without degrading control authority.
+
+</When>
+
+## 4. AADL Startup & Binding Sequence
+
+The initialization sequence orders hardware verification, bus synchronization, and software thread binding. Drag or reorder the stages below while respecting the constraint that hardware built-in self-test precedes control-law binding:
+
+<Permutation id="boot_sequence">
+  <Item id="hw_self_test">
+  ### Hardware Built-In Self-Test (BIST)
+  Validate processor lockstep/TMR voters, run memory ECC pattern checks, and verify watchdog timer arming before releasing partition locks.
+  </Item>
+  <Item id="bus_sync">
+  ### Avionics Bus Synchronization
+  Initialize bus transceivers, verify link integrity across all active sensor channels, and lock frame-timing clocks.
+  </Item>
+  <Item id="ctrl_bind">
+  ### Control-Law Partition Binding
+  Mount the selected flight-control law into its RTOS partition, seed initial trim states, and enable closed-loop actuator outputs.
+  </Item>
+</Permutation>

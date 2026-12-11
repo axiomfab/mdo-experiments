@@ -1,0 +1,190 @@
+---
+title: "Budgeted 5-Day Itinerary: Key West to Indiana ($2000)"
+version: "0.1.0"
+decisions:
+  transport:
+    label: "Transport mode (Key West to Indiana and back)"
+    status: open
+    selected: null
+    rationale: "Largest single cost driver. Key West (EYW) is remote, so a flight is the practical way to reach Indiana in 5 days."
+    options:
+      fly_indy:
+        label: "Fly EYW to Indianapolis (connecting), rental car in Indiana"
+        summary: "Round-trip fare plus a 4-day rental car"
+        pros: ["Fastest", "Car allows two-city travel"]
+        cons: ["Highest fixed cost"]
+        attributes:
+          cost_usd: 900
+          travel_hours: 14
+          has_car: true
+      fly_bus:
+        label: "Fly to Indianapolis, intercity bus between cities"
+        summary: "Round-trip fare plus bus tickets"
+        pros: ["Cheaper than renting a car"]
+        cons: ["Limited schedules"]
+        attributes:
+          cost_usd: 700
+          travel_hours: 16
+          has_car: false
+      drive:
+        label: "Drive Key West to Indiana"
+        summary: "About 1,400 miles each way, with fuel and overnight stops"
+        pros: ["Flexible once in Indiana"]
+        cons: ["About 40 driving hours round trip", "Leaves little time in Indiana"]
+        attributes:
+          cost_usd: 650
+          travel_hours: 40
+          has_car: true
+  lodging:
+    label: "Accommodation tier (4 nights)"
+    status: open
+    selected: null
+    options:
+      budget:
+        label: "Budget motel"
+        attributes:
+          cost_usd: 400
+          comfort: 1
+      midscale:
+        label: "Midscale hotel"
+        attributes:
+          cost_usd: 600
+          comfort: 2
+      upscale:
+        label: "Upscale hotel"
+        attributes:
+          cost_usd: 900
+          comfort: 3
+  dining:
+    label: "Dining package (5 days)"
+    status: open
+    selected: null
+    options:
+      thrifty:
+        label: "Casual and self-catered"
+        attributes:
+          cost_usd: 250
+      mixed:
+        label: "Mix of casual and sit-down"
+        attributes:
+          cost_usd: 400
+      premium:
+        label: "Sit-down restaurants"
+        attributes:
+          cost_usd: 600
+  activities:
+    label: "Activity package"
+    status: open
+    selected: null
+    options:
+      minimal:
+        label: "Free parks and walking tours"
+        attributes:
+          cost_usd: 60
+      standard:
+        label: "Museums and one paid attraction per city"
+        attributes:
+          cost_usd: 180
+      deluxe:
+        label: "Guided tours and events"
+        attributes:
+          cost_usd: 350
+  travel_insurance:
+    label: "Buy travel insurance?"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        label: "Yes"
+        attributes:
+          cost_usd: 80
+      false:
+        label: "No"
+        attributes:
+          cost_usd: 0
+  extra_days_city_a:
+    label: "Nights in the first Indiana city (of 4 total)"
+    type: integer
+    min: 1
+    max: 3
+    step: 1
+    status: open
+    selected: null
+    attributes:
+      cost_usd: 0
+  city_order:
+    label: "City visiting order"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      indianapolis:
+        label: "Indianapolis"
+      bloomington:
+        label: "Bloomington"
+constraints:
+  - "sum(cost_usd) <= 2000"
+  - "transport.drive => lodging.budget or lodging.midscale"
+  - "transport.drive => activities.minimal or activities.standard"
+  - "lodging.upscale => dining.thrifty or dining.mixed"
+  - "activities.deluxe => not dining.premium"
+  - "transport.fly_bus => city_order.indianapolis before city_order.bloomington"
+---
+
+# Budgeted 5-Day Itinerary: Key West to Indiana
+
+**Trip:** March 10–14, 2022. The trip starts in Key West and covers two Indiana cities. The budget is **$2,000**.
+
+## 1. Getting there
+
+<Decision id="transport" />
+
+<When expr="transport.fly_indy">
+You fly out of Key West with a connection and pick up a rental car in Indianapolis. The car covers travel between the two cities.
+</When>
+<When expr="transport.fly_bus">
+You fly to Indianapolis and take intercity buses. Plan around the bus schedules and start in Indianapolis, the hub.
+</When>
+<When expr="transport.drive">
+The drive takes about 40 hours round trip, so you spend little time in Indiana. Keep lodging and activities modest.
+</When>
+
+## 2. Where to stay
+
+<Decision id="lodging" />
+
+## 3. Eating and activities
+
+<Decision id="dining" />
+
+<Decision id="activities" />
+
+<Decision id="travel_insurance" />
+
+## 4. Sequencing
+
+<Decision id="extra_days_city_a" />
+
+<Decision id="city_order" />
+
+<Permutation id="city_order">
+<Item id="indianapolis">Indianapolis: the Children's Museum, Indianapolis Motor Speedway and the downtown canal walk.</Item>
+<Item id="bloomington">Bloomington: Indiana University campus, Lake Monroe and the downtown dining district.</Item>
+</Permutation>
+
+## 5. Budget
+
+Transport: $<Value>transport.cost_usd</Value>. Lodging: $<Value>lodging.cost_usd</Value>.
+Total planned spend: $<Value>sum(cost_usd)</Value> against a ceiling of $2,000.
+
+<Constraint expr="sum(cost_usd) <= 2000" />
+
+<When expr="lodging.upscale">
+The upscale lodging tier needs a thrifty or mixed dining package to stay under budget.
+</When>
+<When expr="activities.deluxe">
+The deluxe activities package rules out premium dining.
+</When>
+
+Choices: transport is <Choice id="transport" />, lodging is <Choice id="lodging" />, dining is <Choice id="dining" />, and activities are <Choice id="activities" />.

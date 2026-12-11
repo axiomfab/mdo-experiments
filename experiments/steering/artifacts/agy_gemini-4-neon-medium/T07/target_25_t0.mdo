@@ -1,0 +1,330 @@
+---
+title: "Attributed Bicycle Bill of Materials (Cost and Mass Sizing)"
+version: "0.1.0"
+decisions:
+  frame:
+    label: "Frame Material"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      aluminum_alloy: 65
+      carbon_fiber: 35
+    rationale: "Aluminum preserves rear rack mounting eyelets and budget headroom, while carbon fiber reduces chassis mass by 0.60 kg."
+    options:
+      aluminum_alloy:
+        label: "6061 Aluminum Alloy"
+        summary: "Hydroformed alloy frame with threaded rear rack eyelets and disc or rim mount variants."
+        details:
+          - "Supports rear cargo rack mounting up to 25 kg payload"
+          - "1.70 kg bare frame mass at $280.00 BOM cost"
+        pros:
+          - "Lower unit cost leaves room for tubeless wheels or commuter accessories"
+          - "Compatible with bolt-on rear cargo racks"
+        cons:
+          - "0.60 kg heavier than the carbon chassis"
+        attributes:
+          cost_usd: 280.0
+          weight_kg: 1.7
+      carbon_fiber:
+        label: "Toray T700 Carbon Fiber"
+        summary: "Monocoque composite road and gravel frame optimized for low mass and vibration damping."
+        details:
+          - "1.10 kg bare frame mass at $590.00 BOM cost"
+          - "No threaded rear rack eyelets"
+        pros:
+          - "Lowest chassis mass for climbing and acceleration"
+        cons:
+          - "Cannot mount a bolt-on rear cargo rack"
+          - "Consumes nearly half of the $1,260.00 BOM cost ceiling"
+        attributes:
+          cost_usd: 590.0
+          weight_kg: 1.1
+  drivetrain:
+    label: "Drivetrain Group"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      shimano_105: 55
+      sram_apex_1x: 45
+    rationale: "A 2x11 road group gives tighter cadence steps, whereas a 1x11 gravel group saves 0.40 kg and $80.00 while pairing with 32 mm tires."
+    options:
+      shimano_105:
+        label: "2x11 Road Drivetrain"
+        summary: "Dual-chainring 50/34T crankset with 11-32T cassette for high-speed road cadence."
+        details:
+          - "2.40 kg complete groupset mass at $340.00"
+          - "Supports both 28 mm road and 32 mm all-road tires"
+        pros:
+          - "Closer gear ratios for sustained tarmac pacing"
+          - "Compatible with both rim and hydraulic disc brake builds"
+        cons:
+          - "0.40 kg heavier and $80.00 more expensive than the 1x11 group"
+        attributes:
+          cost_usd: 340.0
+          weight_kg: 2.4
+      sram_apex_1x:
+        label: "1x11 Gravel Drivetrain"
+        summary: "Clutch-stabilized single-chainring 42T drivetrain with wide-range 11-42T cassette."
+        details:
+          - "2.00 kg complete groupset mass at $260.00"
+          - "Specified with 32 mm all-road tires and hydraulic disc brakes"
+        pros:
+          - "Eliminates front derailleur complexity and saves 0.40 kg"
+          - "Frees $80.00 in the BOM budget for wheelset or accessory upgrades"
+        cons:
+          - "Requires 32 mm tire clearance and disc brake calipers"
+        attributes:
+          cost_usd: 260.0
+          weight_kg: 2.0
+  wheelset:
+    label: "Wheelset"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      alloy_clincher: 70
+      carbon_tubeless: 30
+    rationale: "Carbon tubeless wheels save 0.80 kg of rotating mass, which is the only way an aluminum build can carry a rear rack under the 7.25 kg cap."
+    options:
+      alloy_clincher:
+        label: "Alloy Clincher Wheelset"
+        summary: "32-spoke aluminum box-section rims with brass nipples and sealed cartridge hubs."
+        details:
+          - "2.15 kg wheelset mass at $210.00"
+          - "Available in both rim-brake and centerlock disc-brake hub builds"
+        pros:
+          - "Lowest wheelset cost and easy roadside tube repair"
+        cons:
+          - "0.80 kg heavier than the carbon tubeless wheelset"
+        attributes:
+          cost_usd: 210.0
+          weight_kg: 2.15
+      carbon_tubeless:
+        label: "Carbon Tubeless Wheelset"
+        summary: "38 mm deep tubeless-ready carbon rims laced to centerlock disc hubs."
+        details:
+          - "1.35 kg wheelset mass at $480.00"
+          - "Disc-brake only rim profile (no machined rim-brake track)"
+        pros:
+          - "Saves 0.80 kg of rotational mass"
+          - "Creates enough mass margin on aluminum builds to fit a rear cargo rack"
+        cons:
+          - "Requires hydraulic disc brakes and adds $270.00 to BOM cost"
+        attributes:
+          cost_usd: 480.0
+          weight_kg: 1.35
+  brakes:
+    label: "Brake System"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      hydraulic_disc: 65
+      mechanical_rim: 35
+    rationale: "Hydraulic disc brakes unlock 32 mm tires and carbon tubeless wheels, while mechanical rim brakes save $110.00 and 0.32 kg on 28 mm road builds."
+    options:
+      mechanical_rim:
+        label: "Dual-Pivot Rim Brakes"
+        summary: "Cable-actuated alloy dual-pivot calipers with road brake pads."
+        details:
+          - "0.40 kg system mass at $75.00"
+          - "Maximum caliper clearance of 28 mm tire width"
+        pros:
+          - "Saves $110.00 and 0.32 kg over hydraulic disc brakes"
+        cons:
+          - "Restricted to 28 mm tires and alloy clincher rims"
+        attributes:
+          cost_usd: 75.0
+          weight_kg: 0.4
+      hydraulic_disc:
+        label: "Hydraulic Disc Brakes"
+        summary: "Flat-mount dual-piston hydraulic calipers with 160 mm stainless rotors."
+        details:
+          - "0.72 kg system mass at $185.00"
+          - "Consistent wet-weather modulation and clearance for 32 mm tires"
+        pros:
+          - "Required for carbon tubeless wheelsets and 32 mm tire clearance"
+        cons:
+          - "Adds $110.00 and 0.32 kg over rim brakes"
+        attributes:
+          cost_usd: 185.0
+          weight_kg: 0.72
+  tire_width_mm:
+    label: "Tire Width (mm)"
+    type: integer
+    status: open
+    selected: null
+    min: 28
+    max: 32
+    step: 4
+    rationale: "28 mm tires fit rim-brake calipers for fast road builds; 32 mm tires pair with disc brakes and 1x11 gravel drivetrains."
+  light:
+    label: "Integrated LED Light"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 55
+      false: 45
+    rationale: "Required whenever a rear cargo rack is installed for commuter visibility."
+    options:
+      true:
+        summary: "USB-rechargeable 400-lumen front and rear LED lighting kit."
+        details:
+          - "Adds $19.99 and 0.25 kg to the BOM"
+        attributes:
+          cost_usd: 19.99
+          weight_kg: 0.25
+      false:
+        summary: "Omit integrated lighting kit to minimize cost and mass."
+        attributes:
+          cost_usd: 0
+          weight_kg: 0
+  rack:
+    label: "Rear Cargo Rack"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 25
+      false: 75
+    rationale: "Tubular alloy pannier rack for commuting; requires an aluminum frame, integrated LED light, and sufficient mass headroom."
+    options:
+      true:
+        summary: "Bolt-on rear tubular alloy pannier rack rated to 25 kg."
+        details:
+          - "Adds $34.50 and 1.20 kg to the BOM"
+          - "Requires aluminum frame eyelets and integrated LED lighting"
+        attributes:
+          cost_usd: 34.5
+          weight_kg: 1.2
+      false:
+        summary: "Omit rear cargo rack for a lighter road or gravel build."
+        attributes:
+          cost_usd: 0
+          weight_kg: 0
+  bell:
+    label: "Handlebar Safety Bell"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 50
+      false: 50
+    rationale: "Compact brass handlebar bell for shared-path compliance at minimal cost and mass."
+    options:
+      true:
+        summary: "Low-profile brass striker bell mounted to the handlebar clamp."
+        details:
+          - "Adds $4.75 and 0.05 kg to the BOM"
+        attributes:
+          cost_usd: 4.75
+          weight_kg: 0.05
+      false:
+        summary: "Omit handlebar bell for clean cockpit routing."
+        attributes:
+          cost_usd: 0
+          weight_kg: 0
+constraints:
+  - "brakes == mechanical_rim => tire_width_mm == 28"
+  - "drivetrain == sram_apex_1x => tire_width_mm == 32"
+  - "wheelset == carbon_tubeless => brakes == hydraulic_disc"
+  - "frame == carbon_fiber => rack == false"
+  - "rack == true => light == true"
+  - "sum(cost_usd) <= 1260"
+  - "sum(weight_kg) <= 7.25"
+---
+
+# Attributed Bicycle Bill of Materials (Cost and Mass Sizing)
+
+This specification models a bicycle bill of materials (BOM) adapted from the ClaferMoo `Bike.cfr` benchmark, pairing decimal component costs (`cost_usd`) and masses (`weight_kg`) with mechanical compatibility rules and hard system budgets.
+
+## Live BOM Totals and Hard Budgets
+
+- **Total BOM Cost:** <Value expr="sum(cost_usd)" format="$0.00" /> (budget ceiling: `$1,260.00`)
+- **Total Assembly Mass:** <Value expr="sum(weight_kg)" format="0.00" /> kg (mass ceiling: `7.25 kg`)
+- **Core Chassis & Rolling Subtotal:** <Value expr="frame.cost_usd + drivetrain.cost_usd + wheelset.cost_usd + brakes.cost_usd" format="$0.00" /> and <Value expr="frame.weight_kg + drivetrain.weight_kg + wheelset.weight_kg + brakes.weight_kg" format="0.00" /> kg
+- **Accessory Package Subtotal:** <Value expr="light.cost_usd + rack.cost_usd + bell.cost_usd" format="$0.00" /> and <Value expr="light.weight_kg + rack.weight_kg + bell.weight_kg" format="0.00" /> kg
+
+<Constraint expr="sum(cost_usd) <= 1260" />
+
+<Constraint expr="sum(weight_kg) <= 7.25" />
+
+## 1. Frame and Drivetrain Architecture
+
+The build pairs a <Decision id="frame" /> chassis with a <Decision id="drivetrain" /> groupset.
+
+<When expr="frame == aluminum_alloy">
+- **Aluminum Chassis Configuration:** Uses threaded seatstay and dropout eyelets, enabling rear rack installation whenever the remaining mass budget permits.
+
+</When>
+
+<When expr="frame == carbon_fiber">
+- **Carbon Chassis Configuration:** Saves `0.60 kg` over aluminum at `$590.00`, leaving `$670.00` for all remaining components and prohibiting bolt-on rear racks.
+
+</When>
+
+<When expr="drivetrain == shimano_105">
+- **2x11 Road Groupset:** Delivers tight cadence steps across `28 mm` or `32 mm` tires and remains compatible with both mechanical rim and hydraulic disc brakes.
+
+</When>
+
+<When expr="drivetrain == sram_apex_1x">
+- **1x11 Gravel Groupset:** Removes the front derailleur to save `0.40 kg` and `$80.00`, and locks the rolling chassis to `32 mm` tires with hydraulic disc brakes.
+
+</When>
+
+## 2. Wheelset, Brakes, and Tire Clearance
+
+Rolling hardware combines <Decision id="wheelset" />, <Decision id="brakes" />, and <Decision id="tire_width_mm" /> mm tires.
+
+<When expr="wheelset == alloy_clincher">
+- **Alloy Clincher Spec:** Keeps wheelset cost at `$210.00` across both rim-brake and disc-brake builds, at a `2.15 kg` rotational mass penalty.
+
+</When>
+
+<When expr="wheelset == carbon_tubeless">
+- **Carbon Tubeless Spec:** Cuts `0.80 kg` from the wheelset (`1.35 kg`, `$480.00`) and requires flat-mount hydraulic disc brakes; under the `$1,260.00` cap, this wheelset is only budget-feasible on an aluminum 1x11 build.
+
+</When>
+
+<When expr="brakes == mechanical_rim">
+- **Rim Brake Clearance:** Dual-pivot calipers cap tire width at `28 mm` and require machined alloy clincher braking tracks.
+
+</When>
+
+<When expr="brakes == hydraulic_disc">
+- **Hydraulic Disc Clearance:** Supports both `28 mm` and `32 mm` tires as well as disc-specific carbon tubeless wheelsets.
+
+</When>
+
+<When expr="tire_width_mm == 28">
+- **28 mm Road Tire Envelope:** Optimized for lower aerodynamic drag on tarmac and required for dual-pivot rim calipers.
+
+</When>
+
+<When expr="tire_width_mm == 32">
+- **32 mm All-Road Tire Envelope:** Provides higher air volume for rough pavement and gravel; requires hydraulic disc brakes.
+
+</When>
+
+## 3. Commuter and Safety Accessories
+
+Optional accessories mirror the decimal-attributed features in `Bike.cfr`: <Decision id="light" />, <Decision id="rack" />, and <Decision id="bell" />.
+
+<When expr="rack == true">
+- **Loaded Commuter Package:** Installing the `1.20 kg` rear cargo rack mandates the integrated LED lighting kit (`+0.25 kg`, `+$19.99`) and requires the lightweight aluminum + 1x11 + carbon tubeless base build to stay within `7.25 kg` and `$1,260.00`.
+
+</When>
+
+<When expr="light == true">
+- **Active Lighting Included:** Front and rear 400-lumen USB-rechargeable LEDs are wired into the BOM (`$19.99`, `0.25 kg`).
+
+</When>
+
+<When expr="bell == true">
+- **Audible Warning Device Included:** Brass handlebar safety bell added to cockpit hardware (`$4.75`, `0.05 kg`).
+
+</When>

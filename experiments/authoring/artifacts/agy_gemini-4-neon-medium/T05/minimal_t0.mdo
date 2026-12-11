@@ -1,0 +1,514 @@
+---
+title: "Automotive Subsystem Configuration Specification (Car4D BOM & Sizing)"
+version: "0.1.0"
+decisions:
+  abs:
+    label: "Anti-Lock Braking System (ABS)"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Required for baseline active braking safety and mandatory foundation for Forward Collision Avoidance."
+    options:
+      true:
+        label: "ABS Equipped"
+        summary: "Four-channel hydraulic ABS modulator with wheel-speed sensors."
+        pros:
+          - "Prevents wheel lockup under emergency braking"
+          - "Enables electronic brake-force actuation for FCA"
+        cons:
+          - "Adds hydraulic control unit cost and curb mass"
+        attributes:
+          cost: 2
+          mass: 1
+          comfort: 1
+          fuel: 0
+      false:
+        label: "No ABS"
+        summary: "Conventional passive hydraulic braking circuit without wheel-slip modulation."
+        pros:
+          - "Zero BOM cost and mass overhead"
+        cons:
+          - "Disqualifies Forward Collision Avoidance and Adaptive Cruise Control"
+        attributes:
+          cost: 0
+          mass: 0
+          comfort: 0
+          fuel: 0
+
+  transmission:
+    label: "Transmission Architecture"
+    type: select
+    status: open
+    selected: automatic
+    rationale: "Automatic transmission increases cabin comfort and unlocks Adaptive Cruise Control and hybrid powertrains at higher cost and fuel draw."
+    confidence:
+      automatic: 0.7
+      manual: 0.3
+    options:
+      automatic:
+        label: "Automatic Transmission"
+        summary: "Electronically controlled 8-speed automatic gearbox with torque-converter lockup."
+        pros:
+          - "Higher ride comfort in urban stop-and-go traffic"
+          - "Compatible with Adaptive Cruise Control and parallel hybrid powertrain"
+        cons:
+          - "Higher unit cost and parasitic fuel consumption"
+        attributes:
+          cost: 4
+          mass: 1
+          comfort: 2
+          fuel: 2
+      manual:
+        label: "Manual Transmission"
+        summary: "6-speed synchronized manual gearbox with mechanical clutch."
+        pros:
+          - "Lower BOM cost and zero transmission fuel penalty"
+        cons:
+          - "Lower comfort rating"
+          - "Incompatible with Adaptive Cruise Control and hybrid powertrain"
+        attributes:
+          cost: 3
+          mass: 1
+          comfort: 1
+          fuel: 0
+
+  engine:
+    label: "Powertrain & Engine Unit"
+    type: select
+    status: open
+    selected: inline4_turbo
+    rationale: "Balances mid-range torque and unit cost against curb mass and fleet fuel targets."
+    confidence:
+      inline4_na: 0.25
+      inline4_turbo: 0.5
+      hybrid_e4: 0.25
+    options:
+      inline4_na:
+        label: "2.0L Naturally Aspirated I4"
+        summary: "Baseline port-injected four-cylinder engine optimized for low BOM cost."
+        pros:
+          - "Lowest powertrain cost and curb mass"
+        cons:
+          - "Modest NVH refinement and comfort score"
+        attributes:
+          cost: 6
+          mass: 5
+          comfort: 1
+          fuel: 3
+      inline4_turbo:
+        label: "1.6L Turbocharged Direct-Injection I4"
+        summary: "Downsized boosted four-cylinder offering balanced acceleration and cabin refinement."
+        pros:
+          - "Stronger comfort and drivability than naturally aspirated baseline"
+          - "Moderate cost and mass envelope"
+        cons:
+          - "Highest fuel consumption score among engine options"
+        attributes:
+          cost: 8
+          mass: 6
+          comfort: 2
+          fuel: 4
+      hybrid_e4:
+        label: "2.0L Parallel Hybrid I4 (400V)"
+        summary: "Atkinson-cycle four-cylinder paired with an integrated traction motor and 400V pack."
+        pros:
+          - "Lowest fuel consumption and highest powertrain comfort"
+          - "Provides 400V bus required for heat-pump HVAC"
+        cons:
+          - "Highest BOM cost and curb mass penalty"
+        attributes:
+          cost: 11
+          mass: 8
+          comfort: 3
+          fuel: 1
+
+  fca:
+    label: "Forward Collision Avoidance (FCA)"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Active longitudinal collision mitigation subsystem pairing perception sensing with automated emergency braking."
+    options:
+      true:
+        label: "FCA Enabled"
+        summary: "Active collision-avoidance ECU, brake-pressure pre-fill, and autonomous emergency braking."
+        pros:
+          - "Major comfort and driver-confidence uplift"
+          - "Required prerequisite for Adaptive Cruise Control"
+        cons:
+          - "Significant cost, mass, and electrical fuel load"
+          - "Mandates both a forward perception sensor and driver alert modality"
+        attributes:
+          cost: 5
+          mass: 2
+          comfort: 4
+          fuel: 2
+      false:
+        label: "FCA Omitted"
+        summary: "No forward collision avoidance controller or automated emergency braking."
+        pros:
+          - "Eliminates FCA, sensor, and alert BOM cost and mass"
+        cons:
+          - "Removes active safety comfort score and precludes ACC"
+        attributes:
+          cost: 0
+          mass: 0
+          comfort: 0
+          fuel: 0
+
+  sensor:
+    label: "Forward Perception Sensor"
+    type: select
+    status: open
+    selected: radar
+    rationale: "Exclusive choice group required when FCA is active; radar offers weather resilience at lower cost than solid-state LiDAR."
+    options:
+      none:
+        label: "No Forward Sensor"
+        summary: "No forward-facing perception hardware installed."
+        attributes:
+          cost: 0
+          mass: 0
+          comfort: 0
+          fuel: 0
+      radar:
+        label: "77 GHz Millimeter-Wave Radar"
+        summary: "Bumper-mounted long-range Doppler radar for vehicle-following and AEB."
+        pros:
+          - "Half the cost and mass of LiDAR"
+          - "All-weather velocity measurement"
+        cons:
+          - "Lower angular resolution for stationary roadside obstacles"
+        attributes:
+          cost: 3
+          mass: 1
+          comfort: 2
+          fuel: 1
+      lidar:
+        label: "Solid-State Front LiDAR"
+        summary: "High-resolution 3D point-cloud front sensor integrated into the grille fascia."
+        pros:
+          - "Superior pedestrian and stationary-object detection comfort"
+        cons:
+          - "Higher BOM cost and front-overhang mass"
+        attributes:
+          cost: 6
+          mass: 2
+          comfort: 3
+          fuel: 1
+
+  alert:
+    label: "Driver Collision Alert Modality"
+    type: select
+    status: open
+    selected: haptic
+    rationale: "Exclusive choice group for driver takeover warnings when FCA is enabled."
+    options:
+      none:
+        label: "No Collision Alert"
+        summary: "No dedicated FCA driver-warning actuator."
+        attributes:
+          cost: 0
+          mass: 0
+          comfort: 0
+          fuel: 0
+      audible:
+        label: "Audible Cabin Chime"
+        summary: "Instrument-cluster acoustic warning tone via cabin speaker bus."
+        pros:
+          - "Minimal cost and zero curb mass addition"
+        cons:
+          - "Can be masked by high cabin noise or media playback"
+        attributes:
+          cost: 1
+          mass: 0
+          comfort: 1
+          fuel: 0
+      haptic:
+        label: "Haptic Steering & Seat Actuator"
+        summary: "Tactile vibration motors in steering column and driver seat bolster."
+        pros:
+          - "Immediate, noise-independent driver alerting"
+          - "Higher perceived cabin refinement"
+        cons:
+          - "Adds actuator cost and harness mass"
+        attributes:
+          cost: 2
+          mass: 1
+          comfort: 2
+          fuel: 0
+
+  cruise_control:
+    label: "Cruise Control Subsystem"
+    type: select
+    status: open
+    selected: adaptive
+    rationale: "Adaptive Cruise Control leverages FCA radar/LiDAR and automatic gearing for highway comfort."
+    options:
+      none:
+        label: "No Cruise Control"
+        summary: "Manual throttle modulation only."
+        attributes:
+          cost: 0
+          mass: 0
+          comfort: 0
+          fuel: 0
+      standard:
+        label: "Standard Speed-Hold CC"
+        summary: "Fixed-speed longitudinal cruise controller without headway tracking."
+        pros:
+          - "Low BOM cost and works with manual or automatic transmissions"
+        cons:
+          - "Requires manual disengagement in traffic"
+        attributes:
+          cost: 2
+          mass: 1
+          comfort: 2
+          fuel: 1
+      adaptive:
+        label: "Adaptive Cruise Control (ACC)"
+        summary: "Stop-and-go headway-maintaining cruise control coupled to FCA."
+        pros:
+          - "Highest highway comfort score"
+        cons:
+          - "Requires Automatic Transmission and FCA"
+        attributes:
+          cost: 4
+          mass: 1
+          comfort: 4
+          fuel: 1
+
+  climate:
+    label: "Climate Control & HVAC"
+    type: select
+    status: open
+    selected: dual_zone
+    rationale: "Dual-zone automatic HVAC balances cabin thermal comfort against compressor fuel load."
+    options:
+      manual_ac:
+        label: "Single-Zone Manual A/C"
+        summary: "Mechanical blend-door air conditioning with fixed-displacement compressor."
+        pros:
+          - "Lowest HVAC cost and curb mass"
+        cons:
+          - "Basic thermal comfort with no automatic set-point tracking"
+        attributes:
+          cost: 2
+          mass: 2
+          comfort: 1
+          fuel: 1
+      dual_zone:
+        label: "Dual-Zone Automatic Climate"
+        summary: "Independent driver and passenger automatic temperature zones with cabin sensors."
+        pros:
+          - "Strong thermal comfort uplift for moderate cost"
+        cons:
+          - "Higher compressor fuel load than heat-pump architecture"
+        attributes:
+          cost: 4
+          mass: 3
+          comfort: 3
+          fuel: 2
+      heat_pump:
+        label: "400V Heat-Pump HVAC"
+        summary: "Electrified variable-speed heat pump drawing from the hybrid high-voltage bus."
+        pros:
+          - "Maximum thermal comfort with reduced fuel penalty"
+        cons:
+          - "Highest HVAC cost and requires Parallel Hybrid powertrain"
+        attributes:
+          cost: 6
+          mass: 3
+          comfort: 4
+          fuel: 1
+
+  infotainment:
+    label: "Cabin Infotainment & HMI"
+    type: select
+    status: open
+    selected: connected_nav
+    rationale: "Mid-tier connected navigation unit delivers strong usability without excessive BOM cost."
+    options:
+      basic_audio:
+        label: "Basic Audio & Bluetooth"
+        summary: "Monochrome radio head unit with hands-free Bluetooth audio."
+        attributes:
+          cost: 1
+          mass: 1
+          comfort: 1
+          fuel: 0
+      connected_nav:
+        label: "10-inch Connected Navigation"
+        summary: "Capacitive touchscreen head unit with smartphone projection and embedded nav."
+        attributes:
+          cost: 3
+          mass: 1
+          comfort: 3
+          fuel: 0
+      premium_cockpit:
+        label: "Panoramic Digital Cockpit"
+        summary: "Dual-display instrument and center stack with heads-up projection and 12-speaker amp."
+        attributes:
+          cost: 6
+          mass: 2
+          comfort: 4
+          fuel: 1
+
+  heated_seat_zones:
+    label: "Heated Seat Zones"
+    type: integer
+    status: open
+    selected: 2
+    min: 0
+    max: 4
+    step: 1
+    rationale: "Number of individually heated cabin seating positions (0 = none, 2 = front row, 4 = front and rear rows)."
+    attributes:
+      cost: 1
+      mass: 1
+      comfort: 1
+      fuel: 0
+
+  assembly_order:
+    label: "Final Line Integration & Calibration Sequence"
+    type: permutation
+    status: open
+    selected:
+      - powertrain_mount
+      - braking_hydraulics
+      - adas_calibration
+      - cabin_hvac_trim
+    rationale: "Defines the station order for mechanical mounting, hydraulic bleeding, ADAS calibration, and cabin trim."
+    items:
+      powertrain_mount:
+        label: "Powertrain & Transmission Mounting"
+      braking_hydraulics:
+        label: "ABS & Braking Hydraulics Bleed"
+      adas_calibration:
+        label: "FCA Sensor & ACC Calibration"
+      cabin_hvac_trim:
+        label: "HVAC, Infotainment & Seat Trim Fitment"
+
+constraints:
+  - "fca -> abs"
+  - "fca <-> sensor != none"
+  - "fca <-> alert != none"
+  - "cruise_control == adaptive -> transmission == automatic && fca"
+  - "engine == hybrid_e4 -> transmission == automatic"
+  - "climate == heat_pump -> engine == hybrid_e4"
+  - "sum(cost) <= 42"
+  - "sum(mass) <= 22"
+  - "sum(fuel) <= 14"
+  - "sum(comfort) >= 18"
+---
+
+# Automotive Subsystem Configuration Specification (Car4D)
+
+This specification models the 4-dimensional attributed hardware BOM and subsystem sizing problem derived from the `Car4D.cfr` automotive feature model. Each subsystem decision carries quantitative attributes across **cost**, **curb mass**, **comfort score**, and **fuel consumption**, subject to hard compatibility rules and global vehicle-level budgets.
+
+## 1. Vehicle-Level 4D Objective Summary
+
+The active configuration aggregates all selected subsystems and numeric sizing units into four tracked program totals (`total_cost`, `total_mass`, `total_comfort`, `total_fuel`):
+
+| Objective Dimension | Current Total | Program Constraint | Remaining Margin |
+| :--- | :---: | :---: | :---: |
+| **Total BOM Cost** (`total_cost`) | <Value>sum(cost)</Value> units | `<= 42` units | <Value>42 - sum(cost)</Value> units |
+| **Total Curb Mass** (`total_mass`) | <Value>sum(mass)</Value> units | `<= 22` units | <Value>22 - sum(mass)</Value> units |
+| **Total Comfort Score** (`total_comfort`) | <Value>sum(comfort)</Value> pts | `>= 18` pts | <Value>sum(comfort) - 18</Value> pts |
+| **Total Fuel Consumption** (`total_fuel`) | <Value>sum(fuel)</Value> units | `<= 14` units | <Value>14 - sum(fuel)</Value> units |
+
+---
+
+## 2. Powertrain, Transmission & Chassis Braking
+
+### Powertrain & Transmission
+
+- **Engine Unit:** <Decision id="engine" />
+- **Transmission Architecture (`xor Transmission`):** <Decision id="transmission" />
+- **Anti-Lock Braking System (ABS):** <Decision id="abs" />
+
+The vehicle is currently configured with a **<Choice id="engine" />** engine coupled to a **<Choice id="transmission" />** and **<Choice id="abs" />**, contributing a powertrain-and-braking subtotal of **<Value>engine.cost + transmission.cost + abs.cost</Value>** cost units, **<Value>engine.mass + transmission.mass + abs.mass</Value>** mass units, and **<Value>engine.fuel + transmission.fuel + abs.fuel</Value>** fuel units.
+
+<When expr="transmission == automatic">
+With the **Automatic Transmission** selected, the driveline supports electronic shift-by-wire torque handoff required by Adaptive Cruise Control and hybrid motor-generator blending, at an incremental fuel penalty of 2 units over a manual gearbox.
+</When>
+
+<When expr="transmission == manual">
+With the **Manual Transmission** selected, transmission parasitic fuel draw drops to 0 units and BOM cost decreases by 1 unit, but both Adaptive Cruise Control and the Parallel Hybrid powertrain are locked out by drivetrain coupling constraints.
+</When>
+
+<When expr="engine == hybrid_e4">
+The **2.0L Parallel Hybrid I4 (400V)** architecture reduces engine fuel consumption to 1 unit and exposes a 400V high-voltage DC bus capable of driving the electrified heat-pump HVAC compressor, while consuming 8 mass units and 11 cost units of the vehicle envelope.
+</When>
+
+---
+
+## 3. Active Safety, Perception & Cruise Control
+
+### Forward Collision Avoidance & Exclusive Choice Groups
+
+- **Forward Collision Avoidance (FCA):** <Decision id="fca" />
+- **Perception Sensor (`xor Sensor`):** <Decision id="sensor" />
+- **Driver Alert Modality (`xor Alert`):** <Decision id="alert" />
+- **Cruise Control Subsystem:** <Decision id="cruise_control" />
+
+The active safety and longitudinal control stack contributes **<Value>fca.cost + sensor.cost + alert.cost + cruise_control.cost</Value>** cost units, **<Value>fca.mass + sensor.mass + alert.mass + cruise_control.mass</Value>** mass units, and **<Value>fca.comfort + sensor.comfort + alert.comfort + cruise_control.comfort</Value>** comfort points.
+
+<When expr="fca">
+**FCA Active Configuration:** Forward Collision Avoidance is enabled and paired with **<Choice id="sensor" />** for target acquisition and **<Choice id="alert" />** for driver takeover warning. Brake-pressure pre-fill and autonomous emergency braking execute over the ABS hydraulic modulator.
+</When>
+
+<When expr="!fca">
+**FCA Omitted:** Forward Collision Avoidance is disabled; both the forward perception sensor (`sensor`) and collision alert modality (`alert`) are constrained to `none`, eliminating 8–13 cost units of ADAS hardware at the expense of active safety comfort.
+</When>
+
+<When expr="cruise_control == adaptive">
+**Adaptive Cruise Control (ACC) Active:** Longitudinal headway control reuses the **<Choice id="sensor" />** feed and **<Choice id="transmission" />** shift scheduling to provide full-speed-range stop-and-go highway assistance.
+</When>
+
+---
+
+## 4. Cabin Comfort, HVAC & Infotainment Sizing
+
+- **Climate Control & HVAC:** <Decision id="climate" />
+- **Cabin Infotainment & HMI:** <Decision id="infotainment" />
+- **Heated Seat Zones (0–4 seats):** <Decision id="heated_seat_zones" />
+
+To prevent mismatched trim levels where a flagship cockpit display is paired with mechanical HVAC dials, the panoramic cockpit requires an automatic climate controller:
+<Constraint expr="infotainment == premium_cockpit -> climate != manual_ac" />
+
+Cabin systems currently account for **<Value>climate.cost + infotainment.cost + heated_seat_zones</Value>** cost units and **<Value>climate.comfort + infotainment.comfort + heated_seat_zones</Value>** comfort points.
+
+<When expr="heated_seat_zones > 0">
+**Thermal Seating Provisioning:** <Choice id="heated_seat_zones" /> cabin seat zone(s) are provisioned with resistive carbon-fiber heating mats and PWM seat-control relays, adding <Value>heated_seat_zones</Value> cost unit(s), <Value>heated_seat_zones</Value> mass unit(s), and <Value>heated_seat_zones</Value> comfort point(s).
+</When>
+
+<When expr="heated_seat_zones == 0">
+**Thermal Seating Omitted:** No heated seat elements are fitted, preserving BOM cost and curb mass margin for powertrain or ADAS upgrades.
+</When>
+
+---
+
+## 5. Final Line Integration & Calibration Sequence
+
+Subsystem installation order is governed by mechanical access and static calibration prerequisites:
+
+- **Integration Sequence:** <Decision id="assembly_order" />
+- Powertrain mounting must precede braking hydraulics bleed: <Constraint expr="assembly_order.powertrain_mount before assembly_order.braking_hydraulics" />
+- Braking hydraulics bleed must precede ADAS sensor and ACC calibration: <Constraint expr="assembly_order.braking_hydraulics before assembly_order.adas_calibration" />
+- Powertrain mounting must precede cabin HVAC and interior trim fitment: <Constraint expr="assembly_order.powertrain_mount before assembly_order.cabin_hvac_trim" />
+
+<Permutation id="assembly_order">
+<Item id="powertrain_mount">
+**Powertrain & Transmission Mounting:** Deck the **<Choice id="engine" />** engine and **<Choice id="transmission" />** onto the front subframe, torque structural mounts, and connect primary cooling and exhaust interfaces.
+</Item>
+<Item id="braking_hydraulics">
+**ABS & Braking Hydraulics Bleed:** Install and vacuum-fill the braking circuit configured with **<Choice id="abs" />**, verifying line pressure integrity and wheel-speed sensor continuity.
+</Item>
+<Item id="adas_calibration">
+**FCA Sensor & ACC Calibration:** Align and perform static target calibration for **<Choice id="sensor" />**, verify **<Choice id="alert" />** actuation, and validate **<Choice id="cruise_control" />** longitudinal control loops.
+</Item>
+<Item id="cabin_hvac_trim">
+**HVAC, Infotainment & Seat Trim Fitment:** Charge and leak-test **<Choice id="climate" />**, flash **<Choice id="infotainment" />** HMI firmware, and validate seat-heater current draw across **<Choice id="heated_seat_zones" />** heated zone(s).
+</Item>
+</Permutation>

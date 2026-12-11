@@ -1,0 +1,122 @@
+---
+title: "MobilePhone_4 Handset BOM Core Decisions"
+version: "0.1.0"
+decisions:
+  battery:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: null
+    rationale: "Pack capacity gates LTE and Quad-Core and dominates the battery-life score."
+    options:
+      li_ion_1150:
+        label: "Li-Ion 1150 mAh"
+        summary: "Compact entry pack with insufficient peak current for LTE or Quad-Core."
+        attributes: { cost: 10, battery_score: 60 }
+      li_ion_1400:
+        label: "Li-Ion 1400 mAh"
+        summary: "Standard pack required by upstream MobilePhone_4 for LTE."
+        attributes: { cost: 15, battery_score: 70 }
+      li_poly_1800:
+        label: "Li-Polymer 1800 mAh"
+        summary: "Extended high-density cell for power-hungry compute and display tiers."
+        attributes: { cost: 26, battery_score: 85 }
+  display:
+    label: "Display Tier"
+    type: select
+    status: open
+    selected: null
+    options:
+      compact_lcd:
+        label: "Compact LCD"
+        summary: "Entry-level TFT panel with the lowest cost and draw."
+        attributes: { cost: 18, battery_score: -4 }
+      hd_ips:
+        label: "HD IPS Panel"
+        summary: "High-brightness wide-angle LCD with elevated backlight drain."
+        attributes: { cost: 32, battery_score: -9 }
+      oled:
+        label: "Low-Power OLED"
+        summary: "Active-matrix OLED with privacy-filter polarization."
+        attributes: { cost: 46, battery_score: -6 }
+  lte:
+    label: "LTE Cellular Radio"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        attributes: { cost: 3, battery_score: -1 }
+      false:
+        attributes: { cost: 0, battery_score: 0 }
+  quad_core:
+    label: "Quad-Core Processor"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        attributes: { cost: 25, battery_score: -10 }
+      false:
+        attributes: { cost: 0, battery_score: 0 }
+  ram:
+    label: "System RAM (GB)"
+    type: integer
+    status: open
+    selected: null
+    values: [2, 4, 6, 8]
+    attributes: { cost: 4, battery_score: -1 }
+constraints:
+  - "lte == true => battery != li_ion_1150"
+  - "quad_core == true => battery != li_ion_1150"
+  - "display == oled => ram >= 4"
+  - "sum(battery_score) >= 49"
+---
+
+# MobilePhone_4 Handset BOM Core Decisions
+
+Every handset includes the mandatory Base Connectivity and GSM Modem baseline, which adds 102 USD of cost, -14 battery-life score, +16 productivity score and +33 security score. This specification covers the forks that most affect cost and battery life. Bluetooth, WiFi, USB and the remaining scores are fixed in the baseline notes below.
+
+## Core Forks
+
+The handset uses <Decision id="battery" /> with <Decision id="display" /> and <Decision id="ram" /> of installed memory. Radio and compute options are <Decision id="lte" /> and <Decision id="quad_core" />.
+
+The binding rules are as follows:
+
+- LTE and Quad-Core both rule out the Li-Ion 1150 mAh pack.
+- Low-Power OLED needs at least 4 GB of RAM for its framebuffer.
+- The variable battery-life sum must reach at least 49. Together with the baseline, this gives a net score of at least 35.
+
+## Live Totals
+
+Variable option cost is <Value expr="sum(cost)" format="0" /> USD. The total BOM including the 102 USD baseline is <Value expr="sum(cost) + 102" format="0" /> USD, against a ceiling of 235 USD. The variable battery-life sum is <Value expr="sum(battery_score)" format="0" />, and it must stay at or above 49.
+
+## Consequences of Each Choice
+
+<When expr="battery == li_ion_1150">
+The compact 1150 mAh pack is the cheapest option, but it cannot supply peak current. LTE and Quad-Core are therefore unavailable, and the lower 60-point battery contribution leaves little headroom for power-hungry parts.
+</When>
+
+<When expr="battery == li_poly_1800">
+The 1800 mAh Li-Polymer cell costs 26 USD and adds 85 battery points. It is the safest base for heavy compute, so the battery floor is easy to meet.
+</When>
+
+<When expr="display == oled">
+The OLED panel adds 46 USD and integrates privacy-filter polarization, which gives a small security gain. Its framebuffer bandwidth requires at least 4 GB of RAM.
+</When>
+
+<When expr="lte == true">
+LTE adds 3 USD and high-speed 4G broadband, and it needs a 1400 mAh or larger pack. During POST, the PMIC must initialize before Baseband and RF Calibration so that the RF rails are stable.
+</When>
+
+<When expr="quad_core == true">
+The Quad-Core SoC adds 25 USD and -10 battery points in exchange for much higher throughput. It needs at least 4 GB of RAM and a pack larger than 1150 mAh.
+</When>
+
+<When expr="lte == false">
+Without LTE, the handset relies on baseline GSM connectivity. There is no extra RF rail ordering requirement, and any battery pack is allowed as far as radio support is concerned.
+</When>
+
+## Fixed Bring-Up Order
+
+The POST sequence is fixed: PMIC first, then Baseband and RF Calibration, then Application Processor and RAM, and finally the Display and Touch Controller. The PMIC always precedes the application processor, and the application processor always precedes the display.

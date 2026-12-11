@@ -1,0 +1,284 @@
+---
+title: "Mobile Handset Hardware BOM and POST Bring-Up (MobilePhone_4)"
+version: "0.1.0"
+decisions:
+  bluetooth:
+    label: "Bluetooth Module"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bt20: 10
+      bt21: 30
+      bt40: 60
+    rationale: "Bluetooth 4.0 offers the best productivity per dollar and the smallest security penalty."
+    options:
+      bt20:
+        label: "Bluetooth 2.0 EDR"
+        summary: "Legacy radio stack with the lowest cost and the largest security exposure."
+        cons:
+          - "Cannot coexist with the WiFi radio under enterprise certification"
+        attributes: { cost_usd: 1, battery_score: -4, security_score: -15, productivity_score: 1 }
+      bt21:
+        label: "Bluetooth 2.1 EDR"
+        summary: "Secure Simple Pairing with moderate power draw."
+        attributes: { cost_usd: 1, battery_score: -2, security_score: -10, productivity_score: 4 }
+      bt40:
+        label: "Bluetooth 4.0"
+        summary: "Low-energy BLE stack with strong productivity and a minimal security penalty."
+        pros:
+          - "Highest productivity contribution of the three modules"
+        attributes: { cost_usd: 2, battery_score: -1, security_score: -2, productivity_score: 16 }
+  battery_pack:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      li1150: 15
+      li1400: 55
+      li1800: 30
+    rationale: "The 1400 mAh pack is the upstream standard and unlocks LTE."
+    options:
+      li1150:
+        label: "Li-Ion 1150 mAh"
+        summary: "Compact entry pack."
+        cons:
+          - "Insufficient peak current for LTE"
+        attributes: { cost_usd: 10, battery_score: 60, security_score: 0, productivity_score: 0 }
+      li1400:
+        label: "Li-Ion 1400 mAh"
+        summary: "Standard pack required by upstream MobilePhone_4 for LTE operation."
+        attributes: { cost_usd: 15, battery_score: 70, security_score: 0, productivity_score: 0 }
+      li1800:
+        label: "Li-Polymer 1800 mAh"
+        summary: "Extended high-density cell for power-hungry display tiers."
+        pros:
+          - "Largest battery-life score"
+        cons:
+          - "Highest pack cost"
+        attributes: { cost_usd: 26, battery_score: 85, security_score: 0, productivity_score: 0 }
+  display_tier:
+    label: "Display and Chassis Tier"
+    type: select
+    status: open
+    selected: null
+    rationale: "Display choice dominates both the cost ceiling and the productivity floor."
+    options:
+      lcd:
+        label: "Compact LCD"
+        summary: "Entry-level TFT panel with the lowest BOM cost and draw."
+        attributes: { cost_usd: 18, battery_score: -4, security_score: 0, productivity_score: 6 }
+      ips:
+        label: "HD IPS Panel"
+        summary: "High-brightness wide-angle LCD with elevated backlight drain."
+        cons:
+          - "Backlight drain lowers the battery-life score"
+        attributes: { cost_usd: 32, battery_score: -9, security_score: 0, productivity_score: 16 }
+      oled:
+        label: "Low-Power OLED"
+        summary: "Active-matrix OLED with integrated privacy-filter polarization."
+        details:
+          - "Needs higher RAM framebuffer bandwidth"
+        attributes: { cost_usd: 46, battery_score: -6, security_score: 4, productivity_score: 22 }
+  ram_gb:
+    label: "System RAM (GB)"
+    type: integer
+    status: open
+    selected: null
+    values: [2, 4, 6, 8]
+    rationale: "LPDDR capacity trades cost and battery for productivity at a fixed rate per gigabyte."
+    attributes:
+      cost_usd: 4
+      battery_score: -1
+      security_score: 0
+      productivity_score: 5
+  lte:
+    label: "LTE Cellular Radio"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "High-speed 4G broadband that needs a 1400 mAh or larger pack."
+    options:
+      true:
+        summary: "LTE enabled."
+        attributes: { cost_usd: 3, battery_score: -1, security_score: -3, productivity_score: 16 }
+      false:
+        summary: "LTE omitted."
+        attributes: { cost_usd: 0, battery_score: 0, security_score: 0, productivity_score: 0 }
+  wifi:
+    label: "WiFi Radio"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "802.11 adds productivity but increases attack surface and power draw."
+    options:
+      true:
+        summary: "WiFi enabled."
+        cons:
+          - "Larger attack surface and heavier power draw"
+        attributes: { cost_usd: 20, battery_score: -10, security_score: -15, productivity_score: 20 }
+      false:
+        summary: "WiFi omitted."
+        attributes: { cost_usd: 0, battery_score: 0, security_score: 0, productivity_score: 0 }
+  usb:
+    label: "USB Interface"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Wired transfer and charging, with a net positive battery score per the upstream model."
+    options:
+      true:
+        summary: "USB enabled."
+        pros:
+          - "Cheap productivity gain with a positive battery score"
+        attributes: { cost_usd: 3, battery_score: 10, security_score: 0, productivity_score: 20 }
+      false:
+        summary: "USB omitted."
+        attributes: { cost_usd: 0, battery_score: 0, security_score: 0, productivity_score: 0 }
+  post_order:
+    label: "POST Bring-Up Order"
+    type: permutation
+    status: open
+    selected: null
+    rationale: "Cold-boot firmware initializes four subsystems in a defined order."
+    items:
+      pmic:
+        label: "PMIC"
+        summary: "Voltage rail regulation and battery telemetry handshake."
+      baseband:
+        label: "Baseband and RF"
+        summary: "GSM/LTE antenna impedance check and RF front-end calibration."
+      cpu:
+        label: "Processor and RAM"
+        summary: "SoC clock lock and LPDDR memory training."
+      display:
+        label: "Display and Touch"
+        summary: "Panel backlight enable and splash framebuffer output."
+constraints:
+  - "sum(cost_usd) <= 133"
+  - "sum(battery_score) >= 49"
+  - "sum(security_score) >= -23"
+  - "sum(productivity_score) >= 39"
+  - "lte == true => battery_pack != li1150"
+  - "display_tier == oled => ram_gb >= 4"
+  - "wifi == true => bluetooth != bt20"
+  - "post_order.pmic before post_order.cpu"
+  - "post_order.cpu before post_order.display"
+  - "lte == true => post_order.pmic before post_order.baseband"
+---
+
+# Mobile Handset Hardware BOM and POST Bring-Up
+
+This specification defines the platform of a configurable handset derived from the upstream MobilePhone_4 multi-objective model. Every configuration balances four metrics: BOM cost, battery-life score, productivity score, and security score. The open choices are the radio (<Decision id="bluetooth" />), the power source (<Decision id="battery_pack" />), the screen (<Decision id="display_tier" />), the memory (<Decision id="ram_gb" />), three optional modules (<Decision id="lte" />, <Decision id="wifi" />, <Decision id="usb" />), and the boot sequence (<Decision id="post_order" />).
+
+## Fixed Baseline
+
+Every handset includes the mandatory Base Connectivity and GSM Modem subsystems. Together they contribute 102 USD, a battery-life score of -14, a productivity score of 16, and a security score of 33. All variable options add to or subtract from these totals, so the four budget rules are expressed on the variable portion only.
+
+## Live Totals
+
+Current total BOM cost: <Value format="$0">102 + sum(cost_usd)</Value>, against a ceiling of 235 USD. Remaining variable cost headroom: <Value>133 - sum(cost_usd)</Value> USD.
+
+Net battery-life score: <Value>sum(battery_score) - 14</Value>, with a floor of 35.
+
+Net productivity score: <Value>sum(productivity_score) + 16</Value>, with a floor of 55.
+
+Net security score: <Value>sum(security_score) + 33</Value>, with a floor of 10.
+
+Memory alone costs <Value>ram_gb * 4</Value> USD at 4 USD per gigabyte.
+
+## Wireless Radio Stack
+
+<When expr="bluetooth == bt20">
+The legacy Bluetooth 2.0 EDR stack is the cheapest option, but its security penalty of -15 is the largest of the three. It cannot be paired with WiFi.
+
+</When>
+
+<When expr="bluetooth == bt21">
+Bluetooth 2.1 EDR adds Secure Simple Pairing at moderate power draw. Its -10 security score leaves little room for further radios.
+
+</When>
+
+<When expr="bluetooth == bt40">
+Bluetooth 4.0 uses a low-energy stack that adds 16 productivity points for 2 USD. It leaves the most security headroom for optional radios.
+
+</When>
+
+<When expr="lte == true">
+LTE adds 16 productivity points at a cost of 3 USD, but it demands at least the 1400 mAh pack. The POST sequence must also bring up the PMIC before baseband calibration so the RF rails are stable during antenna checks.
+
+</When>
+
+<When expr="wifi == true">
+WiFi contributes 20 productivity points but costs 20 USD, drains 10 battery points, and lowers the security score by 15. Enterprise certification forbids combining it with Bluetooth 2.0 EDR.
+
+</When>
+
+<When expr="lte == true && wifi == true">
+With both LTE and WiFi enabled, the combined security penalty is 18 points. Only Bluetooth 4.0 keeps the handset above the security floor, because the -10 of Bluetooth 2.1 would breach it.
+
+</When>
+
+<When expr="wifi == true && display_tier == oled && bluetooth == bt21">
+This narrow combination passes the security floor only because the OLED privacy-filter polarization adds 4 points. It stays valid only while LTE is disabled.
+
+</When>
+
+<When expr="usb == true">
+The USB interface costs only 3 USD yet adds 20 productivity points and 10 battery points. It is the most efficient module in the catalogue.
+
+</When>
+
+<When expr="usb == false && wifi == false">
+Without USB or WiFi, productivity must come from the display, memory, Bluetooth, and optionally LTE. This typically forces a larger display tier or more RAM.
+
+</When>
+
+## Power and Display
+
+<When expr="battery_pack == li1150">
+The 1150 mAh pack costs 10 USD and gives +60 battery points. It cannot support LTE, so cellular connectivity is unavailable in this build.
+
+</When>
+
+<When expr="battery_pack == li1400">
+The 1400 mAh pack costs 15 USD and gives +70 battery points. It is the upstream standard pack and permits LTE.
+
+</When>
+
+<When expr="battery_pack == li1800">
+The 1800 mAh Li-Polymer pack costs 26 USD and gives +85 battery points. It absorbs the drain of heavier displays and radios at the price of a larger share of the cost ceiling.
+
+</When>
+
+<When expr="display_tier == lcd">
+The compact LCD costs 18 USD and draws the least power. It contributes only 6 productivity points, so other options must make up the productivity floor.
+
+</When>
+
+<When expr="display_tier == ips">
+The HD IPS panel costs 32 USD and gives 16 productivity points. Its backlight costs 9 battery points.
+
+</When>
+
+<When expr="display_tier == oled">
+The OLED tier costs 46 USD and gives 22 productivity points and +4 security. Its framebuffer bandwidth requires at least 4 GB of RAM.
+
+</When>
+
+## Memory Sizing
+
+<When expr="ram_gb >= 6">
+At 6 GB or more, memory contributes 30 or more productivity points but also costs 24 USD or more and drains 6 or more battery points. This is a significant share of the 133 USD variable budget.
+
+</When>
+
+<When expr="ram_gb == 2">
+At 2 GB the memory contributes only 10 productivity points. Selecting the OLED tier is impossible at this size.
+
+</When>
+
+## Bring-Up Sequence
+
+During cold boot the firmware initializes four subsystems in the order shown here: <Decision id="post_order" />. Two rules always apply. The PMIC must come up before the application processor and RAM, and the processor must come up before the display and touch controller. Only the position of baseband and RF calibration is flexible, and enabling LTE restricts it to a slot after the PMIC.

@@ -1,0 +1,310 @@
+---
+title: "Multi-City European Trip Sequencing — Oslo, Dublin, Valencia (9 Days)"
+version: "0.1.0"
+decisions:
+  city_order:
+    label: "City visit order"
+    type: permutation
+    status: open
+    selected: [oslo, dublin, valencia]
+    rationale: >
+      There is no direct Oslo–Valencia flight, so Dublin has to be the middle stop.
+      The relatives visit falls in days 5–9, which puts Valencia last.
+      Together these leave Oslo → Dublin → Valencia as the only order that works.
+    items:
+      oslo:
+        label: "Oslo"
+        summary: "3-day stay; direct flights only to Dublin."
+      dublin:
+        label: "Dublin"
+        summary: "3-day stay; the hub with direct flights to both Oslo and Valencia."
+      valencia:
+        label: "Valencia"
+        summary: "5-day stay, including the relatives visit (days 5–9)."
+  day_counting:
+    label: "Flight-day counting policy"
+    type: select
+    status: locked
+    selected: shared
+    rationale: >
+      The required stays add up to 3 + 3 + 5 = 11 city-days in a 9-day trip.
+      That only works if each flight day counts for both the departure city and the arrival city.
+    options:
+      shared:
+        label: "Flight day counts for both cities"
+        summary: "The departure city and the arrival city each count the flight day."
+        pros: ["Fits 11 city-days into 9 calendar days with 2 flights"]
+        attributes:
+          overlap_days: 2
+      exclusive:
+        label: "Flight day counts for one city only"
+        summary: "Every calendar day belongs to exactly one city."
+        cons: ["Needs 11 calendar days, which breaks the 9-day limit"]
+        attributes:
+          overlap_days: 0
+  oslo_days:
+    label: "Days in Oslo"
+    type: integer
+    status: locked
+    selected: 3
+    min: 1
+    max: 7
+    rationale: "Set by the traveller's requirement."
+  dublin_days:
+    label: "Days in Dublin"
+    type: integer
+    status: locked
+    selected: 3
+    min: 1
+    max: 7
+    rationale: "Set by the traveller's requirement."
+  valencia_days:
+    label: "Days in Valencia"
+    type: integer
+    status: locked
+    selected: 5
+    min: 1
+    max: 7
+    rationale: "Set by the traveller's requirement."
+  dublin_arrival_day:
+    label: "Arrival day in Dublin"
+    type: integer
+    status: open
+    selected: 3
+    min: 1
+    max: 9
+    rationale: "Under the shared policy, Dublin's arrival day is Oslo's last day (day 3)."
+  valencia_arrival_day:
+    label: "Arrival day in Valencia"
+    type: integer
+    status: open
+    selected: 5
+    min: 1
+    max: 9
+    rationale: "Arriving on day 5 gives days 5–9 in Valencia, which covers the relatives visit exactly."
+  leg_1:
+    label: "First flight leg"
+    type: select
+    status: open
+    selected: oslo_dublin
+    options:
+      oslo_dublin:
+        label: "Oslo ↔ Dublin"
+        summary: "Direct route."
+        attributes:
+          direct: 1
+          flight_hours: 2.3
+          cost_eur: 120
+      dublin_valencia:
+        label: "Dublin ↔ Valencia"
+        summary: "Direct route."
+        attributes:
+          direct: 1
+          flight_hours: 2.6
+          cost_eur: 110
+      oslo_valencia:
+        label: "Oslo ↔ Valencia"
+        summary: "No direct flight; it would need a connection."
+        cons: ["Breaks the direct-flights-only rule"]
+        attributes:
+          direct: 0
+          flight_hours: 5.5
+          cost_eur: 210
+  leg_2:
+    label: "Second flight leg"
+    type: select
+    status: open
+    selected: dublin_valencia
+    options:
+      oslo_dublin:
+        label: "Oslo ↔ Dublin"
+        summary: "Direct route."
+        attributes:
+          direct: 1
+          flight_hours: 2.3
+          cost_eur: 120
+      dublin_valencia:
+        label: "Dublin ↔ Valencia"
+        summary: "Direct route."
+        attributes:
+          direct: 1
+          flight_hours: 2.6
+          cost_eur: 110
+      oslo_valencia:
+        label: "Oslo ↔ Valencia"
+        summary: "No direct flight; it would need a connection."
+        cons: ["Breaks the direct-flights-only rule"]
+        attributes:
+          direct: 0
+          flight_hours: 5.5
+          cost_eur: 210
+  fare_class:
+    label: "Fare class (both legs)"
+    type: select
+    status: open
+    selected: basic
+    options:
+      basic:
+        label: "Basic economy"
+        summary: "Cheapest fare; no changes allowed."
+        pros: ["Lowest cost"]
+        cons: ["A disrupted flight could cut into the relatives window"]
+        attributes:
+          cost_eur: 0
+          flexible: 0
+      flex:
+        label: "Flexible economy"
+        summary: "Free rebooking on both legs."
+        pros: ["Can be rebooked if a flight is disrupted"]
+        cons: ["€90 surcharge"]
+        attributes:
+          cost_eur: 90
+          flexible: 1
+constraints:
+  - "day_counting == shared"
+  - "oslo_days == 3"
+  - "dublin_days == 3"
+  - "valencia_days == 5"
+  - "oslo_days + dublin_days + valencia_days - day_counting.overlap_days == 9"
+  - "(city_order.oslo before city_order.dublin and city_order.dublin before city_order.valencia) or (city_order.valencia before city_order.dublin and city_order.dublin before city_order.oslo)"
+  - "city_order.oslo before city_order.valencia and city_order.dublin before city_order.valencia"
+  - "leg_1.direct == 1"
+  - "leg_2.direct == 1"
+  - "leg_1 != leg_2"
+  - "not (city_order.oslo before city_order.dublin) or leg_1 == oslo_dublin"
+  - "not (city_order.dublin before city_order.valencia) or leg_2 == dublin_valencia"
+  - "dublin_arrival_day == oslo_days"
+  - "valencia_arrival_day == dublin_arrival_day + dublin_days - 1"
+  - "valencia_arrival_day >= 5"
+  - "valencia_arrival_day + valencia_days - 1 <= 9"
+  - "sum(cost_eur) <= 350"
+---
+
+# Multi-City European Trip Sequencing — Oslo, Dublin, Valencia
+
+This document models NATURAL PLAN task `trip_planning_example_10` as a set of design decisions. The trip covers **9 days** and **3 cities**, using **direct flights only**. The traveller wants 3 days in Oslo, 3 days in Dublin and 5 days in Valencia. The Valencia stay must include a relatives visit between **day 5 and day 9**.
+
+Direct flights exist on only two routes:
+
+- **Oslo ↔ Dublin**
+- **Dublin ↔ Valencia**
+
+## 1. Day-Counting Policy
+
+<Decision id="day_counting" />
+
+Current policy: **<Choice id="day_counting" />**.
+
+The required stays total <Value>oslo_days + dublin_days + valencia_days</Value> city-days, but the trip lasts 9 calendar days.
+
+<When expr="day_counting == shared">
+With two flights and each flight day shared by two cities, the trip takes <Value>oslo_days + dublin_days + valencia_days - day_counting.overlap_days</Value> calendar days. This meets the 9-day limit exactly.
+</When>
+<When expr="day_counting == exclusive">
+If no day is shared, the trip would take <Value>oslo_days + dublin_days + valencia_days</Value> calendar days. That breaks the 9-day limit, so this branch cannot work.
+</When>
+
+<Constraint expr="oslo_days + dublin_days + valencia_days - day_counting.overlap_days == 9" />
+
+## 2. Stay Durations
+
+| City | Decision | Days |
+|---|---|---|
+| Oslo | <Decision id="oslo_days" /> | <Choice id="oslo_days" /> |
+| Dublin | <Decision id="dublin_days" /> | <Choice id="dublin_days" /> |
+| Valencia | <Decision id="valencia_days" /> | <Choice id="valencia_days" /> |
+
+All three durations are locked by the traveller's requirements.
+
+## 3. City Visit Order
+
+<Decision id="city_order" />
+
+<Permutation id="city_order">
+<Item id="oslo">
+**Oslo** has 3 days of sightseeing. Its only direct flight goes to Dublin, so Oslo must sit at one end of the route, next to Dublin.
+</Item>
+<Item id="dublin">
+**Dublin** has 3 days. It is the only city with direct flights to both others, so it has to be the middle stop.
+</Item>
+<Item id="valencia">
+**Valencia** has 5 days, including time with relatives. To cover days 5–9, it has to be the last city.
+</Item>
+</Permutation>
+
+**Connectivity:** Dublin must sit between Oslo and Valencia, because Oslo and Valencia have no direct flight.
+
+<Constraint expr="(city_order.oslo before city_order.dublin and city_order.dublin before city_order.valencia) or (city_order.valencia before city_order.dublin and city_order.dublin before city_order.oslo)" />
+
+**Relatives window:** Valencia must come after both other cities.
+
+<Constraint expr="city_order.oslo before city_order.valencia and city_order.dublin before city_order.valencia" />
+
+<When expr="city_order.valencia before city_order.dublin">
+In the reverse order (Valencia → Dublin → Oslo), Valencia would take days 1–5. That misses most of the day 5–9 relatives window, so this order is ruled out.
+</When>
+<When expr="city_order.oslo before city_order.dublin and city_order.dublin before city_order.valencia">
+In the order Oslo → Dublin → Valencia, the trip meets the connectivity rule, all three stay lengths and the relatives window.
+</When>
+
+## 4. Arrival Days
+
+- Dublin arrival: <Decision id="dublin_arrival_day" /> → day **<Choice id="dublin_arrival_day" />**
+- Valencia arrival: <Decision id="valencia_arrival_day" /> → day **<Choice id="valencia_arrival_day" />**
+
+<Constraint expr="dublin_arrival_day == oslo_days" />
+<Constraint expr="valencia_arrival_day == dublin_arrival_day + dublin_days - 1" />
+<Constraint expr="valencia_arrival_day >= 5" />
+
+The trip ends on day <Value>valencia_arrival_day + valencia_days - 1</Value>, which must be no later than day 9.
+
+<When expr="valencia_arrival_day == 5">
+Valencia covers days 5–9, which matches the relatives window exactly.
+</When>
+<When expr="valencia_arrival_day < 5">
+Arriving in Valencia before day 5 cannot work, because the earlier city stays have not finished yet.
+</When>
+
+## 5. Flight Legs
+
+| Leg | Decision | Route |
+|---|---|---|
+| 1 | <Decision id="leg_1" /> | <Choice id="leg_1" /> |
+| 2 | <Decision id="leg_2" /> | <Choice id="leg_2" /> |
+
+<Constraint expr="leg_1.direct == 1" />
+<Constraint expr="leg_2.direct == 1" />
+<Constraint expr="leg_1 != leg_2" />
+
+<When expr="leg_1 == oslo_valencia or leg_2 == oslo_valencia">
+**Not allowed:** Oslo ↔ Valencia has no direct flight, so this leg breaks the direct-flights-only rule.
+</When>
+<When expr="leg_1 == oslo_dublin and leg_2 == dublin_valencia">
+Leg 1 flies Oslo → Dublin on day <Choice id="dublin_arrival_day" />. Leg 2 flies Dublin → Valencia on day <Choice id="valencia_arrival_day" />.
+</When>
+
+## 6. Fare Class and Budget
+
+<Decision id="fare_class" />
+
+<When expr="fare_class == flex">
+The flexible fare lets you rebook if a flight is disrupted, which protects the relatives window. It costs €90 extra.
+</When>
+<When expr="fare_class == basic">
+Basic fares keep the cost lowest. A disrupted Dublin → Valencia flight on day 5 would cut into the relatives visit.
+</When>
+
+<Constraint expr="sum(cost_eur) <= 350" />
+
+## 7. Summary
+
+- Calendar days used: <Value>oslo_days + dublin_days + valencia_days - day_counting.overlap_days</Value> / 9
+- Total flight hours: <Value>sum(flight_hours)</Value> h
+- Total transport cost: €<Value>sum(cost_eur)</Value> (budget €350)
+- Direct legs: <Value>leg_1.direct + leg_2.direct</Value> / 2
+
+**Resulting itinerary:**
+
+1. **Days 1–3: Oslo.** Fly to Dublin on day 3.
+2. **Days 3–5: Dublin.** Fly to Valencia on day 5.
+3. **Days 5–9: Valencia.** Visit relatives.

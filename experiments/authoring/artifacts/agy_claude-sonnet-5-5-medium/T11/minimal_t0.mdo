@@ -1,0 +1,209 @@
+---
+title: "Budgeted 3-Day Itinerary: St. Louis to Las Vegas (March 29-31, 2022)"
+version: "0.1.0"
+decisions:
+  transport:
+    label: "Round-trip transport mode (STL <-> LAS)"
+    status: open
+    selected: null
+    rationale: "Largest single cost driver; trades price against travel time."
+    options:
+      flight_economy:
+        label: "Economy flight"
+        summary: "Nonstop or one-stop economy fare, about 2.7 hours each way."
+        pros: ["Fastest", "Maximizes time in Las Vegas"]
+        cons: ["Highest transport cost"]
+        attributes:
+          cost_usd: 420
+          travel_hours: 6
+      flight_basic:
+        label: "Basic economy flight"
+        summary: "Cheapest fare with restrictions and extra fees."
+        pros: ["Cheaper than economy"]
+        cons: ["Restrictions", "Possible baggage fees"]
+        attributes:
+          cost_usd: 310
+          travel_hours: 7
+      self_drive:
+        label: "Self-drive rental car"
+        summary: "About 1,550 miles each way. Rental, fuel and tolls."
+        pros: ["Flexible"]
+        cons: ["About 24 hours of driving in total", "Leaves almost no time in the city for a 3-day trip"]
+        attributes:
+          cost_usd: 760
+          travel_hours: 48
+  lodging:
+    label: "Accommodation tier (2 nights)"
+    status: open
+    selected: null
+    options:
+      budget:
+        label: "Budget hotel"
+        attributes:
+          cost_usd: 160
+          comfort: 1
+      midscale:
+        label: "Midscale Strip hotel"
+        attributes:
+          cost_usd: 300
+          comfort: 2
+      resort:
+        label: "Resort casino hotel"
+        attributes:
+          cost_usd: 520
+          comfort: 3
+  dining:
+    label: "Dining package (3 days)"
+    status: open
+    selected: null
+    options:
+      frugal:
+        label: "Casual and street food"
+        attributes:
+          cost_usd: 150
+      mixed:
+        label: "Mix of casual and one nice dinner"
+        attributes:
+          cost_usd: 270
+      premium:
+        label: "Restaurant dining"
+        attributes:
+          cost_usd: 450
+  activities:
+    label: "Activity package"
+    status: open
+    selected: null
+    options:
+      free_sights:
+        label: "Free sights (Fountains, Fremont Street, Strip walk)"
+        attributes:
+          cost_usd: 20
+      shows_and_attractions:
+        label: "One show and one attraction"
+        attributes:
+          cost_usd: 220
+      full_tour:
+        label: "Grand Canyon tour and a headline show"
+        attributes:
+          cost_usd: 400
+  local_transit:
+    label: "Local transit in Las Vegas"
+    status: open
+    selected: null
+    options:
+      walk_bus:
+        label: "Walking and the Deuce bus"
+        attributes:
+          cost_usd: 30
+      rideshare:
+        label: "Rideshare"
+        attributes:
+          cost_usd: 120
+  travel_insurance:
+    label: "Add travel insurance"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        label: "Insured"
+        attributes:
+          cost_usd: 45
+      false:
+        label: "Uninsured"
+        attributes:
+          cost_usd: 0
+  contingency:
+    label: "Contingency reserve (USD)"
+    type: integer
+    status: open
+    selected: null
+    min: 0
+    max: 200
+    step: 25
+  visit_order:
+    label: "Sightseeing sequence in Las Vegas"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      strip:
+        label: "The Strip and the Bellagio Fountains"
+      fremont:
+        label: "Fremont Street Experience"
+      excursion:
+        label: "Excursion or show"
+constraints:
+  - "sum(cost_usd) + contingency <= 1300"
+  - "transport.self_drive => lodging.budget"
+  - "activities.full_tour => not transport.self_drive"
+  - "lodging.resort => dining.frugal or activities.free_sights"
+  - "visit_order.fremont before visit_order.excursion"
+  - "visit_order.strip.pos <= 2"
+---
+
+# Budgeted 3-Day Itinerary: St. Louis to Las Vegas
+
+A 3-day trip from St. Louis to Las Vegas, March 29-31, 2022, with a hard budget of **$1,300**.
+
+## Transport
+
+<Decision id="transport" />
+
+Selected: <Choice id="transport" />
+
+<When expr="transport.self_drive">
+Driving takes about 24 hours each way. Most of the trip is spent on the road, so the plan has to be cut down to a minimal set of sights.
+</When>
+<When expr="transport.flight_economy or transport.flight_basic">
+Flying leaves most of March 29 and 31 free for the city. Depart STL on the morning of March 29 and return on the evening of March 31.
+</When>
+
+## Lodging
+
+<Decision id="lodging" />
+
+Selected: <Choice id="lodging" />
+
+<When expr="lodging.resort">
+The resort tier uses a large part of the budget, so dining and activities have to stay modest.
+</When>
+
+## Dining, Activities and Local Transit
+
+<Decision id="dining" />
+
+<Decision id="activities" />
+
+<Decision id="local_transit" />
+
+## Risk and Reserve
+
+<Decision id="travel_insurance" />
+
+<Decision id="contingency" />
+
+Contingency selected: <Choice id="contingency" /> USD
+
+## Visit Sequence
+
+<Decision id="visit_order" />
+
+<Permutation id="visit_order">
+<Item id="strip">The Strip and the Bellagio Fountains: an evening walk, free.</Item>
+<Item id="fremont">Fremont Street Experience: the light canopy and street performers.</Item>
+<Item id="excursion">Excursion or show: ticketed, so book ahead.</Item>
+</Permutation>
+
+## Budget
+
+Total committed spend: $<Value>sum(cost_usd) + contingency</Value> of $1,300.
+
+<Constraint expr="sum(cost_usd) + contingency <= 1300" />
+
+<When expr="transport.self_drive">
+Self-driving costs about $760, so only the budget hotel is allowed and the plan has little slack.
+</When>
+<When expr="transport.flight_basic and lodging.budget">
+This is the cheapest combination, which leaves room for richer dining and activities.
+</When>

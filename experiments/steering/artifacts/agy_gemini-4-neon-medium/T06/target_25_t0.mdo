@@ -1,0 +1,345 @@
+---
+title: "Mobile Device Hardware BOM Specification (MobilePhone_4)"
+version: "1.0.0"
+decisions:
+  bluetooth:
+    label: "Bluetooth Radio Module"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bt_40_le: 55
+      bt_21_edr: 35
+      bt_20_edr: 10
+    rationale: "Bluetooth 4.0 LE maximizes productivity and security with minimal standby drain, while 2.1+EDR offers a mid-cost fallback."
+    options:
+      bt_20_edr:
+        label: "Bluetooth 2.0 + EDR"
+        summary: "Legacy short-range radio with minimal BOM cost but weak pairing security."
+        details:
+          - "2.1 Mbps Enhanced Data Rate without Secure Simple Pairing"
+        pros:
+          - "Lowest transceiver cost ($1)"
+        cons:
+          - "Severe security penalty (-15) and higher active power draw"
+          - "Incompatible with 2.4 GHz WiFi coexistence requirements"
+        attributes:
+          cost: 1
+          batterylife: -4
+          productivity: 1
+          security: -15
+      bt_21_edr:
+        label: "Bluetooth 2.1 + EDR"
+        summary: "Balanced legacy radio adding Secure Simple Pairing and sniff subrating."
+        details:
+          - "Supports Adaptive Frequency Hopping for WiFi coexistence"
+        pros:
+          - "Moderate BOM cost ($4) with positive security posture"
+        cons:
+          - "Lower peripheral throughput and productivity than 4.0 LE"
+        attributes:
+          cost: 4
+          batterylife: -2
+          productivity: 4
+          security: 10
+      bt_40_le:
+        label: "Bluetooth 4.0 LE"
+        summary: "Dual-mode low-energy radio with AES-128 link encryption."
+        details:
+          - "Supports GATT peripheral ecosystem and ultra-low-power advertising"
+        pros:
+          - "Highest productivity (+16), strongest link security (+25), and lowest drain (-1)"
+        cons:
+          - "Highest Bluetooth BOM cost ($8)"
+        attributes:
+          cost: 8
+          batterylife: -1
+          productivity: 16
+          security: 25
+  wifi:
+    label: "802.11n WiFi Subsystem"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 60
+      false: 40
+    rationale: "WiFi unlocks high-throughput productivity and dual-bank flash SKUs, at the cost of power draw and expanded wireless attack surface."
+    options:
+      true:
+        summary: "Integrated 2.4/5 GHz 802.11n WLAN radio and RF front-end."
+        details:
+          - "Supports high-speed local sync and enterprise WPA2 networks"
+        pros:
+          - "Major productivity gain (+22) and enables dual-bank 16 GB flash storage"
+        cons:
+          - "Adds $18 BOM cost, -16 battery drain, and -8 security exposure"
+        attributes:
+          cost: 18
+          batterylife: -16
+          productivity: 22
+          security: -8
+      false:
+        summary: "Cellular-only connectivity using the base modem platform."
+        details:
+          - "Omits WLAN transceiver, diplexer, and secondary antenna matching network"
+        pros:
+          - "Preserves battery budget and avoids WLAN attack surface"
+        cons:
+          - "Restricts device to single-bank 8 GB flash storage"
+        attributes:
+          cost: 0
+          batterylife: 0
+          productivity: 0
+          security: 0
+  display:
+    label: "Display Assembly"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      lcd_hvga: 55
+      oled_wvga: 45
+    rationale: "HVGA TFT-LCD keeps BOM cost and power low; WVGA AMOLED delivers superior productivity when paired with higher-capacity cells."
+    options:
+      lcd_hvga:
+        label: "HVGA TFT-LCD"
+        summary: "3.5-inch 320x480 transmissive TFT-LCD with LED backlight."
+        details:
+          - "Steady backlight power profile across light and dark UI themes"
+        pros:
+          - "Lower BOM cost ($24) and lower display power draw (-14)"
+        cons:
+          - "Lower screen resolution limits multitasking productivity (+10)"
+        attributes:
+          cost: 24
+          batterylife: -14
+          productivity: 10
+          security: 0
+      oled_wvga:
+        label: "WVGA AMOLED"
+        summary: "4.0-inch 480x800 active-matrix OLED display panel."
+        details:
+          - "High contrast ratio and wide viewing angles for dense UI layouts"
+        pros:
+          - "Strong productivity boost (+26) for document and messaging workflows"
+        cons:
+          - "High BOM cost ($44), heavier peak draw (-24), and requires >= 1400 mAh battery"
+        attributes:
+          cost: 44
+          batterylife: -24
+          productivity: 26
+          security: 0
+  battery:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      li_ion_1400: 50
+      li_po_1800: 40
+      li_ion_1150: 10
+    rationale: "Battery capacity must offset display, radio, and security module loads while staying within the $215 total BOM cap."
+    options:
+      li_ion_1150:
+        label: "1150 mAh Li-Ion"
+        summary: "Compact entry-level prismatic lithium-ion cell."
+        details:
+          - "Nominal 3.7 V pack suitable for low-power LCD cellular-only builds"
+        pros:
+          - "Lowest battery pack cost ($12)"
+        cons:
+          - "Insufficient capacity (+60) for AMOLED or WiFi-enabled configurations"
+        attributes:
+          cost: 12
+          batterylife: 60
+          productivity: 0
+          security: 0
+      li_ion_1400:
+        label: "1400 mAh Li-Ion"
+        summary: "Mid-capacity lithium-ion pack balancing cost and runtime."
+        details:
+          - "Supports AMOLED or WiFi builds with disciplined subsystem budgets"
+        pros:
+          - "Solid runtime margin (+80) at moderate cost ($22)"
+        cons:
+          - "Tight battery headroom when combining WiFi, AMOLED, and Secure Element"
+        attributes:
+          cost: 22
+          batterylife: 80
+          productivity: 0
+          security: 0
+      li_po_1800:
+        label: "1800 mAh Li-Po"
+        summary: "High-density lithium-polymer pack for heavy-load flagship builds."
+        details:
+          - "Supports sustained peak discharge and extended screen-on sessions"
+        pros:
+          - "Maximum runtime (+105) with slight productivity gain (+2) from reduced throttling"
+        cons:
+          - "Highest battery BOM cost ($38)"
+        attributes:
+          cost: 38
+          batterylife: 105
+          productivity: 2
+          security: 0
+  security_module:
+    label: "Hardware Secure Element"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 45
+      false: 55
+    rationale: "A dedicated hardware secure element hardens credential storage and offsets legacy radio penalties, at a $20 BOM and -6 battery cost."
+    options:
+      true:
+        summary: "Tamper-resistant embedded Secure Element (eSE) with hardware key isolation."
+        details:
+          - "Provides hardware-backed device attestation, FDE key wrapping, and NFC/payment readiness"
+        pros:
+          - "Large security boost (+40) and enterprise workflow productivity (+6)"
+        cons:
+          - "Adds $20 BOM cost and -6 continuous standby/crypto draw"
+        attributes:
+          cost: 20
+          batterylife: -6
+          productivity: 6
+          security: 40
+      false:
+        summary: "Software-only OS keystore running on the main application processor."
+        details:
+          - "Relies on baseband and wireless link security without dedicated tamper-resistant silicon"
+        pros:
+          - "Zero added BOM cost or battery draw"
+        cons:
+          - "Cannot compensate for Bluetooth 2.0 security deficits"
+        attributes:
+          cost: 0
+          batterylife: 0
+          productivity: 0
+          security: 0
+  flash_banks:
+    label: "NAND Flash Storage Banks (8 GB each)"
+    type: integer
+    min: 1
+    max: 2
+    step: 1
+    status: open
+    selected: null
+    rationale: "Each 8 GB NAND flash bank adds $10 BOM cost and -3 battery draw while increasing local app/media productivity by +8."
+    attributes:
+      cost: 10
+      batterylife: -3
+      productivity: 8
+      security: 0
+constraints:
+  - "display == oled_wvga => battery != li_ion_1150"
+  - "wifi == true => bluetooth != bt_20_edr"
+  - "flash_banks == 2 => wifi == true"
+  - "101 + sum(cost) <= 215"
+  - "sum(batterylife) - 12 >= 28"
+  - "43 + sum(security) >= 45"
+  - "14 + sum(productivity) >= 45"
+---
+
+# Mobile Device Hardware BOM Specification
+
+This specification models the attributed mobile phone hardware configuration derived from `MobilePhone_4.cfr`. Every configuration includes the mandatory base **Connectivity** platform (`cost = 101`, `batterylife = -12`, `productivity = 14`, `security = 43`) plus the selected wireless, display, battery, security, and storage subsystems.
+
+## Live BOM & System Telemetry Totals
+
+| Metric | Formula (Base Connectivity + Subsystems) | Current Value / Range | Hard Requirement |
+| --- | --- | --- | --- |
+| **Total BOM Cost** (`total_cost`) | `101 + sum(cost)` | <Value format="$0.00">101 + sum(cost)</Value> | `<= $215.00` |
+| **Total Battery Life** (`total_batterylife`) | `sum(batterylife) - 12` | <Value>sum(batterylife) - 12</Value> | `>= 28` |
+| **Total Productivity** (`total_productivity`) | `14 + sum(productivity)` | <Value>14 + sum(productivity)</Value> | `>= 45` |
+| **Total Security** (`total_security`) | `43 + sum(security)` | <Value>43 + sum(security)</Value> | `>= 45` |
+
+## 1. Wireless Connectivity
+
+Short-range peripheral connectivity is provided by <Decision id="bluetooth" />, paired with <Decision id="wifi" /> for local area networking.
+
+<Constraint expr="wifi == true => bluetooth != bt_20_edr" />
+
+<When expr="bluetooth == bt_20_edr">
+- **Legacy Bluetooth 2.0 + EDR Integration:** Because Bluetooth 2.0 lacks Adaptive Frequency Hopping coexistence and Secure Simple Pairing, WiFi must remain disabled and the Hardware Secure Element is required to maintain the minimum security score (`>= 45`).
+
+</When>
+
+<When expr="bluetooth == bt_21_edr">
+- **Bluetooth 2.1 + EDR Integration:** Secure Simple Pairing and sniff subrating satisfy 2.4 GHz coexistence when WiFi is enabled while keeping radio BOM cost at `$4`.
+
+</When>
+
+<When expr="bluetooth == bt_40_le">
+- **Bluetooth 4.0 LE Integration:** Dual-mode BLE provides AES-128 link encryption and low-power GATT peripheral support, adding `+16` productivity and `+25` security with only `-1` battery draw.
+
+</When>
+
+<When expr="wifi == true">
+- **WLAN Enabled:** Route dual-band 802.11n RF traces with 2.4 GHz coexistence filtering to the Bluetooth front-end. Budget `-16` battery life and `-8` security exposure for the WLAN stack.
+
+</When>
+
+<When expr="wifi == false">
+- **Cellular-Only SKU:** Depopulate the WLAN transceiver and secondary antenna feed to save `$18` BOM cost and `+16` battery headroom.
+
+</When>
+
+## 2. Display & Battery Sizing
+
+The handset pairs <Decision id="display" /> with <Decision id="battery" /> to balance screen productivity against runtime and BOM cost.
+
+<Constraint expr="display == oled_wvga => battery != li_ion_1150" />
+
+<When expr="display == lcd_hvga">
+- **HVGA TFT-LCD Panel:** Configure the constant-current LED backlight driver (`cost = $24`, `batterylife = -14`). Compatible with all battery packs subject to total runtime `>= 28`.
+
+</When>
+
+<When expr="display == oled_wvga">
+- **WVGA AMOLED Panel:** Provision high-current PMIC rails (`cost = $44`, `batterylife = -24`) and restrict the pack to `1400 mAh` or `1800 mAh` cells to prevent voltage droop under peak white-screen draw.
+
+</When>
+
+<When expr="battery == li_ion_1150">
+- **1150 mAh Compact Cell:** Viable only in low-draw cellular-only HVGA LCD builds using Bluetooth 4.0 LE without a Hardware Secure Element.
+
+</When>
+
+<When expr="battery == li_ion_1400">
+- **1400 mAh Standard Cell:** Covers mainstream LCD and AMOLED configurations while preserving `$16` of BOM headroom relative to the 1800 mAh Li-Po pack.
+
+</When>
+
+<When expr="battery == li_po_1800">
+- **1800 mAh High-Capacity Li-Po:** Provides `+105` battery budget for WiFi-enabled, dual-bank flash, or AMOLED builds, leaving tighter cost margin under the `$215` BOM cap.
+
+</When>
+
+## 3. Platform Security & Flash Storage
+
+Cryptographic isolation is controlled by <Decision id="security_module" />, and onboard non-volatile storage scales via <Decision id="flash_banks" /> (8 GB per bank, yielding <Value>flash_banks * 8</Value> GB total).
+
+<Constraint expr="flash_banks == 2 => wifi == true" />
+
+<When expr="security_module == true">
+- **Hardware Secure Element Populated:** Provision SPI/I2C routing to the tamper-resistant eSE (`+$20` BOM, `-6` battery, `+40` security, `+6` productivity) for hardware-backed key storage and enterprise attestation.
+
+</When>
+
+<When expr="security_module == false">
+- **Software Keystore Only:** Omit the eSE IC to preserve `$20` BOM cost and `+6` battery life; rely on Bluetooth 2.1+ / 4.0 LE and base connectivity security to meet the `>= 45` security floor.
+
+</When>
+
+<When expr="flash_banks == 1">
+- **Single-Bank Storage (8 GB):** Standard single-die NAND footprint (`$10` BOM, `-3` battery, `+8` productivity).
+
+</When>
+
+<When expr="flash_banks == 2">
+- **Dual-Bank Storage (16 GB):** Dual-die stacked NAND (`$20` BOM, `-6` battery, `+16` productivity) reserved for WiFi-capable SKUs supporting large local media and OTA caching.
+
+</When>

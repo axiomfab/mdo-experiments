@@ -1,0 +1,551 @@
+---
+title: "Embedded Avionics AADL Hardware-Software Allocation Specification"
+version: "0.1.0"
+decisions:
+  Controller:
+    label: "Flight Control Processor (Controller)"
+    type: select
+    status: open
+    selected: dual_powerpc
+    rationale: "Selects the AADL Processor ComponentImpl that hosts flight control software partitions and determines MIPS headroom, fault tolerance, and addressable memory."
+    options:
+      single_arm:
+        label: "ARM Cortex-R52 Single-Channel"
+        summary: "Low-power single-channel real-time processor for lightweight DAL-C/D avionics."
+        details: "Single deterministic ARMv8-R core with tightly coupled memory and low thermal footprint, suitable for non-redundant UAV or auxiliary flight computers."
+        pros:
+          - "Lowest unit cost, mass, and power draw"
+          - "Simple deterministic interrupt latency"
+        cons:
+          - "No hardware lockstep or voting redundancy"
+          - "Limited to 500 MIPS and 128 MB addressable RAM"
+        attributes:
+          cost: 1200
+          power_w: 8
+          mass_g: 240
+          mips: 500
+          latency_ms: 8
+          ram_budget_mb: 128
+          redundant: false
+      dual_powerpc:
+        label: "PowerPC e500mc Dual-Lockstep"
+        summary: "Dual-core lockstep avionics processor with hardware comparator for DAL-B/A flight control."
+        details: "Radiation-tolerant dual-lockstep PowerPC implementation with MMU partitioning support for ARINC 653 time and space isolation."
+        pros:
+          - "Hardware lockstep fault detection with 1200 MIPS capacity"
+          - "Supports up to 512 MB ECC-protected memory"
+        cons:
+          - "Higher thermal dissipation than single-channel ARM"
+          - "Requires ECC-protected memory module"
+        attributes:
+          cost: 3400
+          power_w: 22
+          mass_g: 520
+          mips: 1200
+          latency_ms: 4
+          ram_budget_mb: 512
+          redundant: true
+      tri_modular_leon:
+        label: "LEON4FT Triple-Modular Redundant (TMR)"
+        summary: "Radiation-hardened TMR SPARC processor with majority voting for fail-operational DAL-A missions."
+        details: "Triple-modular redundant execution pipeline with hardware majority voting, EDAC scrubbing, and 1024 MB memory address space."
+        pros:
+          - "Fail-operational majority voting against single-event upsets"
+          - "Highest compute capacity (1800 MIPS) and lowest execution latency"
+        cons:
+          - "Highest BOM cost, mass, and power consumption"
+          - "Consumes a large share of the avionics thermal envelope"
+        attributes:
+          cost: 5800
+          power_w: 34
+          mass_g: 780
+          mips: 1800
+          latency_ms: 3
+          ram_budget_mb: 1024
+          redundant: true
+
+  type:
+    label: "Avionics Interconnect Bus Type"
+    type: select
+    status: open
+    selected: arinc_429
+    rationale: "Selects the AADL Bus ComponentImpl connecting sensors, actuators, and the flight control processor, governing determinism, throughput, and transfer latency."
+    options:
+      can_aerospace:
+        label: "CAN-FD Aerospace (5 Mbps)"
+        summary: "Event-triggered serial bus with priority arbitration for compact low-cost avionics."
+        details: "Lightweight differential serial bus supporting up to 5 Mbps payload throughput with hardware CRC framing."
+        pros:
+          - "Lowest cabling mass, power draw, and transceiver cost"
+          - "Simple wiring harness for compact airframes"
+        cons:
+          - "Non-deterministic under peak bus contention"
+          - "Insufficient bandwidth for synthetic vision payloads"
+        attributes:
+          cost: 450
+          power_w: 4
+          mass_g: 160
+          bandwidth_mbps: 5
+          latency_ms: 6
+          deterministic: false
+      arinc_429:
+        label: "ARINC 429 Dual-Channel Deterministic Bus"
+        summary: "Point-to-multipoint unidirectional avionics data bus with deterministic word framing."
+        details: "Industry-standard dual-channel deterministic avionics bus providing predictable transfer latency and strict electrical isolation."
+        pros:
+          - "Certifiable deterministic timing for ARINC 653 partitions"
+          - "Balanced cost, mass, and 12 Mbps aggregate channel capacity"
+        cons:
+          - "Point-to-multipoint topology increases harness complexity"
+          - "Cannot carry high-rate synthetic vision streams"
+        attributes:
+          cost: 1100
+          power_w: 7
+          mass_g: 290
+          bandwidth_mbps: 12
+          latency_ms: 3
+          deterministic: true
+      tte_ethernet:
+        label: "Time-Triggered Ethernet (ARINC 664 / TTEthernet)"
+        summary: "High-bandwidth 100 Mbps deterministic switched Ethernet fabric for integrated modular avionics."
+        details: "Dual-redundant time-triggered Ethernet switch fabric guaranteeing bounded microsecond jitter for critical flows alongside rate-constrained telemetry."
+        pros:
+          - "100 Mbps deterministic throughput with 1 ms end-to-end bus latency"
+          - "Supports synthetic vision and dense telemetry channels"
+        cons:
+          - "Highest switch power draw, mass, and BOM cost"
+        attributes:
+          cost: 2400
+          power_w: 14
+          mass_g: 410
+          bandwidth_mbps: 100
+          latency_ms: 1
+          deterministic: true
+
+  memory_module:
+    label: "Avionics Memory Subsystem"
+    type: select
+    status: open
+    selected: ecc_sram_512
+    rationale: "Selects the AADL Memory ComponentImpl bound to software processes, defining total volatile/non-volatile storage and SEU error correction."
+    options:
+      nor_sram_128:
+        label: "128 MB Standard SRAM + NOR Flash"
+        summary: "Compact non-ECC memory bank for bare-metal or small footprint executives."
+        details: "Provides 128 MB combined working memory without hardware single-error correction."
+        pros:
+          - "Lowest cost, mass, and standby power"
+        cons:
+          - "No hardware ECC protection against radiation-induced bit flips"
+          - "Incompatible with redundant lockstep/TMR controllers"
+        attributes:
+          cost: 600
+          power_w: 3
+          mass_g: 110
+          mem_capacity_mb: 128
+          ecc_protected: false
+      ecc_sram_512:
+        label: "512 MB ECC-Protected SRAM + MRAM"
+        summary: "Single-bit error correcting, double-bit error detecting memory for partitioned RTOS workloads."
+        details: "Hardware SECDED ECC memory module with non-volatile MRAM parameter storage and background scrubbing."
+        pros:
+          - "SECDED ECC protection satisfies redundant controller requirements"
+          - "512 MB capacity accommodates partitioned RTOS and navigation fusion"
+        cons:
+          - "Insufficient for full synthetic vision plus adaptive autonomy simultaneously"
+        attributes:
+          cost: 1500
+          power_w: 6
+          mass_g: 180
+          mem_capacity_mb: 512
+          ecc_protected: true
+      radhard_mram_1024:
+        label: "1024 MB Rad-Hard ECC MRAM Array"
+        summary: "High-capacity radiation-hardened non-volatile ECC memory array."
+        details: "Full 1024 MB radiation-hardened MRAM with dual-redundant ECC controllers for high-memory perception and autonomy workloads."
+        pros:
+          - "1024 MB capacity supports synthetic vision and adaptive control laws"
+          - "Zero-latency non-volatile state retention across brownouts"
+        cons:
+          - "Highest memory cost and power consumption"
+          - "Requires a controller with a 1024 MB addressable RAM budget"
+        attributes:
+          cost: 2900
+          power_w: 10
+          mass_g: 260
+          mem_capacity_mb: 1024
+          ecc_protected: true
+
+  sensor_suite:
+    label: "Primary Avionics Sensor Package"
+    type: select
+    status: open
+    selected: imu_airdata_gps
+    rationale: "Selects the AADL Device implementations feeding navigation and flight control flows, determining compute, memory, and bus bandwidth demand."
+    options:
+      basic_imu:
+        label: "Single MEMS IMU + Pitot-Static Probe"
+        summary: "Minimal attitude and airspeed sensor suite for cost-constrained vehicles."
+        details: "Provides 6-DOF inertial measurements and barometric airspeed at 100 Hz."
+        pros:
+          - "Minimal MIPS, memory, and bus bandwidth footprint"
+          - "Lowest sensor mass and power"
+        cons:
+          - "No cross-channel sensor voting or GPS aiding"
+          - "Higher filter convergence latency"
+        attributes:
+          cost: 900
+          power_w: 5
+          mass_g: 220
+          req_mips: 150
+          mem_mb: 48
+          req_bw_mbps: 1
+          latency_ms: 5
+      imu_airdata_gps:
+        label: "Dual-IMU + Air Data Computer + WAAS GPS"
+        summary: "Dual-redundant inertial and air-data suite with WAAS GPS augmentation."
+        details: "Supports cross-channel fault detection, tightly coupled Kalman filtering, and 200 Hz state updates."
+        pros:
+          - "Cross-checked navigation integrity with moderate bus load (4 Mbps)"
+          - "Fits cleanly on ARINC 429 and dual-lockstep controllers"
+        cons:
+          - "Moderate mass and power compared to single MEMS package"
+        attributes:
+          cost: 2100
+          power_w: 11
+          mass_g: 430
+          req_mips: 380
+          mem_mb: 144
+          req_bw_mbps: 4
+          latency_ms: 3
+      synthetic_vision_nav:
+        label: "Tri-IMU + Air Data + Lidar/EO Synthetic Vision"
+        summary: "Triple-redundant navigation suite with real-time terrain and obstacle perception."
+        details: "Streams synchronized 3D point clouds and electro-optical imagery for degraded-visual-environment operations."
+        pros:
+          - "Lowest sensing latency (2 ms) and terrain-referenced navigation"
+          - "Triple-redundant inertial voting"
+        cons:
+          - "Requires 850 MIPS, 384 MB RAM, and 45 Mbps deterministic Ethernet"
+          - "Significantly increases BOM cost, power, and mass"
+        attributes:
+          cost: 4200
+          power_w: 24
+          mass_g: 790
+          req_mips: 850
+          mem_mb: 384
+          req_bw_mbps: 45
+          latency_ms: 2
+
+  flight_control_sw:
+    label: "Flight Control Software Allocation Profile"
+    type: select
+    status: open
+    selected: arinc_653_partitioned
+    rationale: "Selects the AADL Process and Thread execution model bound to the primary processor and memory."
+    options:
+      baremetal_cyclic:
+        label: "Bare-Metal Cyclic Executive"
+        summary: "Static superloop executive with zero RTOS kernel overhead."
+        details: "Single address space cyclic schedule executing control laws at fixed 50 Hz minor frames."
+        pros:
+          - "Smallest CPU (120 MIPS) and memory (32 MB) footprint"
+          - "Lowest software licensing and verification cost"
+        cons:
+          - "No spatial memory protection between tasks"
+          - "Higher worst-case response jitter under sensor overruns"
+        attributes:
+          cost: 500
+          req_mips: 120
+          mem_mb: 32
+          latency_ms: 4
+          partitioned: false
+      arinc_653_partitioned:
+        label: "ARINC 653 Time/Space-Partitioned RTOS"
+        summary: "Certified partitioned RTOS enforcing strict temporal and memory isolation."
+        details: "Isolates sensor acquisition, navigation fusion, control laws, and health monitoring in separate MMU-protected partitions."
+        pros:
+          - "Enables incremental DO-178C certification across partitions"
+          - "Deterministic major-frame scheduling"
+        cons:
+          - "Requires a deterministic avionics bus"
+          - "Higher MIPS and memory overhead than bare-metal"
+        attributes:
+          cost: 1600
+          req_mips: 280
+          mem_mb: 128
+          latency_ms: 3
+          partitioned: true
+      adaptive_autonomy:
+        label: "ARINC 653 + Adaptive Fault-Tolerant Control Laws"
+        summary: "Partitioned RTOS with online control reallocation and actuator failure compensation."
+        details: "Runs model-reference adaptive control alongside partitioned flight management for degraded airframe recovery."
+        pros:
+          - "Maintains controllability under partial surface or actuator loss"
+          - "Fastest control law execution path (2 ms)"
+        cons:
+          - "Requires redundant controller, ECC memory, and continuous BIT health monitoring"
+          - "High compute (520 MIPS) and memory (256 MB) demand"
+        attributes:
+          cost: 2800
+          req_mips: 520
+          mem_mb: 256
+          latency_ms: 2
+          partitioned: true
+
+  health_monitor:
+    label: "Continuous Built-In Test (BIT) & Health Monitor"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Controls whether a dedicated AADL health-monitoring process executes within the major frame for continuous fault isolation and watchdog telemetry."
+    options:
+      true:
+        label: "Enabled (Continuous BIT & Fault Isolation)"
+        summary: "Allocates a dedicated health-monitoring partition with runtime fault logging and bus heartbeat verification."
+        attributes:
+          cost: 400
+          power_w: 2
+          req_mips: 90
+          mem_mb: 48
+          req_bw_mbps: 1
+      false:
+        label: "Disabled (Power-On BIT Only)"
+        summary: "Runs self-tests only during boot; omits continuous runtime fault isolation."
+        attributes:
+          cost: 0
+          power_w: 0
+          req_mips: 0
+          mem_mb: 0
+          req_bw_mbps: 0
+
+  backup_actuator_bus:
+    label: "Dissimilar Backup Actuator Command Link"
+    type: boolean
+    status: open
+    selected: false
+    rationale: "Determines whether a secondary dissimilar analog/RS-485 command link is wired directly to primary flight surface actuators."
+    options:
+      true:
+        label: "Enabled (Dissimilar Backup Link)"
+        summary: "Provides an independent actuator command path in the event of primary bus loss."
+        attributes:
+          cost: 850
+          power_w: 4
+          mass_g: 210
+      false:
+        label: "Disabled (Primary Bus Only)"
+        summary: "Relies solely on the primary avionics bus for actuator command delivery."
+        attributes:
+          cost: 0
+          power_w: 0
+          mass_g: 0
+
+  telemetry_channels:
+    label: "Active Sensor/Actuator AADL Flow Channels"
+    type: integer
+    status: open
+    selected: 4
+    min: 2
+    max: 12
+    step: 2
+    rationale: "Number of concurrent AADL end-to-end data flow channels provisioned for flight test telemetry, actuator feedback, and payload instrumentation."
+    attributes:
+      cost: 75
+      power_w: 1
+      mass_g: 15
+      req_mips: 20
+      mem_mb: 8
+      req_bw_mbps: 1
+
+  partition_schedule:
+    label: "ARINC 653 Major Frame Execution Order"
+    type: permutation
+    status: open
+    selected:
+      - sensor_acq
+      - nav_fusion
+      - control_law
+      - actuator_cmd
+      - health_bit
+    rationale: "Defines the deterministic sequential scheduling order of AADL software partitions within each major frame."
+    items:
+      sensor_acq:
+        label: "Sensor Data Acquisition"
+        summary: "Polls IMU, air-data, and GPS bus buffers and validates message checksums."
+      nav_fusion:
+        label: "Navigation State Estimation"
+        summary: "Executes Kalman filter state estimation and cross-channel sensor voting."
+      control_law:
+        label: "Flight Control Law Computation"
+        summary: "Computes inner-loop attitude stability and outer-loop guidance commands."
+      actuator_cmd:
+        label: "Actuator Command Dispatch"
+        summary: "Formats and transmits surface deflection commands to flight actuators."
+      health_bit:
+        label: "Built-In Test & Telemetry Logging"
+        summary: "Evaluates processor health counters, ECC scrub logs, and records telemetry."
+
+constraints:
+  - "sum(cost) <= 13500"
+  - "sum(power_w) <= 75"
+  - "sum(mass_g) <= 2200"
+  - "sum(latency_ms) <= 20"
+  - "sum(req_mips) + 100 <= Controller.mips"
+  - "sum(mem_mb) <= memory_module.mem_capacity_mb"
+  - "memory_module.mem_capacity_mb <= Controller.ram_budget_mb"
+  - "sum(req_bw_mbps) <= type.bandwidth_mbps"
+  - "Controller.redundant == true => memory_module.ecc_protected == true"
+  - "flight_control_sw == \"arinc_653_partitioned\" => type.deterministic == true"
+  - "flight_control_sw == \"adaptive_autonomy\" => Controller.redundant == true"
+  - "flight_control_sw == \"adaptive_autonomy\" => memory_module.ecc_protected == true"
+  - "flight_control_sw == \"adaptive_autonomy\" => health_monitor == true"
+  - "sensor_suite == \"synthetic_vision_nav\" => type == \"tte_ethernet\""
+  - "backup_actuator_bus == false => Controller.redundant == true or type.deterministic == true"
+  - "partition_schedule.sensor_acq.pos == 0"
+  - "partition_schedule.sensor_acq before partition_schedule.nav_fusion"
+  - "partition_schedule.nav_fusion before partition_schedule.control_law"
+  - "partition_schedule.control_law before partition_schedule.actuator_cmd"
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation
+
+This specification models the hardware-software allocation and system sizing of an embedded avionics flight control architecture derived from the AADL (`AADL_Complete.cfr`) metamodel. Software `Process` and `Thread` components are bound onto candidate `Processor`, `Memory`, `Bus`, and `Device` implementations subject to strict end-to-end latency, compute, memory, bandwidth, mass, power, and BOM cost budgets.
+
+## System Sizing & Resource Budget Summary
+
+| Resource Metric | Allocated / Demand | Hard Budget / Capacity | Remaining Margin |
+| :--- | :---: | :---: | :---: |
+| **Total Hardware & SW BOM Cost (USD)** | $<Value>sum(cost)</Value> | $13,500 | $<Value>13500 - sum(cost)</Value> |
+| **Total Thermal Power Draw (W)** | <Value>sum(power_w)</Value> W | 75 W | <Value>75 - sum(power_w)</Value> W |
+| **Total Avionics Bay Mass (g)** | <Value>sum(mass_g)</Value> g | 2,200 g | <Value>2200 - sum(mass_g)</Value> g |
+| **End-to-End Control Loop Latency (ms)** | <Value>sum(latency_ms)</Value> ms | 20 ms | <Value>20 - sum(latency_ms)</Value> ms |
+| **Processor Compute Load (MIPS)** | <Value>sum(req_mips)</Value> MIPS | <Value>Controller.mips</Value> MIPS | <Value>Controller.mips - sum(req_mips)</Value> MIPS |
+| **Memory Allocation (MB)** | <Value>sum(mem_mb)</Value> MB | <Value>memory_module.mem_capacity_mb</Value> MB | <Value>memory_module.mem_capacity_mb - sum(mem_mb)</Value> MB |
+| **Bus Bandwidth Utilization (Mbps)** | <Value>sum(req_bw_mbps)</Value> Mbps | <Value>type.bandwidth_mbps</Value> Mbps | <Value>type.bandwidth_mbps - sum(req_bw_mbps)</Value> Mbps |
+
+---
+
+## 1. Execution Platform Hardware (`Processor`, `Memory`, `Bus`)
+
+### Primary Flight Control Processor (`Controller`)
+
+<Decision id="Controller" />
+
+The flight control system is hosted on **<Choice id="Controller" />**, providing <Value>Controller.mips</Value> MIPS of compute capacity and an addressable RAM ceiling of <Value>Controller.ram_budget_mb</Value> MB. A mandatory 100 MIPS real-time scheduling safety margin is reserved above total allocated software demand (`sum(req_mips) + 100 <= Controller.mips`).
+
+<When expr="Controller == 'single_arm'">
+**Single-Channel Deployment Note:** The ARM Cortex-R52 operates without hardware lockstep voting. Adaptive fault-tolerant control laws are disallowed on this processor, and memory expansion is capped at 128 MB.
+</When>
+
+<When expr="Controller == 'dual_powerpc'">
+**Dual-Lockstep Deployment Note:** The PowerPC e500mc executes instructions in cycle-accurate lockstep with hardware fault comparators. Because lockstep recovery depends on clean memory state, ECC-protected memory is enforced.
+</When>
+
+<When expr="Controller == 'tri_modular_leon'">
+**Triple-Modular Redundancy Note:** The LEON4FT votes across three synchronized execution lanes to mask single-event upsets in real time without pipeline stall, supporting full 1024 MB rad-hard memory arrays.
+</When>
+
+### Avionics Interconnect Bus (`type`)
+
+<Decision id="type" />
+
+All `Device`-to-`Processor` data flows traverse **<Choice id="type" />**, supplying <Value>type.bandwidth_mbps</Value> Mbps of bus capacity at <Value>type.latency_ms</Value> ms nominal transfer latency.
+
+<When expr="type == 'can_aerospace'">
+**Non-Deterministic Bus Constraint:** CAN-FD Aerospace uses priority-based arbitration rather than time-triggered slots. Partitioned ARINC 653 flight control and synthetic vision streams cannot be bound to this bus.
+</When>
+
+<When expr="type == 'arinc_429'">
+**Deterministic Word-Framed Bus:** ARINC 429 guarantees bounded transfer latency for ARINC 653 partitions while keeping harness mass at 290 g.
+</When>
+
+<When expr="type == 'tte_ethernet'">
+**Time-Triggered Switched Fabric:** TTEthernet provides 100 Mbps deterministic throughput with 1 ms latency, unlocking high-rate synthetic vision perception and high telemetry channel counts.
+</When>
+
+### Memory Subsystem (`memory_module`)
+
+<Decision id="memory_module" />
+
+Software binaries, Kalman filter state matrices, and telemetry buffers are bound to **<Choice id="memory_module" />** (<Value>memory_module.mem_capacity_mb</Value> MB total capacity, leaving <Value>memory_module.mem_capacity_mb - sum(mem_mb)</Value> MB free).
+
+<When expr="memory_module.ecc_protected == true">
+**SECDED Error Protection Active:** Hardware ECC scrubbing mitigates radiation-induced single-bit upsets across all active AADL memory segments.
+</When>
+
+<When expr="memory_module.ecc_protected == false">
+**Unprotected Memory Warning:** Standard non-ECC SRAM is only permitted with non-redundant processors and non-adaptive control profiles.
+</When>
+
+---
+
+## 2. Sensor Devices, Software Allocation & Telemetry Sizing
+
+### Sensor Suite (`sensor_suite`)
+
+<Decision id="sensor_suite" />
+
+Primary vehicle state measurements are sourced from **<Choice id="sensor_suite" />**, consuming <Value>sensor_suite.req_mips</Value> MIPS, <Value>sensor_suite.mem_mb</Value> MB of RAM, and <Value>sensor_suite.req_bw_mbps</Value> Mbps of bus bandwidth.
+
+<When expr="sensor_suite == 'synthetic_vision_nav'">
+**High-Rate Perception Binding:** Synthetic vision point-cloud and optical streams require the 100 Mbps `tte_ethernet` interconnect to satisfy bandwidth and end-to-end latency limits.
+</When>
+
+### Flight Control Software Profile (`flight_control_sw`)
+
+<Decision id="flight_control_sw" />
+
+The flight control laws execute under **<Choice id="flight_control_sw" />**.
+
+<When expr="flight_control_sw == 'adaptive_autonomy'">
+**Adaptive Fault-Tolerant Certification Envelope:** Online control reallocation requires a redundant processor (`Controller.redundant == true`), ECC-protected memory (`memory_module.ecc_protected == true`), and continuous BIT health monitoring (`health_monitor == true`).
+</When>
+
+### Health Monitoring & Backup Actuator Paths
+
+<Decision id="health_monitor" />
+
+<Decision id="backup_actuator_bus" />
+
+<When expr="backup_actuator_bus == true">
+**Fail-Operational Actuator Wiring:** A dissimilar analog/RS-485 link provides an independent actuator command path at an additional 210 g mass and 4 W power draw.
+</When>
+
+<When expr="backup_actuator_bus == false">
+**Single-Bus Actuator Reliance:** Because no dissimilar backup actuator link is fitted, the architecture enforces either a redundant controller or a deterministic primary bus.
+</When>
+
+### AADL Flow Channel Sizing (`telemetry_channels`)
+
+<Decision id="telemetry_channels" />
+
+The system provisions **<Choice id="telemetry_channels" />** active sensor/actuator AADL flow channels, contributing $<Value>telemetry_channels * 75</Value> to BOM cost, <Value>telemetry_channels * 20</Value> MIPS to CPU demand, <Value>telemetry_channels * 8</Value> MB to memory usage, and <Value>telemetry_channels</Value> Mbps to bus utilization.
+
+---
+
+## 3. Major Frame Partition Schedule (`partition_schedule`)
+
+When continuous built-in test is enabled, health telemetry must execute after safety-critical actuator dispatch to avoid introducing jitter into the inner control loop:
+
+<Constraint expr="health_monitor == true => partition_schedule.actuator_cmd before partition_schedule.health_bit" />
+
+<Decision id="partition_schedule" />
+
+<Permutation id="partition_schedule">
+  <Item id="sensor_acq">
+    **Sensor Data Acquisition (`sensor_acq`):** Pinned to slot 0 at the start of every major frame. Polls the **<Choice id="type" />** buffers for fresh packets from **<Choice id="sensor_suite" />** and validates CRC integrity.
+  </Item>
+  <Item id="nav_fusion">
+    **Navigation State Estimation (`nav_fusion`):** Runs immediately after sensor acquisition to fuse inertial, air-data, and GPS measurements into the vehicle state vector.
+  </Item>
+  <Item id="control_law">
+    **Flight Control Law Computation (`control_law`):** Consumes the updated state estimate under **<Choice id="flight_control_sw" />** to compute stability augmentation and guidance surface commands.
+  </Item>
+  <Item id="actuator_cmd">
+    **Actuator Command Dispatch (`actuator_cmd`):** Transmits validated deflection commands to the flight control surfaces before the end of the critical control window.
+  </Item>
+  <Item id="health_bit">
+    **Built-In Test & Telemetry Logging (`health_bit`):** Executes background ECC scrub checks, processor watchdog heartbeats, and flight-test telemetry framing across <Choice id="telemetry_channels" /> flow channels.
+  </Item>
+</Permutation>

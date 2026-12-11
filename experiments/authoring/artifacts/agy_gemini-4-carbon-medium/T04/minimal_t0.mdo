@@ -1,0 +1,456 @@
+---
+title: "ESA Ground-Station Telemetry and Telecommand Processing Subsystem (GTCS) Architecture Specification"
+version: "1.0.0"
+decisions:
+  ingestion_protocol:
+    label: "Telemetry Ingestion Protocol"
+    type: select
+    status: open
+    selected: "ccsds_packet_stream"
+    rationale: "Determines the boundary between baseband Space Link Extension (SLE) return services and front-end telemetry decommutation."
+    confidence:
+      ccsds_packet_stream: 0.55
+      raw_frame_relay: 0.30
+      sle_rcf_multiplex: 0.15
+    options:
+      ccsds_packet_stream:
+        label: "CCSDS Space Packet Stream (SLE-RSP)"
+        summary: "Ingest pre-extracted, gap-checked CCSDS 133.0-B Space Packets from the station baseband unit."
+        details: "Offloads Reed-Solomon / LDPC frame synchronization and virtual-channel reassembly to the baseband SLE provider, delivering Application Process ID (APID) routed packets directly to GTCS."
+        pros:
+          - "Simplifies GTCS front-end parser state machines and APID routing"
+          - "Reduces storage bloat from idle fill Transfer Frames (OID frames)"
+        cons:
+          - "Adds upstream packet reassembly latency at the baseband boundary"
+          - "Obscures raw physical-layer frame error syndromes from the archive"
+        attributes:
+          latency_ms: 45
+          storage_gb: 250
+          power_w: 180
+          cost_keur: 95
+      raw_frame_relay:
+        label: "Raw CADU / Transfer Frame Relay (SLE-RAF)"
+        summary: "Stream all synchronized CCSDS 132.0-B Transfer Frames directly into GTCS for software extraction."
+        details: "Delivers the full Return All Frames (RAF) bitstream including operational control fields (OCF/CLCW), frame headers, and idle frames for deterministic ground-side replay."
+        pros:
+          - "Lowest front-end ingestion latency for immediate CLCW extraction"
+          - "Preserves bit-exact link artifacts for post-pass anomaly forensics"
+        cons:
+          - "High sustained write throughput incompatible with row-normalized relational inserts"
+          - "Larger storage footprint due to unstripped frame headers and OID fill frames"
+        attributes:
+          latency_ms: 20
+          storage_gb: 600
+          power_w: 140
+          cost_keur: 65
+      sle_rcf_multiplex:
+        label: "Virtual-Channel Filtered Frame Relay (SLE-RCF)"
+        summary: "Subscribe selectively to mission-critical Virtual Channels (VCs) over SLE Return Channel Frames."
+        details: "Filters out idle Virtual Channels at the baseband provider while preserving full Transfer Frame headers and CLCWs on housekeeping and science VCs."
+        pros:
+          - "Retains direct CLCW visibility without ingesting idle fill frames"
+          - "Balanced storage and CPU overhead across high-rate LEO/MEO passes"
+        cons:
+          - "Requires coordinated VC routing table configuration per mission pass"
+        attributes:
+          latency_ms: 35
+          storage_gb: 400
+          power_w: 165
+          cost_keur: 85
+
+  archive_backend:
+    label: "Persistent Telemetry Archive Backend"
+    type: select
+    status: open
+    selected: "timeseries_archive"
+    rationale: "Governs write-path commit latency, historical parameter retrieval speed, and local storage overhead."
+    confidence:
+      timeseries_archive: 0.50
+      relational_store: 0.25
+      flat_file_tape: 0.25
+    options:
+      relational_store:
+        label: "Relational Parameter & Packet Store"
+        summary: "ACID-compliant normalized RDBMS indexing raw packets, calibrated engineering values, and limit alarms."
+        details: "Maintains strict referential integrity between mission database (MIB/SCOS-2000) calibration versions, telecommand history, and decommutated telemetry rows."
+        pros:
+          - "Rich ad-hoc SQL correlation across TC verification events and TM alarms"
+          - "Strict transactional consistency for mission audit logs"
+        cons:
+          - "Highest write-commit latency under burst downlink rates"
+          - "B-tree index amplification increases NVMe storage consumption"
+        attributes:
+          latency_ms: 110
+          storage_gb: 950
+          power_w: 320
+          cost_keur: 125
+      timeseries_archive:
+        label: "Columnar Time-Series Telemetry Archive"
+        summary: "Time-partitioned columnar engine optimized for append-only spacecraft parameter streams and fast range scans."
+        details: "Stores raw packet blobs alongside Gorilla/delta-compressed calibrated parameter chunks partitioned by spacecraft onboard time (OBT) and ground receipt epoch."
+        pros:
+          - "High sustained ingestion throughput with predictable sub-60 ms write commits"
+          - "Fast out-of-limit trend queries for Mission Control System (MCS) stripcharts"
+        cons:
+          - "Higher licensing and schema-adapter integration cost than flat files"
+        attributes:
+          latency_ms: 55
+          storage_gb: 700
+          power_w: 260
+          cost_keur: 130
+      flat_file_tape:
+        label: "Flat-File Ring Staging to LTO Tape"
+        summary: "Append-only binary pass files written to local staging disks and flushed asynchronously to robotic LTO tape."
+        details: "Writes chronological CCSDS archive files per pass with lightweight time-index sidecars, deferring full parameter calibration to offline MCS playback nodes."
+        pros:
+          - "Minimal ingestion latency and lowest local disk footprint"
+          - "Simple, long-term radiation/media-resilient archival format"
+        cons:
+          - "Cannot support sub-second state catch-up required for hot-standby dual chains"
+          - "Requires at least a 24-hour local ring buffer to absorb tape robotics maintenance windows"
+        attributes:
+          latency_ms: 30
+          storage_gb: 450
+          power_w: 190
+          cost_keur: 75
+
+  failover_mode:
+    label: "Redundant Chain Failover Mode"
+    type: select
+    status: open
+    selected: "hot_standby_dual"
+    rationale: "Defines availability recovery time objective (RTO) and state replication overhead across Prime and Redundant GTCS chains."
+    options:
+      hot_standby_dual:
+        label: "Hot-Standby Dual-Active Chain"
+        summary: "Parallel Prime and Backup chains ingest telemetry simultaneously with deterministic FOP-1 state mirroring."
+        pros:
+          - "Sub-second failover (< 500 ms) without dropping active pass frames or COP-1 sequence counters"
+          - "Supports uninterrupted autonomous uplinking during single-node hardware faults"
+        cons:
+          - "Doubles live stream replication storage and rack power draw"
+        attributes:
+          latency_ms: 25
+          storage_gb: 650
+          power_w: 420
+          cost_keur: 120
+      warm_standby_shared:
+        label: "Warm-Standby Shared-Storage Cluster"
+        summary: "Passive standby processes attach to dual-ported NVMe storage upon heartbeat loss of the Prime chain."
+        pros:
+          - "Avoids duplicate storage allocation while keeping recovery under 10 seconds"
+          - "Moderate power and COTS server cost"
+        cons:
+          - "Distributed storage lock fencing adds write-path latency"
+        attributes:
+          latency_ms: 40
+          storage_gb: 350
+          power_w: 260
+          cost_keur: 80
+      cold_spare_manual:
+        label: "Cold-Spare Manual Switchover"
+        summary: "Unpowered or idle spare chain initialized manually by the ground-station operator following Prime failure."
+        pros:
+          - "Lowest capital cost, storage overhead, and rack thermal dissipation"
+        cons:
+          - "Pass interruption of 3 to 8 minutes during switchover; unsuitable for unattended autonomous uplink"
+        attributes:
+          latency_ms: 10
+          storage_gb: 150
+          power_w: 120
+          cost_keur: 40
+
+  autonomous_uplink:
+    label: "Autonomous Pass Uplinking (Unattended FOP-1 Release)"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Controls whether pre-validated time-tagged telecommand queues execute automatically upon RF acquisition without manual per-command release."
+    options:
+      "true":
+        label: "Enabled (Unattended Auto-Release)"
+        summary: "GTCS automatically radiates scheduled telecommand stacks once link lock and security association checks pass."
+        attributes:
+          latency_ms: 15
+          storage_gb: 80
+          power_w: 60
+          cost_keur: 45
+      "false":
+        label: "Disabled (Manual Spacecraft Controller Release)"
+        summary: "Every telecommand stack requires explicit operator interlock release from the MCS workstation."
+        attributes:
+          latency_ms: 0
+          storage_gb: 20
+          power_w: 15
+          cost_keur: 10
+
+  command_verification:
+    label: "Operator Command-Verification Strictness"
+    type: select
+    status: open
+    selected: "strict_cop1_exec"
+    rationale: "Establishes closed-loop telecommand verification gates before advancing the uplink command queue."
+    options:
+      strict_cop1_exec:
+        label: "Three-Stage Strict (Radiation + COP-1 CLCW + Onboard Execution TM)"
+        summary: "Verifies ground RF loop-back, onboard FARM-1 sequence acceptance via CLCW, and PUS Service 1 execution telemetry."
+        pros:
+          - "Prevents cascading command hazards during onboard fault states"
+          - "Satisfies ESA ECSS-E-70-41A safety gates for unattended autonomous uplink"
+        cons:
+          - "Requires real-time correlation between telemetry decommutation and FOP-1 state machines"
+        attributes:
+          latency_ms: 45
+          storage_gb: 120
+          power_w: 75
+          cost_keur: 40
+      standard_cop1_link:
+        label: "Two-Stage Link COP-1 (Radiation + CLCW Acceptance)"
+        summary: "Advances command release once the CCSDS COP-1 Communications Link Control Word confirms frame acceptance."
+        pros:
+          - "Guarantees gap-free, in-order delivery to the spacecraft data handling bus"
+          - "Lower telemetry correlation overhead than application-layer PUS verification"
+        cons:
+          - "Does not verify application-level execution success before releasing subsequent commands"
+        attributes:
+          latency_ms: 25
+          storage_gb: 60
+          power_w: 45
+          cost_keur: 25
+      advisory_radiation_only:
+        label: "Single-Stage Advisory (Ground RF Radiation Loop-Back Only)"
+        summary: "Confirms CLTU modulation at the station high-power amplifier output (BD-mode / expedited uplink)."
+        pros:
+          - "Enables blind commanding during spacecraft safe-mode emergencies without downlink lock"
+        cons:
+          - "No confirmation of spacecraft receipt; unsafe for nominal autonomous command queues"
+        attributes:
+          latency_ms: 10
+          storage_gb: 20
+          power_w: 20
+          cost_keur: 10
+
+  buffer_retention_hours:
+    label: "Front-End Telemetry Buffer Retention Window (Hours)"
+    type: integer
+    status: open
+    selected: 24
+    min: 8
+    max: 72
+    step: 8
+    rationale: "Sizes the non-volatile circular front-end ring buffer that insulates live pass capture from downstream MCS WAN outages."
+    attributes:
+      latency_ms: 0
+      storage_gb: 40
+      power_w: 2
+      cost_keur: 1
+
+  prepass_startup_sequence:
+    label: "Pre-Pass Acquisition & Startup Sequence"
+    type: permutation
+    status: open
+    selected:
+      - "archive_mount"
+      - "frame_decrypt"
+      - "link_sync"
+      - "operator_handoff"
+    rationale: "Defines the deterministic AOS-15m to AOS-1m automated station preparation sequence prior to spacecraft horizon rise."
+    items:
+      archive_mount:
+        label: "Archive Partition Mount & Ring-Buffer Journal Allocation"
+        summary: "Mount persistent telemetry store volumes, pre-allocate circular buffer segments, and verify free IOPS margin."
+      frame_decrypt:
+        label: "SDLS Security Association & Frame Decrypt Initialization"
+        summary: "Load mission cryptographic keys into the HSM/SDLS engine and validate anti-replay sequence counters."
+      link_sync:
+        label: "SLE Baseband Bind & Carrier/Frame Synchronization"
+        summary: "Establish SLE RAF/RCF/RSP and CLTU sessions with the baseband modem and arm bit/frame lock detectors."
+      operator_handoff:
+        label: "MCS Workstation Readiness & Command Authority Handoff"
+        summary: "Publish green station readiness status to Mission Control and arm the FOP-1 telecommand release authority."
+
+constraints:
+  - "sum(latency_ms) <= 250"
+  - "sum(storage_gb) <= 3200"
+  - "sum(power_w) <= 1200"
+  - "sum(cost_keur) <= 480"
+  - "autonomous_uplink == true implies command_verification == \"strict_cop1_exec\""
+  - "autonomous_uplink == true implies failover_mode != \"cold_spare_manual\""
+  - "ingestion_protocol == \"raw_frame_relay\" implies archive_backend != \"relational_store\""
+  - "failover_mode == \"hot_standby_dual\" implies archive_backend != \"flat_file_tape\""
+  - "archive_backend == \"flat_file_tape\" implies buffer_retention_hours >= 24"
+  - "prepass_startup_sequence.archive_mount before prepass_startup_sequence.link_sync"
+  - "prepass_startup_sequence.frame_decrypt before prepass_startup_sequence.operator_handoff"
+  - "prepass_startup_sequence.link_sync before prepass_startup_sequence.operator_handoff"
+---
+
+# ESA Ground-Station Telemetry and Telecommand Processing Subsystem (GTCS)
+
+## 1. Purpose and Subsystem Scope
+
+This specification defines the software architecture and operational configuration space for the **Ground-Station Telemetry and Telecommand Processing Subsystem (GTCS)** derived from the ESA PURE `2001 - esa` Software Requirements Specification (SRS). GTCS sits between the station baseband Space Link Extension (SLE) equipment and the remote Mission Control System (MCS), providing deterministic frame/packet ingestion, Space Data Link Security (SDLS) decryption, local circular buffering, persistent archival, and CCSDS COP-1 closed-loop telecommand radiation.
+
+### Quantitative Resource and Performance Summary
+
+| Engineering Metric | Current Allocation | Hard Specification Limit | Margin |
+| :--- | :--- | :--- | :--- |
+| **End-to-End TM Processing Latency** | `<Value>sum(latency_ms)</Value>` ms | 250 ms | `<Value>250 - sum(latency_ms)</Value>` ms |
+| **Front-End NVMe Storage Footprint** | `<Value>sum(storage_gb)</Value>` GB | 3,200 GB | `<Value>3200 - sum(storage_gb)</Value>` GB |
+| **Station Rack Power Envelope** | `<Value>sum(power_w)</Value>` W | 1,200 W | `<Value>1200 - sum(power_w)</Value>` W |
+| **Subsystem Integration Cost** | `<Value>sum(cost_keur)</Value>` kEUR | 480 kEUR | `<Value>480 - sum(cost_keur)</Value>` kEUR |
+
+<Constraint expr="sum(latency_ms) <= 250" />
+<Constraint expr="sum(storage_gb) <= 3200" />
+<Constraint expr="sum(power_w) <= 1200" />
+<Constraint expr="sum(cost_keur) <= 480" />
+
+---
+
+## 2. Telemetry Ingestion Architecture
+
+GTCS ingests return-link spacecraft data from the station baseband demodulator and frame synchronizer. Select the return-link protocol boundary:
+
+<Decision id="ingestion_protocol" />
+
+The active baseline uses **<Choice id="ingestion_protocol" />**, contributing `<Value>ingestion_protocol.latency_ms</Value>` ms to the telemetry processing chain and `<Value>ingestion_protocol.storage_gb</Value>` GB of base framing/index overhead.
+
+<When expr="ingestion_protocol == 'ccsds_packet_stream'">
+### SLE-RSP Space Packet Processing Rules
+1. The baseband SLE Return Space Packet (RSP) provider performs Reed-Solomon / LDPC decoding, Transfer Frame header validation, and packet reassembly across frame boundaries prior to GTCS delivery.
+2. GTCS validates CCSDS 133.0-B Primary Headers, checks per-APID Packet Sequence Counts for gaps, and routes decommutated packets directly to the parameter calibration and limit-checking pipeline.
+3. Because raw Transfer Frame trailers are stripped upstream, Communications Link Control Words (CLCWs) must be supplied out-of-band via dedicated SLE status reports to drive the local FOP-1 telecommand engine.
+</When>
+
+<When expr="ingestion_protocol == 'raw_frame_relay'">
+### SLE-RAF Raw Transfer Frame Relay Rules
+1. GTCS subscribes to an unfiltered SLE Return All Frames (RAF) stream delivering fixed-length Channel Access Data Units (CADUs) / CCSDS 132.0-B Transfer Frames at line rate.
+2. An internal zero-copy ring demultiplexer strips Only-Idle-Data (OID) frames after recording link quality counters, extracts operational CLCWs in `< 5` ms for immediate FOP-1 consumption, and reconstructs spanning Space Packets across Virtual Channels.
+3. High frame arrival rates prohibit normalized per-row RDBMS insertion on the critical path (`ingestion_protocol == "raw_frame_relay"` excludes `relational_store`).
+</When>
+
+<When expr="ingestion_protocol == 'sle_rcf_multiplex'">
+### SLE-RCF Selective Virtual-Channel Rules
+1. GTCS binds separate SLE Return Channel Frames (RCF) instances for real-time housekeeping (`VC0`), onboard command verification (`VC1`), and high-rate payload dump channels.
+2. Idle fill frames on unassigned virtual channels are discarded at the baseband boundary while preserving inline CLCWs on active virtual channels.
+</When>
+
+<Constraint expr="ingestion_protocol == 'raw_frame_relay' implies archive_backend != 'relational_store'" />
+
+---
+
+## 3. Persistent Telemetry Archive and Front-End Buffering
+
+To guarantee zero telemetry loss during Wide-Area Network (WAN) outages between the ground station and the Mission Control Centre, GTCS combines a local non-volatile circular ring buffer with a persistent archive store.
+
+<Decision id="archive_backend" />
+
+<Decision id="buffer_retention_hours" />
+
+GTCS is configured with **<Choice id="archive_backend" />** backed by a **<Choice id="buffer_retention_hours" />-hour** circular NVMe ring buffer (`<Value>buffer_retention_hours * 40</Value>` GB allocated to retention segments out of `<Value>sum(storage_gb)</Value>` GB total subsystem storage).
+
+<When expr="archive_backend == 'relational_store'">
+### Relational Store Architecture
+- Raw CCSDS packets and calibrated engineering parameters are committed in batched ACID transactions aligned with SCOS-2000 Mission Information Base (MIB) epoch versions.
+- Write-commit latency (`<Value>archive_backend.latency_ms</Value>` ms) consumes nearly half of the 250 ms real-time budget, requiring lean failover and protocol selections to remain within timing margins.
+</When>
+
+<When expr="archive_backend == 'timeseries_archive'">
+### Columnar Time-Series Archive Architecture
+- Telemetry frames/packets are written to immutable, time-chunked partitions indexed simultaneously by Spacecraft Onboard Time (OBT) and Ground Receipt Time (ERT).
+- Continuous background compaction maintains `<Value>archive_backend.latency_ms</Value>` ms p99 ingestion latency while supporting concurrent historical replay queries from remote MCS operator consoles.
+</When>
+
+<When expr="archive_backend == 'flat_file_tape'">
+### Flat-File LTO Staging Architecture
+- Live telemetry streams append sequentially to pre-allocated pass files with memory-mapped OBT index sidecars and flush asynchronously to redundant LTO tape drives post-pass.
+- To prevent ring-buffer overwrite during multi-pass tape drive cleaning or media calibration cycles, the front-end circular buffer is constrained to at least 24 hours (`buffer_retention_hours >= 24`), and hot-standby dual-chain synchronization is disallowed.
+</When>
+
+<Constraint expr="archive_backend == 'flat_file_tape' implies buffer_retention_hours >= 24" />
+
+---
+
+## 4. Redundancy and Failover Topology
+
+Ground-station availability requirements dictate how Prime and Backup GTCS processing chains synchronize COP-1 state variables (`V(S)`, `NN(R)`), decryption counters, and telemetry cursors.
+
+<Decision id="failover_mode" />
+
+Selected redundancy topology: **<Choice id="failover_mode" />** (`<Value>failover_mode.power_w</Value>` W rack power, `<Value>failover_mode.latency_ms</Value>` ms state-sync latency).
+
+<Constraint expr="failover_mode == 'hot_standby_dual' implies archive_backend != 'flat_file_tape'" />
+
+<When expr="failover_mode == 'hot_standby_dual'">
+- **Active-Active Telemetry & Mirrored FOP-1:** Both Prime and Backup chains process the return link in parallel; only the designated Prime chain holds the SLE-CLTU forward-link bind, replicating FOP-1 sliding-window state transitions over a dedicated RDMA heartbeat bus prior to command radiation.
+</When>
+
+<When expr="failover_mode == 'warm_standby_shared'">
+- **Shared-NVMe Failover:** Watchdog daemons monitor Prime process liveness at 200 ms intervals; upon fault detection, SCSI-3 persistent reservation fencing transfers shared archive ownership to the Backup node within 8 seconds.
+</When>
+
+<When expr="failover_mode == 'cold_spare_manual'">
+- **Manual Operator Switchover:** Redundant hardware remains quiescent during nominal passes. Because switchover requires manual SLE re-binding and FOP-1 sequence recovery, autonomous unattended uplinking is prohibited in this mode.
+</When>
+
+---
+
+## 5. Telecommand Uplink and Verification Policy
+
+Forward-link telecommanding implements CCSDS 232.0-B (TC Space Data Link Protocol) and CCSDS 232.1-B (Communications Operation Procedure-1, COP-1) to radiate Command Link Transmission Units (CLTUs) to the spacecraft receiver.
+
+<Decision id="autonomous_uplink" />
+
+<Decision id="command_verification" />
+
+<Constraint expr="autonomous_uplink == true implies command_verification == 'strict_cop1_exec'" />
+<Constraint expr="autonomous_uplink == true implies failover_mode != 'cold_spare_manual'" />
+
+- **Autonomous Uplink Authority:** `<Choice id="autonomous_uplink" />`
+- **Verification Gate Strictness:** `<Choice id="command_verification" />` (`<Value>command_verification.latency_ms</Value>` ms verification correlation overhead)
+
+<When expr="autonomous_uplink == true">
+### Mandatory Safety Interlocks for Autonomous Uplinking
+Because unattended FOP-1 command release is enabled, GTCS enforces three non-bypassable safety invariants:
+1. **Strict Three-Stage Verification (`strict_cop1_exec`):** Each telecommand must achieve RF loop-back confirmation, onboard FARM-1 CLCW sequence acceptance (`No Bit Lock` = 0, `Lockout` = 0, `Wait` = 0, `Retransmit` = 0), and PUS Service `(1,1)`/`(1,7)` onboard execution completion telemetry before dependent commands are released.
+2. **Automatic Uplink Suspension:** Any CLCW `Lockout` flag, corrupted PUS `(1,2)`/`(1,8)` failure report, or telemetry latency excursion immediately suspends the autonomous queue and raises a critical MCS page.
+3. **Redundant Chain Requirement:** Cold-spare manual failover is barred so a single server fault cannot strand an active autonomous command sequence mid-pass.
+</When>
+
+<When expr="autonomous_uplink == false and command_verification == 'standard_cop1_link'">
+### Supervised COP-1 Link-Layer Commanding
+Spacecraft controllers manually release telecommand stacks from the MCS console. FOP-1 automatically manages AD-mode sliding-window retransmissions using incoming CLCWs, while application-level PUS execution telemetry is monitored visually on operator displays.
+</When>
+
+<When expr="command_verification == 'advisory_radiation_only'">
+### Expedited / Blind Commanding Mode (BD Service)
+GTCS radiates CLTUs using COP-1 Bypass of Acceptance Check (BD-mode), verifying only station high-power amplifier RF forward power loop-back. This configuration is restricted to manual operator control for spacecraft safe-mode recovery when return-link telemetry is unavailable or degraded.
+</When>
+
+---
+
+## 6. Pre-Pass Acquisition and Startup Sequence
+
+Beginning at `AOS - 15 minutes`, the station automation controller executes the four-stage pre-pass initialization workflow defined below. Ordering constraints prevent unarchived early-pass frames and prohibit handing command authority to the MCS before cryptographic and RF link readiness are verified:
+
+<Constraint expr="prepass_startup_sequence.archive_mount before prepass_startup_sequence.link_sync" />
+<Constraint expr="prepass_startup_sequence.frame_decrypt before prepass_startup_sequence.operator_handoff" />
+<Constraint expr="prepass_startup_sequence.link_sync before prepass_startup_sequence.operator_handoff" />
+
+<Permutation id="prepass_startup_sequence">
+  <Item id="archive_mount">
+### Stage `<Value>prepass_startup_sequence.archive_mount.pos</Value>`: Archive Partition Mount & Ring-Buffer Journal Allocation
+Mount **<Choice id="archive_backend" />** volumes, pre-allocate contiguous segments for the **<Choice id="buffer_retention_hours" />-hour** front-end circular buffer, and verify write-path throughput margins before live RF frames arrive.
+  </Item>
+  <Item id="frame_decrypt">
+### Stage `<Value>prepass_startup_sequence.frame_decrypt.pos</Value>`: SDLS Security Association & Frame Decrypt Initialization
+Load mission-specific CCSDS 355.0-B Space Data Link Security (SDLS) keys from the station Hardware Security Module (HSM), verify MAC/authenticated-encryption self-tests, and synchronize anti-replay sequence numbers across redundant chains.
+  </Item>
+  <Item id="link_sync">
+### Stage `<Value>prepass_startup_sequence.link_sync.pos</Value>`: SLE Baseband Bind & Carrier/Frame Synchronization
+Execute SLE `BIND` and `START` invocations for **<Choice id="ingestion_protocol" />** and forward-link `F-CLTU` services, arming baseband carrier sweep and frame-lock detectors ahead of spacecraft horizon acquisition (`AOS`).
+  </Item>
+  <Item id="operator_handoff">
+### Stage `<Value>prepass_startup_sequence.operator_handoff.pos</Value>`: MCS Workstation Readiness & Command Authority Handoff
+Publish `GO_FOR_PASS` telemetry distribution status to the Mission Control System and transition FOP-1 command authority to armed state under **<Choice id="command_verification" />** supervision.
+  </Item>
+</Permutation>

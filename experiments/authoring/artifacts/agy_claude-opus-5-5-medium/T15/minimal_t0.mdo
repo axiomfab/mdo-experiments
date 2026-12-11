@@ -1,0 +1,319 @@
+---
+title: "Program Progress Roll-Up: Program Master Schedule Method for Dependent and Independent Projects"
+version: "0.1.0"
+decisions:
+  weighting_method:
+    label: "How project progress is weighted in the program roll-up"
+    type: select
+    status: open
+    selected: duration
+    rationale: "Duration weighting is the default way to roll up a Program Master Schedule (PMS). It needs only the schedule data that the PMS already holds."
+    confidence:
+      duration: 0.6
+      budget: 0.3
+      equal: 0.1
+    options:
+      duration:
+        label: "Duration-weighted (earned weeks / total weeks)"
+        summary: "Each project counts in proportion to its planned duration."
+        details: "Program % = Σ(duration_i × progress_i) / Σ duration_i"
+        pros:
+          - "Uses only data already in the PMS"
+          - "Long projects affect the total more than short ones"
+        cons:
+          - "Ignores differences in cost or effort intensity"
+        attributes:
+          s1_pct: 50.0
+          s2_pct: 58.2
+          effort_days: 2
+          needs_cost_data: false
+      equal:
+        label: "Equal-weighted (simple average)"
+        summary: "Every project counts the same."
+        details: "Program % = Σ progress_i / n"
+        pros:
+          - "Simplest to compute and explain"
+        cons:
+          - "A 6-week project counts as much as a 24-week one"
+          - "Distorts the total when project sizes differ"
+        attributes:
+          s1_pct: 46.3
+          s2_pct: 67.5
+          effort_days: 1
+          needs_cost_data: false
+      budget:
+        label: "Budget-weighted (BAC weighting, EVM-style)"
+        summary: "Each project counts in proportion to its Budget at Completion."
+        details: "Program % = Σ(BAC_i × progress_i) / Σ BAC_i = EV / BAC"
+        pros:
+          - "Matches Earned Value reporting"
+          - "Reflects how much work each project really contains"
+        cons:
+          - "Needs approved, per-project baseline budgets"
+        attributes:
+          s1_pct: 48.0
+          s2_pct: 54.9
+          effort_days: 4
+          needs_cost_data: true
+  dependency_treatment:
+    label: "How dependencies are reflected in Scenario 1"
+    type: select
+    status: open
+    selected: critical_path_view
+    options:
+      rollup_only:
+        label: "Weighted roll-up only"
+        summary: "Dependencies set the PMS dates but do not change the % calculation."
+        attributes:
+          effort_days: 0
+      critical_path_view:
+        label: "Roll-up plus critical-path % complete"
+        summary: "Also reports % complete along the critical path (A→B→D)."
+        pros:
+          - "Shows how far along the program finish date actually is"
+        attributes:
+          effort_days: 2
+      schedule_variance:
+        label: "Roll-up plus planned-vs-actual gap per dependency chain"
+        summary: "Compares actual % to the baseline planned % for each chain."
+        attributes:
+          effort_days: 2
+  show_baseline_planned:
+    label: "Report the baseline planned % at the status date (needed for SPI)"
+    type: boolean
+    status: open
+    selected: true
+    options:
+      true:
+        label: "Show planned % and SPI"
+        attributes:
+          effort_days: 1
+      false:
+        label: "Actual % only"
+        attributes:
+          effort_days: 0
+  recommended_alternative:
+    label: "Method recommended over a pure PMS roll-up for both scenarios"
+    type: select
+    status: open
+    selected: evm
+    options:
+      evm:
+        label: "Earned Value Management (EVM)"
+        summary: "Program % = ΣEV / ΣBAC. It also gives SPI, CPI and forecasts, and adds up the same way whether or not projects depend on each other."
+        attributes:
+          effort_days: 3
+          needs_cost_data: true
+          handles_both: true
+      earned_schedule:
+        label: "Earned Schedule (ES) extension of EVM"
+        summary: "Turns EV into time units (ES), so SPI(t) stays meaningful late in the program and can be tracked along the critical path."
+        attributes:
+          effort_days: 3
+          needs_cost_data: true
+          handles_both: true
+      pms_only:
+        label: "Keep the PMS roll-up (no alternative)"
+        summary: "Use the duration-weighted PMS figure only."
+        attributes:
+          effort_days: 0
+          needs_cost_data: false
+          handles_both: true
+  analysis_budget_days:
+    label: "Analyst effort available to build the progress report (days)"
+    type: integer
+    status: open
+    selected: 10
+    min: 3
+    max: 15
+    step: 1
+  report_order:
+    label: "Order of sections in the progress report"
+    type: permutation
+    status: open
+    selected: [method, scenario_dep, scenario_indep, comparison, alternative]
+    items:
+      method:
+        label: "PMS method overview"
+      scenario_dep:
+        label: "Scenario 1 – dependent projects"
+      scenario_indep:
+        label: "Scenario 2 – independent projects"
+      comparison:
+        label: "Comparison of weighting results"
+      alternative:
+        label: "Better alternative and references"
+constraints:
+  - "sum(effort_days) <= analysis_budget_days"
+  - "recommended_alternative == evm -> show_baseline_planned"
+  - "recommended_alternative == earned_schedule -> show_baseline_planned"
+  - "dependency_treatment == critical_path_view -> weighting_method != equal"
+  - "dependency_treatment == schedule_variance -> show_baseline_planned"
+  - "weighting_method == budget -> recommended_alternative != pms_only"
+  - "report_order.method.pos == 1"
+  - "report_order.scenario_dep before report_order.scenario_indep"
+  - "report_order.alternative after report_order.comparison"
+---
+
+# Program Progress Roll-Up Using the Program Master Schedule
+
+This spec shows how to calculate overall program progress (%) with the **Program Master Schedule (PMS)** method for two cases: four projects that **depend on each other**, and four projects that are **independent**. It then compares the PMS method with an alternative that works for both cases.
+
+## Open decisions
+
+- Weighting method: <Decision id="weighting_method" />
+- How dependencies are treated: <Decision id="dependency_treatment" />
+- Show baseline planned % / SPI: <Decision id="show_baseline_planned" />
+- Recommended alternative: <Decision id="recommended_alternative" />
+- Analyst effort available (days): <Decision id="analysis_budget_days" />
+
+Effort needed for the current choices: **<Value>sum(effort_days)</Value> days**. The budget selected above is the upper limit.
+
+<Constraint expr="sum(effort_days) <= analysis_budget_days" />
+
+<Permutation id="report_order">
+
+<Item id="method">
+
+## 1. How the PMS method works
+
+The PMS combines every project's schedule into one integrated, time-phased program schedule. Dependencies between projects are modelled as logic links. Steps:
+
+1. **Build the PMS.** List each project as a summary task with its baseline start, finish and duration, and add the links between projects (FS, SS and so on).
+2. **Collect status.** At the status date, each project manager reports physical % complete.
+3. **Pick a weight** for each project (duration, equal or budget). Current choice: **<Choice id="weighting_method" />**.
+4. **Roll up:** Program % = Σ(wᵢ × pᵢ) / Σ wᵢ.
+5. **Compare with the baseline.** Planned % at the status date gives SPI = Actual % / Planned %.
+6. **Check the critical path.** If projects are linked, the program finish date depends on the longest chain. Report how far along that chain is as well as the weighted %.
+
+</Item>
+
+<Item id="scenario_dep">
+
+## 2. Scenario 1: four projects with dependencies
+
+Status date: **week 24** of the program.
+
+| Project | Depends on | PMS window (wk) | Duration (wk) | Budget (BAC) | Progress |
+|---|---|---|---|---|---|
+| A – Requirements & Design | none | 0–12 | 12 | $200k | 100% |
+| B – Core Platform Build | A (FS) | 12–32 | 20 | $500k | 60% |
+| C – Data Migration | A (FS) | 12–28 | 16 | $400k | 25% |
+| D – Integration & Go-Live | B, C (FS) | 32–40 | 8 | $150k | 0% |
+
+The critical path is **A → B → D**, which gives a 40-week program. C has 4 weeks of float.
+
+**Calculations**
+
+- Duration-weighted: earned weeks = 12 + 12 + 4 + 0 = 28. Total weeks = 56. Result: **50.0%**.
+- Equal-weighted: (100 + 60 + 25 + 0) / 4 = **46.3%**.
+- Budget-weighted: EV = 200 + 300 + 100 + 0 = $600k. BAC = $1,250k. Result: **48.0%**.
+
+Selected method (**<Choice id="weighting_method" />**): Scenario 1 progress = **<Value>sum(s1_pct)</Value>%**.
+
+<When expr="dependency_treatment == critical_path_view">
+**Critical-path view.** Along A → B → D, the work earned is 12 + 12 + 0 = 24 of 40 path-weeks, or **60.0%**. The finish date is driven by B, not C. C is behind (25%) but still inside its 4 weeks of float. If C slips by more than 4 weeks, it delays D and the program.
+</When>
+
+<When expr="dependency_treatment == schedule_variance">
+**Gap per dependency chain.** For chain A→B→D, planned at week 24 is 24/40 = 60%, which matches actual (60%). For chain A→C→D, planned is (12+12)/36 = 66.7% against actual (12+4)/36 = 44.4%. That is a −22 point gap, but C's float absorbs it for now.
+</When>
+
+<When expr="dependency_treatment == rollup_only">
+The links only set the PMS dates. The % figure is the weighted roll-up alone, so risk on the critical path is not visible in the headline number.
+</When>
+
+<When expr="show_baseline_planned">
+**Baseline planned at week 24 (duration-weighted).** Planned weeks are A 12 + B 12 + C 12 + D 0 = 36 of 56, or 64.3%. SPI ≈ 50.0 / 64.3 = **0.78**. The program is behind, mainly because of C.
+</When>
+
+</Item>
+
+<Item id="scenario_indep">
+
+## 3. Scenario 2: four independent projects
+
+Status date: **week 12**. All projects start at week 0 and run in parallel with no links between them.
+
+| Project | PMS window (wk) | Duration (wk) | Budget (BAC) | Progress |
+|---|---|---|---|---|
+| A – HR System Upgrade | 0–10 | 10 | $120k | 80% |
+| B – New ERP Module | 0–24 | 24 | $600k | 50% |
+| C – Website Redesign | 0–15 | 15 | $250k | 40% |
+| D – Office Network Refresh | 0–6 | 6 | $80k | 100% |
+
+The program runs 24 weeks, set by the longest project (B).
+
+**Calculations**
+
+- Duration-weighted: earned weeks = 8 + 12 + 6 + 6 = 32. Total weeks = 55. Result: **58.2%**.
+- Equal-weighted: (80 + 50 + 40 + 100) / 4 = **67.5%**. The small, finished project D pulls this figure up.
+- Budget-weighted: EV = 96 + 300 + 100 + 80 = $576k. BAC = $1,050k. Result: **54.9%**.
+
+Selected method (**<Choice id="weighting_method" />**): Scenario 2 progress = **<Value>sum(s2_pct)</Value>%**.
+
+Without dependencies, the PMS is simply a set of parallel bars. The roll-up formula does not change, and the critical-path figure is just B's own progress (50%).
+
+<When expr="show_baseline_planned">
+**Baseline planned at week 12 (duration-weighted).** Planned weeks are A 10 + B 12 + C 12 + D 6 = 40 of 55, or 72.7%. SPI ≈ 58.2 / 72.7 = **0.80**. A (planned 100%, actual 80%) and C (planned 80%, actual 40%) are behind.
+</When>
+
+</Item>
+
+<Item id="comparison">
+
+## 4. Comparison of weighting results
+
+| Method | Scenario 1 | Scenario 2 |
+|---|---|---|
+| Duration-weighted (PMS default) | 50.0% | 58.2% |
+| Equal-weighted | 46.3% | 67.5% |
+| Budget-weighted (EV/BAC) | 48.0% | 54.9% |
+
+<When expr="weighting_method == equal">
+Warning: equal weighting overstates Scenario 2 by about 9 points compared with duration weighting. It is not suitable when project sizes differ.
+</When>
+
+<When expr="weighting_method == duration">
+Duration weighting needs only PMS data and gives sensible results in both scenarios. However, it treats a cheap week and an expensive week as equal.
+</When>
+
+<When expr="weighting_method == budget">
+Budget weighting is the same as EV/BAC, so this choice already moves the report toward full EVM.
+</When>
+
+</Item>
+
+<Item id="alternative">
+
+## 5. A better method for both scenarios
+
+Recommendation: **<Choice id="recommended_alternative" />**
+
+<When expr="recommended_alternative == evm">
+**Earned Value Management (EVM)** combines scope, schedule and cost. Program % complete = ΣEV / ΣBAC (48.0% in Scenario 1, 54.9% in Scenario 2). Because EV, PV and AC are additive, the roll-up works the same with or without dependencies. EVM also gives SPI = EV/PV, CPI = EV/AC and EAC forecasts, which a PMS % alone cannot provide. In Scenario 1, still pair it with the critical-path check, because a good overall SPI can hide a slipping critical chain.
+</When>
+
+<When expr="recommended_alternative == earned_schedule">
+**Earned Schedule (ES)** measures schedule performance in time units. ES is the time at which the baseline PV curve equals the current EV, and SPI(t) = ES / Actual Time. Unlike the classic SPI, it does not drift back toward 1.0 near the end of the program. It can also be applied to the critical path only (Scenario 1) or to the whole portfolio (Scenario 2).
+</When>
+
+<When expr="recommended_alternative == pms_only">
+Keep the duration-weighted PMS roll-up. This is acceptable if no cost baselines exist, but you get no cost-performance or forecast insight.
+</When>
+
+**References**
+
+- Project Management Institute. *The Standard for Program Management*, 4th ed. PMI, 2017. Covers the program master schedule and how components are integrated.
+- Project Management Institute. *Practice Standard for Scheduling*, 3rd ed. PMI, 2019.
+- Project Management Institute. *Practice Standard for Earned Value Management*, 2nd ed. PMI, 2011.
+- SAE/EIA. *ANSI/EIA-748, Earned Value Management Systems*. Latest revision.
+- Lipke, W. "Schedule is Different." *The Measurable News*, March 2003. The original Earned Schedule paper.
+- Fleming, Q. & Koppelman, J. *Earned Value Project Management*, 4th ed. PMI, 2010.
+
+</Item>
+
+</Permutation>
+
+<Constraint expr="recommended_alternative == evm -> show_baseline_planned" />
+<Constraint expr="dependency_treatment == critical_path_view -> weighting_method != equal" />

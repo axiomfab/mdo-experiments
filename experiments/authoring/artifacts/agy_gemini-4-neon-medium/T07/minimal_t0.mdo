@@ -1,0 +1,435 @@
+---
+title: "Attributed Bicycle Bill of Materials (Cost and Mass Sizing)"
+version: "0.1.0"
+decisions:
+  frame:
+    label: "Frame Material"
+    type: select
+    status: open
+    selected: aluminum
+    rationale: "Balances cost, mass, and rack-mounting versatility for a general-purpose build."
+    options:
+      steel:
+        label: "Chromoly Steel Frame"
+        summary: "4130 double-butted chromoly steel frame with full rack and fender eyelets."
+        pros:
+          - "Highest load rating and field-repairable durability"
+          - "Lowest material cost"
+          - "Compliant ride quality over rough pavement"
+        cons:
+          - "Heaviest frameset option"
+          - "Requires internal corrosion protection in wet climates"
+        attributes:
+          cost: 240.00
+          weight: 2.35
+          max_load_kg: 135
+      aluminum:
+        label: "6061 Aluminum Frame"
+        summary: "Hydroformed 6061-T6 alloy frame with rear rack mounts and internal cable routing."
+        pros:
+          - "Strong stiffness-to-weight ratio at moderate cost"
+          - "Corrosion-resistant and compatible with cargo racks"
+        cons:
+          - "Harsher vibration transfer than steel or carbon"
+        attributes:
+          cost: 320.00
+          weight: 1.65
+          max_load_kg: 120
+      carbon:
+        label: "T800 Carbon Fiber Frame"
+        summary: "Monocoque T800 carbon layup optimized for minimum mass and high torsional stiffness."
+        pros:
+          - "Lowest frameset mass"
+          - "Excellent vibration damping and acceleration response"
+        cons:
+          - "High procurement cost"
+          - "No structural rear rack mounting bosses"
+          - "Lowest maximum rider-plus-cargo load rating"
+        attributes:
+          cost: 890.00
+          weight: 1.05
+          max_load_kg: 100
+
+  drivetrain:
+    label: "Drivetrain Group"
+    type: select
+    status: open
+    selected: shimano_105
+    rationale: "11-speed mechanical shifting delivers crisp cadence spacing without electronic cost overhead."
+    options:
+      tourney_8s:
+        label: "8-Speed Commuter Drivetrain"
+        summary: "Wide-range 8-speed mechanical drivetrain with heavy-duty steel chainrings."
+        pros:
+          - "Lowest purchase and replacement chain/cassette cost"
+          - "Tolerant of rough commuter maintenance intervals"
+        cons:
+          - "Heaviest drivetrain group"
+          - "Larger gear jumps between ratios"
+        attributes:
+          cost: 115.00
+          weight: 2.45
+          gears: 8
+      shimano_105:
+        label: "11-Speed Mechanical Road Drivetrain"
+        summary: "Precision 11-speed indexed mechanical groupset with hollow-forged crankset."
+        pros:
+          - "Balanced weight, shifting precision, and cost"
+          - "Compatible with all brake architectures"
+        cons:
+          - "Higher cable maintenance than electronic systems"
+        attributes:
+          cost: 310.00
+          weight: 1.95
+          gears: 11
+      electronic_12s:
+        label: "12-Speed Electronic Drivetrain"
+        summary: "Wireless/semi-wireless 12-speed electronic shifting with auto-trim front derailleur."
+        pros:
+          - "Fastest, self-trimming shifts under load"
+          - "Lightest drivetrain mass"
+        cons:
+          - "Substantial BOM cost impact"
+          - "Requires hydraulic disc brake levers and battery charging"
+        attributes:
+          cost: 740.00
+          weight: 1.70
+          gears: 12
+
+  wheelset:
+    label: "Wheelset"
+    type: select
+    status: open
+    selected: alloy_mid
+    rationale: "Lightweight alloy rims save 500 g over touring hoops while remaining compatible with both rim and disc brakes."
+    options:
+      alloy_touring:
+        label: "Heavy-Duty Alloy Touring Wheelset"
+        summary: "32-spoke box-section aluminum wheels built for loaded commuting and touring."
+        pros:
+          - "High spoke count resists truing issues under cargo loads"
+          - "Lowest wheelset cost"
+        cons:
+          - "Highest rotational mass"
+        attributes:
+          cost: 160.00
+          weight: 2.15
+      alloy_mid:
+        label: "Lightweight Alloy Wheelset"
+        summary: "24/28-spoke tubeless-ready aluminum wheelset balancing agility and durability."
+        pros:
+          - "Significant rotational weight reduction over touring wheels"
+          - "Compatible with rim or disc brake systems"
+        cons:
+          - "Less aerodynamic than deep-section carbon rims"
+        attributes:
+          cost: 295.00
+          weight: 1.65
+      carbon_aero:
+        label: "Deep-Section Carbon Wheelset"
+        summary: "45 mm deep carbon fiber clincher/tubeless wheelset engineered for disc hubs."
+        pros:
+          - "Lowest rotational mass and aerodynamic drag"
+        cons:
+          - "High cost"
+          - "Disc-brake only (no rim brake track) and unsuitable for rear rack loads"
+        attributes:
+          cost: 680.00
+          weight: 1.38
+
+  brakes:
+    label: "Brake System"
+    type: select
+    status: open
+    selected: mechanical_disc
+    rationale: "Mechanical discs provide all-weather stopping power with simple cable field serviceability."
+    options:
+      rim_caliper:
+        label: "Dual-Pivot Rim Caliper Brakes"
+        summary: "Lightweight cable-actuated dual-pivot rim calipers."
+        pros:
+          - "Lowest cost and lowest system weight"
+          - "Trivial pad inspection and adjustment"
+        cons:
+          - "Reduced wet-weather braking performance"
+          - "Incompatible with disc-only carbon aero wheelsets"
+        attributes:
+          cost: 65.00
+          weight: 0.36
+      mechanical_disc:
+        label: "Mechanical Disc Brakes"
+        summary: "Cable-actuated dual-piston disc calipers with 160 mm stainless rotors."
+        pros:
+          - "Consistent braking in wet or gritty conditions"
+          - "Easy cable replacement without hydraulic bleed tools"
+        cons:
+          - "Heaviest brake option due to rotors and cable housings"
+        attributes:
+          cost: 125.00
+          weight: 0.58
+      hydraulic_disc:
+        label: "Hydraulic Disc Brakes"
+        summary: "Closed-system hydraulic disc calipers with self-adjusting pads and 160 mm rotors."
+        pros:
+          - "Best modulation, lowest lever effort, and all-weather stopping power"
+          - "Lighter than mechanical disc calipers"
+        cons:
+          - "Highest brake cost"
+          - "Requires periodic hydraulic fluid bleed maintenance"
+        attributes:
+          cost: 245.00
+          weight: 0.52
+
+  light:
+    label: "LED Lighting Kit"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Included by default for dusk/night road visibility and required whenever a cargo rack is installed."
+    options:
+      "true":
+        label: "Include LED Lighting Kit"
+        summary: "Front headlight and rear taillight assembly (Clafer Bike.cfr Light feature)."
+        attributes:
+          cost: 19.99
+          weight: 0.25
+      "false":
+        label: "Omit Lighting Kit"
+        summary: "No integrated lights; saves 0.25 kg and $19.99."
+        attributes:
+          cost: 0.00
+          weight: 0.00
+
+  rack:
+    label: "Rear Cargo Rack"
+    type: boolean
+    status: open
+    selected: false
+    rationale: "Omitted in the baseline road/fitness build to keep mass low; enable for pannier commuting."
+    options:
+      "true":
+        label: "Include Rear Cargo Rack"
+        summary: "Tubular alloy rear pannier rack (Clafer Bike.cfr Rack feature)."
+        attributes:
+          cost: 34.50
+          weight: 1.20
+      "false":
+        label: "Omit Rear Cargo Rack"
+        summary: "No rear rack; saves 1.20 kg and $34.50."
+        attributes:
+          cost: 0.00
+          weight: 0.00
+
+  bell:
+    label: "Handlebar Bell"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Minimal mass and cost penalty for urban and multi-use path compliance."
+    options:
+      "true":
+        label: "Include Handlebar Bell"
+        summary: "Compact brass acoustic bell (Clafer Bike.cfr Bell feature)."
+        attributes:
+          cost: 4.75
+          weight: 0.05
+      "false":
+        label: "Omit Handlebar Bell"
+        summary: "Clean handlebar cockpit; saves 0.05 kg and $4.75."
+        attributes:
+          cost: 0.00
+          weight: 0.00
+
+  bottle_cages:
+    label: "Water Bottle Cages"
+    type: integer
+    status: open
+    selected: 1
+    min: 0
+    max: 2
+    step: 1
+    rationale: "Single down-tube cage covers standard rides; add a second seat-tube cage for endurance range."
+    attributes:
+      cost: 14.50
+      weight: 0.04
+
+  frame_size_cm:
+    label: "Frame Size (cm)"
+    type: integer
+    status: open
+    selected: 54
+    min: 48
+    max: 60
+    step: 2
+    rationale: "54 cm nominal seat-tube geometry fits median rider height (170-178 cm)."
+
+  cost_budget:
+    label: "Maximum BOM Cost Budget (USD)"
+    type: number
+    status: open
+    selected: 1400.00
+    min: 600.00
+    max: 2800.00
+    step: 50.00
+    rationale: "Hard decimal procurement ceiling for the configured bill of materials."
+
+  weight_budget:
+    label: "Maximum BOM Mass Budget (kg)"
+    type: number
+    status: open
+    selected: 7.50
+    min: 5.00
+    max: 10.00
+    step: 0.25
+    rationale: "Hard decimal mass ceiling across frame, drivetrain, wheelset, brakes, and accessories."
+
+  assembly_order:
+    label: "Shop Assembly & QA Sequence"
+    type: permutation
+    status: open
+    selected:
+      - frame_prep
+      - drivetrain_install
+      - wheel_brake_setup
+      - accessory_fitment
+      - safety_qc
+    items:
+      frame_prep:
+        label: "Frame Preparation & Thread Facing"
+      drivetrain_install:
+        label: "Drivetrain & Crankset Installation"
+      wheel_brake_setup:
+        label: "Wheelset Mounting & Brake Calibration"
+      accessory_fitment:
+        label: "Accessory & Cockpit Fitment"
+      safety_qc:
+        label: "Torque Audit & Road Safety Inspection"
+
+constraints:
+  - "sum(cost) <= cost_budget"
+  - "sum(weight) <= weight_budget"
+  - "rack => frame != carbon"
+  - "wheelset == carbon_aero => brakes != rim_caliper"
+  - "drivetrain == electronic_12s => brakes == hydraulic_disc"
+  - "rack => wheelset != carbon_aero"
+  - "assembly_order.frame_prep before assembly_order.drivetrain_install"
+  - "assembly_order.drivetrain_install before assembly_order.safety_qc"
+  - "assembly_order.wheel_brake_setup before assembly_order.safety_qc"
+  - "assembly_order.accessory_fitment before assembly_order.safety_qc"
+---
+
+# Attributed Bicycle Bill of Materials (Cost and Mass Sizing)
+
+This specification models the attributed mechanical Bill of Materials (BOM) for a configurable bicycle derived from the ClaferMoo `Bike.cfr` benchmark. Every mandatory subassembly and optional accessory carries fixed-precision decimal `cost` (USD) and `weight` (kg) attributes subject to hard cost and mass budgets, alongside cross-cutting mechanical compatibility rules and assembly precedences.
+
+## 1. Live BOM Sizing & Budget Summary
+
+| Metric | Current Value | Budget / Limit | Headroom |
+| :--- | ---: | ---: | ---: |
+| **Total BOM Cost (USD)** | $<Value>sum(cost)</Value> | $<Choice id="cost_budget" /> | $<Value>cost_budget - sum(cost)</Value> |
+| **Total BOM Mass (kg)** | <Value>sum(weight)</Value> kg | <Choice id="weight_budget" /> kg | <Value>weight_budget - sum(weight)</Value> kg |
+| **Frame Load Rating** | <Value>frame.max_load_kg</Value> kg | — | — |
+| **Drivetrain Gears** | <Value>drivetrain.gears</Value>-speed | — | — |
+| **Nominal Frame Geometry** | <Choice id="frame_size_cm" /> cm | 48–60 cm | — |
+
+Configure the hard decimal procurement and mass ceilings below:
+
+- **Cost Ceiling:** <Decision id="cost_budget" />
+- **Mass Ceiling:** <Decision id="weight_budget" />
+- **Frame Geometry:** <Decision id="frame_size_cm" />
+
+## 2. Core Mechanical Subassemblies
+
+### 2.1 Frame Selection
+
+The frame is a mandatory structural feature that governs base mass, maximum rider-plus-cargo load (<Value>frame.max_load_kg</Value> kg), and whether a rear pannier rack can be mounted.
+
+<Decision id="frame" />
+
+Selected frame: **<Choice id="frame" />** ($<Value>frame.cost</Value>, <Value>frame.weight</Value> kg).
+
+<When expr="frame == steel">
+> **Steel Frame Preparation:** Apply an internal anti-corrosion frame saver spray to the bottom bracket shell, seat tube, and chainstays prior to component installation.
+</When>
+
+<When expr="frame == aluminum">
+> **Aluminum Frame Preparation:** Verify rear dropout alignment and inspect M5 rack eyelet threads before torqueing fasteners to specification.
+</When>
+
+<When expr="frame == carbon">
+> **Carbon Frame Handling:** Use a calibrated torque wrench (4–5 Nm max on seatpost/stem clamps) with carbon friction paste. Because the T800 layup omits structural eyelets, rear cargo rack fitment is prohibited (`rack => frame != carbon`).
+</When>
+
+### 2.2 Drivetrain Group
+
+<Decision id="drivetrain" />
+
+Selected drivetrain: **<Choice id="drivetrain" />** (<Value>drivetrain.gears</Value>-speed, $<Value>drivetrain.cost</Value>, <Value>drivetrain.weight</Value> kg).
+
+<When expr="drivetrain == electronic_12s">
+> **Electronic Shifting Integration:** The 12-speed electronic shift/brake levers are exclusively manufactured for hydraulic actuation (`drivetrain == electronic_12s => brakes == hydraulic_disc`). Charge the primary battery to 100% and verify derailleur firmware pairing during QA.
+</When>
+
+### 2.3 Wheelset & Brake System
+
+Wheelset and brake selections are coupled by rim braking surface availability and cargo load ratings.
+
+- **Wheelset:** <Decision id="wheelset" /> ($<Value>wheelset.cost</Value>, <Value>wheelset.weight</Value> kg)
+- **Brakes:** <Decision id="brakes" /> ($<Value>brakes.cost</Value>, <Value>brakes.weight</Value> kg)
+
+<When expr="wheelset == carbon_aero">
+> **Disc-Only Carbon Rim Notice:** Deep-section carbon hoops lack a machined rim brake track and require either mechanical or hydraulic disc brakes. They are also excluded from rear-rack cargo configurations.
+</When>
+
+<When expr="brakes == hydraulic_disc">
+> **Hydraulic Brake Commissioning:** Perform a lever-to-caliper bleed check, verify zero rotor rub across 160 mm discs, and complete a 10-stop progressive pad bed-in sequence.
+</When>
+
+<When expr="brakes == rim_caliper">
+> **Rim Caliper Alignment:** Center dual-pivot arms, set 1 mm leading-edge pad toe-in to prevent squeal, and confirm full pad contact on the alloy brake track without touching the tire sidewall.
+</When>
+
+## 3. Optional Features & Accessories
+
+The optional accessory toggles directly mirror the Clafer `Bike.cfr` optional features (`Light`, `Rack`, `Bell`) plus configurable hydration capacity (`bottle_cages`).
+
+- **LED Lighting Kit ($19.99, 0.25 kg):** <Decision id="light" />
+- **Rear Cargo Rack ($34.50, 1.20 kg):** <Decision id="rack" />
+- **Handlebar Bell ($4.75, 0.05 kg):** <Decision id="bell" />
+- **Water Bottle Cages ($14.50 / 0.04 kg each):** <Decision id="bottle_cages" />
+
+Any utility build equipped with a rear cargo rack must also include the LED lighting kit for loaded commuter visibility:
+
+<Constraint expr="rack => light" />
+
+<When expr="rack">
+> **Cargo Rack Fitment:** Mount the rear taillight to the rack's trailing bracket so pannier bags do not occlude rear visibility. Confirm heel clearance with standard panniers on the <Choice id="frame_size_cm" /> cm frame geometry.
+</When>
+
+<When expr="light && !rack">
+> **Seatpost Light Mounting:** Mount the rear LED unit directly to the seatpost with an unobstructed 180-degree rearward arc.
+</When>
+
+## 4. Assembly & Quality Assurance Sequence
+
+Shop technicians follow the ordered build workflow below. Frame preparation must precede drivetrain installation, and all mechanical and accessory installations must complete before final safety QA.
+
+<Decision id="assembly_order" />
+
+<Permutation id="assembly_order">
+  <Item id="frame_prep">
+    **Frame Preparation & Thread Facing:** Inspect the <Choice id="frame" /> (<Choice id="frame_size_cm" /> cm), face and chase bottom bracket threads, and install headset cups.
+  </Item>
+  <Item id="drivetrain_install">
+    **Drivetrain & Crankset Installation:** Install the <Choice id="drivetrain" /> bottom bracket, crankset, derailleurs, and chain, then set limit screws and indexing.
+  </Item>
+  <Item id="wheel_brake_setup">
+    **Wheelset Mounting & Brake Calibration:** True and mount the <Choice id="wheelset" />, install and align the <Choice id="brakes" />, and verify lever throw.
+  </Item>
+  <Item id="accessory_fitment">
+    **Accessory & Cockpit Fitment:** Mount <Choice id="bottle_cages" /> bottle cage(s) and install selected optional hardware (<Choice id="light" />, <Choice id="rack" />, <Choice id="bell" />).
+  </Item>
+  <Item id="safety_qc">
+    **Torque Audit & Road Safety Inspection:** Verify every structural bolt to spec, weigh the finished BOM against the <Choice id="weight_budget" /> kg ceiling (expected <Value>sum(weight)</Value> kg), and complete a test ride.
+  </Item>
+</Permutation>

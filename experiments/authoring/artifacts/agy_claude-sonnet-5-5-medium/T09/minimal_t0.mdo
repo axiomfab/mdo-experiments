@@ -1,0 +1,152 @@
+---
+title: "Multi-City European Trip Sequencing: Oslo, Dublin, Valencia (9 Days)"
+version: "0.1.0"
+decisions:
+  order:
+    label: "City visit order"
+    status: open
+    selected: null
+    type: permutation
+    rationale: "Direct flights exist only for Oslo-Dublin and Dublin-Valencia, so Dublin must sit between the other two cities."
+    items:
+      oslo:
+        label: "Oslo"
+        summary: "3 days"
+      dublin:
+        label: "Dublin"
+        summary: "3 days"
+      valencia:
+        label: "Valencia"
+        summary: "5 days, with the relatives visit between day 5 and day 9"
+  oslo_days:
+    label: "Days in Oslo"
+    status: open
+    selected: null
+    type: integer
+    min: 3
+    max: 3
+    step: 1
+    rationale: "The brief fixes this at 3 days."
+  dublin_days:
+    label: "Days in Dublin"
+    status: open
+    selected: null
+    type: integer
+    min: 3
+    max: 3
+    step: 1
+    rationale: "The brief fixes this at 3 days."
+  valencia_days:
+    label: "Days in Valencia"
+    status: open
+    selected: null
+    type: integer
+    min: 5
+    max: 5
+    step: 1
+    rationale: "The brief fixes this at 5 days."
+  direction:
+    label: "Travel direction"
+    status: open
+    selected: null
+    options:
+      oslo_first:
+        label: "Oslo, then Dublin, then Valencia"
+        summary: "Flights Oslo to Dublin on day 3 and Dublin to Valencia on day 5."
+        pros:
+          - "Valencia is visited last, on days 5 to 9."
+          - "The stay covers the relatives window exactly."
+        cons:
+          - "None under the stated requirements."
+        attributes:
+          flights: 2
+          valencia_start: 5
+          valid_connectivity: 1
+      valencia_first:
+        label: "Valencia, then Dublin, then Oslo"
+        summary: "Flights Valencia to Dublin on day 5 and Dublin to Oslo on day 7."
+        pros:
+          - "Uses the same two direct flight links."
+        cons:
+          - "Valencia is visited on days 1 to 5, so the relatives window is only partly covered."
+        attributes:
+          flights: 2
+          valencia_start: 1
+          valid_connectivity: 1
+  relatives_in_valencia:
+    label: "Visit relatives during the Valencia stay"
+    status: open
+    selected: null
+    type: boolean
+    rationale: "The brief requires relatives to be visited in Valencia between day 5 and day 9."
+constraints:
+  - "order.oslo before order.dublin and order.dublin before order.valencia or order.valencia before order.dublin and order.dublin before order.oslo"
+  - "order.dublin.pos == 2"
+  - "oslo_days + dublin_days + valencia_days == 11"
+  - "direction.valid_connectivity == 1"
+  - "relatives_in_valencia == true"
+  - "direction == oslo_first"
+  - "sum(flights) == 2"
+---
+
+# Multi-City European Trip Sequencing
+
+Plan a 9-day trip over three cities, using only direct flights. Oslo and Dublin are connected, and so are Dublin and Valencia. Oslo and Valencia are not connected.
+
+The stays total 11 city-days (3 + 3 + 5). Two of those days are flight days, which count toward both the departure and the arrival city, so the trip spans 9 calendar days.
+
+## Stay durations
+
+- Oslo: <Choice id="oslo_days" /> days
+- Dublin: <Choice id="dublin_days" /> days
+- Valencia: <Choice id="valencia_days" /> days
+
+<Decision id="oslo_days" />
+
+<Decision id="dublin_days" />
+
+<Decision id="valencia_days" />
+
+Total city-days: <Value>oslo_days + dublin_days + valencia_days</Value>
+
+## Visit order
+
+Dublin is the only hub, so it must be the middle city.
+
+<Decision id="order" />
+
+<Constraint expr="order.dublin.pos == 2" />
+<Constraint expr="order.oslo before order.dublin and order.dublin before order.valencia or order.valencia before order.dublin and order.dublin before order.oslo" />
+
+## Direction
+
+<Decision id="direction" />
+
+Direct flights used: <Value>sum(flights)</Value>
+
+<When expr="direction == oslo_first">
+Oslo covers days 1 to 3, Dublin days 3 to 5, and Valencia days 5 to 9. The Valencia stay fits the relatives window exactly.
+</When>
+
+<When expr="direction == valencia_first">
+Valencia covers days 1 to 5, Dublin days 5 to 7, and Oslo days 7 to 9. The relatives window, day 5 to day 9, is mostly missed. This option conflicts with the relatives requirement.
+</When>
+
+## Relatives visit
+
+<Decision id="relatives_in_valencia" />
+
+<Constraint expr="relatives_in_valencia == true" />
+<Constraint expr="direction == oslo_first" />
+
+<When expr="relatives_in_valencia == true">
+Relatives are visited in Valencia between day 5 and day 9. The only order that satisfies this is Oslo, then Dublin, then Valencia.
+</When>
+
+## Resulting plan
+
+<When expr="direction == oslo_first">
+1. Days 1-3: Oslo.
+2. Fly Oslo to Dublin on day 3, then stay in Dublin through day 5.
+3. Fly Dublin to Valencia on day 5, then stay in Valencia through day 9 and visit relatives.
+</When>

@@ -1,0 +1,359 @@
+---
+title: "On-Premises Microsoft Environment: Unauthorized Password Change Investigation"
+version: "0.1.0"
+decisions:
+  log_scope:
+    label: "Log Collection Scope"
+    type: select
+    status: locked
+    selected: dc_only
+    confidence:
+      dc_only: 25
+      dc_plus_endpoints: 50
+      full_estate: 25
+    rationale: "Scope determines how much evidence is available to trace the source of the password change."
+    options:
+      dc_only:
+        label: "Domain Controllers Only"
+        summary: "Review Security logs on all domain controllers."
+        details:
+          - "Covers Event IDs 4723, 4724, 4738, 4624, 4625, 4768, 4769, 4771, 4776"
+        pros:
+          - "Fastest to collect"
+        cons:
+          - "Cannot see the source workstation's local activity"
+        attributes:
+          effort_hours: 4
+          coverage_score: 5
+      dc_plus_endpoints:
+        label: "Domain Controllers + Source Endpoints"
+        summary: "Add the logs of the workstations or servers that originated the authentication."
+        details:
+          - "Correlates the source IP and workstation name from event 4624 and 4776 with endpoint logs"
+        pros:
+          - "Identifies the originating host and its logon sessions"
+        cons:
+          - "Needs endpoint access and time sync verification"
+        attributes:
+          effort_hours: 10
+          coverage_score: 8
+      full_estate:
+        label: "Full Estate Including Exchange, VPN, ADFS, Proxy"
+        summary: "Collect all identity-adjacent logs across the environment."
+        details:
+          - "Includes VPN, ADFS, Exchange IIS and proxy logs for external access paths"
+        pros:
+          - "Most complete attack-path reconstruction"
+        cons:
+          - "Highest effort and data volume"
+        attributes:
+          effort_hours: 24
+          coverage_score: 10
+  tooling:
+    label: "Analysis Tooling"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      event_viewer_ps: 40
+      siem: 40
+      defender_identity: 20
+    rationale: "Tool choice trades setup cost against correlation capability."
+    options:
+      event_viewer_ps:
+        label: "Event Viewer + PowerShell (Get-WinEvent)"
+        summary: "Native tools with filtered XML queries on each DC."
+        details:
+          - "Operational risk: a DC's Security log may have rolled over or been cleared. Fallback: export the .evtx files from every DC immediately and query the offline copies with Get-WinEvent -Path."
+        pros:
+          - "No extra licensing or deployment"
+        cons:
+          - "Manual correlation across DCs"
+        attributes:
+          effort_hours: 8
+          cost_usd: 0
+      siem:
+        label: "SIEM (Splunk, Sentinel, etc.)"
+        summary: "Centralized query across forwarded Windows events."
+        details:
+          - "Operational risk: forwarding gaps or ingestion delays can leave holes in the timeline. Fallback: compare SIEM results against raw Security logs on the DCs and export the .evtx files for any gap period."
+        pros:
+          - "Cross-source correlation and timelines"
+        cons:
+          - "Requires prior log forwarding and retention"
+        attributes:
+          effort_hours: 4
+          cost_usd: 500
+      defender_identity:
+        label: "Microsoft Defender for Identity"
+        summary: "Sensor-based detection of credential and replication abuse."
+        details:
+          - "Operational risk: a DC without a sensor, or a sensor that was offline, produces no alerts. Fallback: treat missing alerts as inconclusive and verify with raw events 4723, 4724 and 4738 on each DC."
+        pros:
+          - "Built-in alerts for suspicious password resets"
+        cons:
+          - "Needs sensors deployed beforehand"
+        attributes:
+          effort_hours: 3
+          cost_usd: 1500
+  password_change_type:
+    label: "Suspected Change Mechanism"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      self_change: 30
+      admin_reset: 55
+      replication_abuse: 15
+    rationale: "Event 4723 means a user-initiated change, while 4724 means an admin-initiated reset. The investigative path differs."
+    options:
+      self_change:
+        label: "User-Initiated Change (4723)"
+        summary: "The attacker knew the old password or held a session."
+        details:
+          - "Check the caller account and source workstation"
+      admin_reset:
+        label: "Administrative Reset (4724)"
+        summary: "A privileged account reset the password."
+        details:
+          - "Identify the subject account and review its recent logons"
+      replication_abuse:
+        label: "Directory Replication or Tool Abuse"
+        summary: "DCSync or direct database modification."
+        details:
+          - "Look for event 4662 with replication GUIDs"
+  mfa_present:
+    label: "MFA Enforced on the Affected Account"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "If MFA was in place, bypass or token theft must be examined."
+  containment_now:
+    label: "Contain Before Investigation Completes"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Resetting credentials and revoking sessions limits damage but may alert the attacker."
+  retention_days:
+    label: "Available Log Retention (days)"
+    type: integer
+    status: open
+    selected: null
+    min: 7
+    max: 365
+    step: 1
+    attributes:
+      storage_gb: 1
+  analysts:
+    label: "Analysts Assigned"
+    type: integer
+    status: open
+    selected: null
+    values: [1, 2, 4]
+    attributes:
+      hours_per_analyst: 8
+  investigation_order:
+    label: "Investigation Sequencing"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      scope_events:
+        label: "Identify password change events"
+        summary: "Find 4723/4724/4738 on the account."
+        attributes:
+          duration_hours: 2
+      trace_source:
+        label: "Trace source host and logon"
+        summary: "Correlate 4624, 4776, 4768 and 4769 by time and IP."
+        attributes:
+          duration_hours: 3
+      review_actor:
+        label: "Review actor account activity"
+        summary: "Check the subject account and its group changes."
+        attributes:
+          duration_hours: 3
+      post_activity:
+        label: "Review post-compromise activity"
+        summary: "Check file, mail and privilege use after the change."
+        attributes:
+          duration_hours: 4
+    confidence:
+      - order: [scope_events, trace_source, review_actor, post_activity]
+        weight: 60
+      - order: [scope_events, review_actor, trace_source, post_activity]
+        weight: 40
+constraints:
+  - "log_scope == dc_only => tooling != defender_identity"
+  - "password_change_type == replication_abuse => log_scope != dc_only"
+  - "tooling == siem => retention_days >= 30"
+  - "log_scope == full_estate => analysts >= 2"
+  - "log_scope.effort_hours + tooling.effort_hours <= 34"
+  - "log_scope.effort_hours + tooling.effort_hours <= 8 * analysts"
+  - "tooling.cost_usd <= 1500"
+  - "investigation_order.scope_events before investigation_order.trace_source"
+  - "investigation_order.trace_source before investigation_order.post_activity"
+  - "investigation_order.scope_events.pos == 1"
+  - "password_change_type == admin_reset => investigation_order.review_actor before investigation_order.post_activity"
+comments:
+  - id: "rev_r2_1"
+    target: "tooling"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'tooling' and reflect it in the body prose without modifying locked decision 'log_scope'."
+---
+
+# On-Premises Microsoft Environment: Unauthorized Password Change Investigation
+
+This guide describes how to investigate an unauthorized password change on a user account in an Active Directory environment. It covers the logs to review, how to interpret entries, how to confirm or rule out malice, and why each step matters.
+
+## 1. Preparation and Preservation
+
+**Why it matters:** Evidence is volatile. Security logs roll over and attackers may clear them (event 1102 or 104).
+
+1. Record the affected account, the approximate time of the change, and the user's report.
+2. Verify time synchronization on the domain controllers and suspected hosts, since correlation depends on it.
+3. Export the relevant Security logs before they roll over, for example `wevtutil epl Security C:\evidence\dc01.evtx`.
+4. Confirm that audit policy was enabled for Account Management, Logon, and Kerberos events. Without it, absence of events is not proof of innocence.
+
+The available retention is <Decision id="retention_days" /> days. The investigation is staffed by <Decision id="analysts" /> analyst(s).
+
+<When expr="retention_days < 30">
+Short retention means the original change may already be overwritten. Prioritize immediate export and look for secondary evidence such as backups, SIEM archives, or the `pwdLastSet` attribute.
+</When>
+
+## 2. Scope and Tooling
+
+Collection scope is <Decision id="log_scope" />, analyzed with <Decision id="tooling" />.
+
+<When expr="log_scope == dc_only">
+Collect Security logs from every domain controller, since the change may have been processed by any of them. You will not see local workstation activity, so source attribution relies on IP and workstation name fields.
+</When>
+
+<When expr="log_scope == dc_plus_endpoints">
+In addition to the DCs, collect Security and Sysmon (if available) logs from the workstation named in the logon events. This shows which process and which local session initiated the activity.
+</When>
+
+<When expr="log_scope == full_estate">
+Also collect VPN, ADFS, Exchange/IIS and proxy logs. These reveal whether the attacker came from outside, for example through OWA or a VPN login, before touching the domain.
+</When>
+
+<When expr="tooling == event_viewer_ps">
+Use filtered queries on each DC, for example:
+
+```powershell
+Get-WinEvent -ComputerName DC01 -FilterHashtable @{LogName='Security'; Id=4723,4724,4738; StartTime=(Get-Date).AddDays(-7)}
+```
+
+Merge the results manually into a timeline.
+
+**Risk and fallback:** If a DC's Security log has rolled over or been cleared, export the .evtx files from every DC immediately and query the offline copies with `Get-WinEvent -Path`.
+</When>
+
+<When expr="tooling == siem">
+Query forwarded events by `TargetUserName` and build a timeline across all sources in one view.
+
+**Risk and fallback:** Forwarding gaps or ingestion delays can leave holes in the timeline. Compare the SIEM results against the raw Security logs on the DCs, and export the .evtx files for any gap period.
+</When>
+
+<When expr="tooling == defender_identity">
+Review Defender for Identity alerts for suspicious password resets and replication requests, and use its entity timeline as a lead, then verify against raw events.
+
+**Risk and fallback:** A DC without a sensor, or a sensor that was offline, produces no alerts. Treat missing alerts as inconclusive and verify with raw events 4723, 4724 and 4738 on each DC.
+</When>
+
+Estimated collection and analysis effort: <Value>log_scope.effort_hours + tooling.effort_hours</Value> hours, against a capacity of <Value>8 * analysts</Value> hours. Estimated tooling cost: <Value format="$0.00">tooling.cost_usd</Value>.
+
+## 3. Investigation Sequence
+
+The sequence of steps is <Decision id="investigation_order" />.
+
+<Permutation id="investigation_order">
+  <Item id="scope_events">
+  ### Identify the Password Change Events
+
+  On each domain controller, filter the Security log for:
+
+  - **4723**: an attempt was made to change an account's password (user-initiated).
+  - **4724**: an attempt was made to reset an account's password (administrative).
+  - **4738**: a user account was changed (check the password-last-set field).
+  - **4725/4722/4740**: disabled, enabled, or locked out. These can show attacker preparation.
+
+  Note the `Subject` (who performed the action), the `Target Account`, the timestamp, and the DC that logged it. **Significance:** the Subject separates self-service changes from changes made by another account.
+  </Item>
+
+  <Item id="trace_source">
+  ### Trace the Source Host and Logon Session
+
+  Take the Subject's Logon ID and find the matching **4624** logon event. Review:
+
+  - Logon Type (2 interactive, 3 network, 10 remote interactive, 9 new credentials).
+  - Source Network Address and Workstation Name.
+  - Authentication package (Kerberos or NTLM).
+
+  Correlate with **4768/4769** (Kerberos TGT and service tickets), **4776** (NTLM validation), and **4625/4771** (failures before success). **Significance:** a burst of failures followed by a success suggests password guessing, and an unusual source IP suggests a foreign host.
+  </Item>
+
+  <Item id="review_actor">
+  ### Review the Actor Account's Activity
+
+  Examine the account that performed the change. Check its other logons, group membership changes (4728, 4732, 4756), privilege use (4672), and whether it is a service or helpdesk account. **Significance:** a legitimate helpdesk reset is expected, while a reset from a compromised or unrelated account indicates lateral movement.
+  </Item>
+
+  <Item id="post_activity">
+  ### Review Post-Compromise Activity
+
+  Using the new credentials, determine what the intruder did: logons from new hosts, file access (4663), mail access, new scheduled tasks (4698), new services (7045), and further account changes. **Significance:** this defines the impact and the blast radius.
+  </Item>
+</Permutation>
+
+Estimated sequential duration: <Value>sum(duration_hours)</Value> hours when all steps are done.
+
+## 4. Mechanism-Specific Analysis
+
+The suspected mechanism is <Decision id="password_change_type" />.
+
+<When expr="password_change_type == self_change">
+Event 4723 requires the old password, so the attacker already had it, or controlled the user's session. Check for phishing, password reuse, and prior failed logons (4625/4771) on the account. Examine the source of the preceding logon.
+</When>
+
+<When expr="password_change_type == admin_reset">
+Event 4724 shows a privileged Subject. Verify whether a helpdesk ticket exists. If not, treat the Subject account as possibly compromised and review its logons and any membership of Domain Admins or Account Operators.
+</When>
+
+<When expr="password_change_type == replication_abuse">
+Look for event **4662** with the replication GUIDs (`1131f6aa-...`, `1131f6ad-...`) from a non-DC account, which indicates DCSync. Also check for NTDS.dit access, `ntdsutil` usage, and Mimikatz-like tooling on endpoints.
+</When>
+
+Multi-factor authentication on the account: <Decision id="mfa_present" />.
+
+<When expr="mfa_present == true">
+Because MFA was enforced, check for MFA fatigue, token or session theft, legacy authentication paths that bypass MFA, and whether the password change occurred through a non-MFA endpoint such as an on-premises tool.
+</When>
+
+<When expr="mfa_present == false">
+Without MFA, a stolen or guessed password is sufficient. Recommend enforcing MFA after the investigation.
+</When>
+
+## 5. Confirming or Ruling Out Malicious Activity
+
+1. **Verify with the user:** Did they request a change? Was a ticket opened?
+2. **Cross-check legitimacy:** Match the change against helpdesk tickets, self-service portal logs, and change windows.
+3. **Check the geography and timing:** Logons from unusual IPs, off-hours times, or impossible travel.
+4. **Look for persistence:** New accounts, group changes, scheduled tasks, or modified GPOs.
+5. **Look for log tampering:** Events 1102 and 104 and gaps in record numbers.
+6. **Conclude:** If the change is traceable to a verified user or helpdesk action, rule out malice and document it. Otherwise declare an incident.
+
+## 6. Containment and Reporting
+
+Immediate containment is: <Decision id="containment_now" />.
+
+<When expr="containment_now == true">
+Reset the password, disable and revoke sessions, rotate the credentials of any affected privileged accounts, and isolate the source host. Accept that the attacker may be alerted, so preserve evidence first.
+</When>
+
+<When expr="containment_now == false">
+Continue silent monitoring to map the attacker's activity, but set a strict time limit and prepare a rapid containment plan. This increases risk if the attacker is active.
+</When>
+
+Finally, document the timeline, the evidence sources, and the findings. Recommend improvements: advanced audit policy, central log forwarding, longer retention, MFA, tiered administration, and alerts on 4723, 4724, and 4662.

@@ -1,0 +1,345 @@
+---
+title: "THEMAS Building Thermal and Energy Management Architecture"
+version: "0.1.0"
+decisions:
+  sensor_bus:
+    label: "Sensor Bus Topology"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bacnet_ip: 30
+      modbus_rtu: 45
+      zigbee_mesh: 25
+    rationale: "The bus sets the largest fixed cost and power share and limits zone count when wireless."
+    options:
+      bacnet_ip:
+        label: "BACnet/IP"
+        summary: "Ethernet-backed building automation backbone with high throughput and no battery limits."
+        details:
+          - "Polling latency of 40 ms"
+        pros:
+          - "Fastest polling and no battery constraints"
+        cons:
+          - "Highest monthly cost and controller power of the three buses"
+        attributes:
+          cost_usd: 420
+          power_w: 35
+          latency_ms: 40
+      modbus_rtu:
+        label: "Modbus RTU"
+        summary: "RS-485 serial bus with rugged industrial cabling and moderate polling speed."
+        details:
+          - "Polling latency of 120 ms"
+        attributes:
+          cost_usd: 240
+          power_w: 22
+          latency_ms: 120
+      zigbee_mesh:
+        label: "Wireless Zigbee Mesh"
+        summary: "Low-cost retrofit mesh with battery-powered room sensors."
+        details:
+          - "Polling latency of 250 ms"
+        pros:
+          - "Lowest cost and power draw"
+        cons:
+          - "Sensitive to high polling rates and large zone counts"
+        attributes:
+          cost_usd: 180
+          power_w: 8
+          latency_ms: 250
+  zone_control:
+    label: "Zone Control Strategy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      rule_hysteresis: 20
+      pid_feedback: 50
+      mpc_scheduling: 30
+    rationale: "Control sophistication drives energy savings but also cost, power and prerequisites."
+    options:
+      rule_hysteresis:
+        label: "Rule-Based Hysteresis"
+        summary: "Dead-band thermostat thresholds with minimal compute."
+        cons:
+          - "Cannot participate in dynamic grid bidding"
+        attributes:
+          cost_usd: 90
+          power_w: 10
+          savings_pct: 8
+      pid_feedback:
+        label: "PID Feedback"
+        summary: "Continuous proportional-integral-derivative loop per zone for steady thermal tracking."
+        attributes:
+          cost_usd: 210
+          power_w: 18
+          savings_pct: 18
+      mpc_scheduling:
+        label: "Model-Predictive Scheduling"
+        summary: "Weather- and occupancy-aware horizon optimization."
+        details:
+          - "Requires historical telemetry and physical safety overrides"
+        pros:
+          - "Highest energy savings"
+        cons:
+          - "Highest cost and controller power"
+        attributes:
+          cost_usd: 380
+          power_w: 42
+          savings_pct: 31
+  telemetry:
+    label: "Telemetry and Archive Backend"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      sd_ring: 15
+      onprem_tsdb: 45
+      cloud_analytics: 40
+    rationale: "Retention window and power draw trade against recurring subscription cost."
+    options:
+      sd_ring:
+        label: "Local SD Ring Buffer"
+        summary: "Embedded flash storage on the controller."
+        details:
+          - "Retention window of 7 days"
+        cons:
+          - "Insufficient for predictive models or large zone deployments"
+        attributes:
+          cost_usd: 40
+          power_w: 5
+          retention_days: 7
+      onprem_tsdb:
+        label: "On-Premises Time-Series Server"
+        summary: "Dedicated local historian VM with full privacy and fast local queries."
+        details:
+          - "Retention window of 365 days"
+        attributes:
+          cost_usd: 160
+          power_w: 28
+          retention_days: 365
+      cloud_analytics:
+        label: "Managed Cloud Analytics"
+        summary: "Off-site SaaS telemetry and fleet diagnostics."
+        details:
+          - "Retention window of 5 years"
+        pros:
+          - "Low local power draw"
+        cons:
+          - "Higher recurring subscription cost"
+        attributes:
+          cost_usd: 290
+          power_w: 12
+          retention_days: 1825
+  manual_override:
+    label: "Local Manual Override Switches"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 60
+      false: 40
+    rationale: "Hardware wall bypasses let facility staff take direct HVAC control."
+    options:
+      true:
+        summary: "Wall bypasses are installed."
+        attributes:
+          cost_usd: 95
+          power_w: 4
+      false:
+        summary: "No hardware bypass."
+        attributes:
+          cost_usd: 0
+          power_w: 0
+  demand_response:
+    label: "Demand-Response Utility Grid Link"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 50
+      false: 50
+    rationale: "Automated OpenADR signaling for utility peak-pricing events."
+    options:
+      true:
+        summary: "OpenADR link enabled."
+        attributes:
+          cost_usd: 110
+          power_w: 6
+      false:
+        summary: "No utility link."
+        attributes:
+          cost_usd: 0
+          power_w: 0
+  zones:
+    label: "Monitored Thermal Zones"
+    type: integer
+    status: open
+    selected: null
+    min: 4
+    max: 32
+    step: 4
+    rationale: "Total independently metered HVAC zones in the building."
+    attributes:
+      cost_usd: 15
+      power_w: 2
+  shed_order:
+    label: "Peak-Load Shedding Priority"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      lighting:
+        label: "Lobby and Common Lighting"
+        attributes:
+          cost_usd: 0
+          power_w: 0
+      perimeter:
+        label: "Auxiliary Perimeter Heating"
+        attributes:
+          cost_usd: 0
+          power_w: 0
+      conference:
+        label: "Conference Room HVAC"
+        attributes:
+          cost_usd: 0
+          power_w: 0
+      server:
+        label: "Server Closet Cooling"
+        attributes:
+          cost_usd: 0
+          power_w: 0
+    confidence:
+      - order: [lighting, perimeter, conference, server]
+        weight: 60
+      - order: [perimeter, lighting, conference, server]
+        weight: 40
+constraints:
+  - "sum(cost_usd) <= 1250"
+  - "sum(power_w) <= 140"
+  - "zone_control == mpc_scheduling => manual_override == true"
+  - "zone_control == mpc_scheduling => telemetry != sd_ring"
+  - "sensor_bus == zigbee_mesh => zones <= 24"
+  - "demand_response == true => zone_control != rule_hysteresis"
+  - "zones >= 24 => telemetry != sd_ring"
+  - "shed_order.lighting before shed_order.conference"
+  - "shed_order.conference before shed_order.server"
+---
+
+# THEMAS Building Thermal and Energy Management Architecture
+
+This specification defines sensing, control, telemetry and peak-load shedding for a multi-zone commercial building. The design uses <Decision id="sensor_bus" /> for sensing, <Decision id="zone_control" /> for regulation, and <Decision id="telemetry" /> for archiving, across <Decision id="zones" /> thermal zones.
+
+## Sensing Backbone
+
+The bus is the largest fixed line item. Its polling latency is <Value>sensor_bus.latency_ms</Value> ms.
+
+<When expr="sensor_bus == bacnet_ip">
+BACnet/IP gives an Ethernet backbone with 40 ms polling and no battery limits. It costs 420 USD per month and draws 35 W, so it uses the most budget and power headroom.
+</When>
+
+<When expr="sensor_bus == modbus_rtu">
+Modbus RTU uses rugged RS-485 cabling at 240 USD per month and 22 W. Its 120 ms polling suits moderate transient needs and has no wireless zone ceiling.
+</When>
+
+<When expr="sensor_bus == zigbee_mesh">
+Wireless Zigbee Mesh is the cheapest retrofit at 180 USD per month and 8 W. Battery-powered sensors limit the deployment to 24 zones or fewer, and polling latency rises to 250 ms.
+</When>
+
+## Zone Control
+
+The strategy delivers an estimated <Value>zone_control.savings_pct</Value> percent energy saving.
+
+<When expr="zone_control == rule_hysteresis">
+Rule-based hysteresis uses dead-band thresholds for 90 USD per month and 10 W, saving 8 percent. It cannot join dynamic grid bidding, so the demand-response link is unavailable with it.
+</When>
+
+<When expr="zone_control == pid_feedback">
+PID feedback runs a continuous loop per zone for 210 USD per month and 18 W. It saves 18 percent and works with or without the utility link.
+</When>
+
+<When expr="zone_control == mpc_scheduling">
+Model-predictive scheduling optimizes against weather and occupancy for 380 USD per month and 42 W, saving 31 percent. It needs historical telemetry and a physical safety override.
+</When>
+
+<When expr="zone_control == mpc_scheduling && telemetry == cloud_analytics">
+Pairing predictive scheduling with managed cloud analytics keeps local power low. It provides a five-year training history at the price of the highest recurring cost combination.
+</When>
+
+## Telemetry and Archive
+
+Retention is <Value>telemetry.retention_days</Value> days under the current selection.
+
+<When expr="telemetry == sd_ring">
+The local SD ring buffer costs 40 USD per month and 5 W with a 7-day window. It cannot support predictive models or deployments of 24 zones or more.
+</When>
+
+<When expr="telemetry == onprem_tsdb">
+The on-premises time-series server keeps 365 days for 160 USD per month and 28 W. It offers full privacy and fast local queries, but it adds noticeable local power draw.
+</When>
+
+<When expr="telemetry == cloud_analytics">
+Managed cloud analytics retains data for five years at 290 USD per month and only 12 W. It adds fleet diagnostics, and the subscription is the largest recurring storage cost.
+</When>
+
+## Optional Capabilities
+
+Local override switches: <Decision id="manual_override" />. Utility link: <Decision id="demand_response" />.
+
+<When expr="manual_override == true">
+Hardware wall bypasses cost 95 USD per month and 4 W. They let facility staff take direct HVAC control and satisfy the predictive safety interlock.
+</When>
+
+<When expr="manual_override == false">
+Without wall bypasses, staff cannot override the HVAC by hand. This saves 95 USD per month and rules out predictive scheduling.
+</When>
+
+<When expr="demand_response == true">
+The OpenADR grid link costs 110 USD per month and 6 W. It automates utility peak-pricing signals and requires PID or predictive control.
+</When>
+
+<When expr="demand_response == true && zone_control == mpc_scheduling">
+Predictive scheduling can use utility signals to plan around peak-pricing events. This combination is the most capable and also the most expensive control path.
+</When>
+
+## Sizing
+
+Each zone adds 15 USD per month and 2 W. At 24 zones or more the local SD buffer is excluded.
+
+<When expr="zones >= 24">
+A large deployment of 24 or more zones needs a historian beyond the 7-day flash buffer. Zone charges alone reach at least 360 USD per month.
+</When>
+
+## Peak-Load Shedding Priority
+
+During a curtailment event, the controller sheds load groups in the order below. Lighting is always shed before conference HVAC, and conference HVAC before server cooling. Perimeter heating may be placed anywhere in the sequence.
+
+<Permutation id="shed_order">
+  <Item id="lighting">
+  ### Lobby and Common Lighting
+  Architectural and corridor lighting is dimmed to code minimum.
+  </Item>
+  <Item id="perimeter">
+  ### Auxiliary Perimeter Heating
+  Electric baseboard boost strips along exterior glazing are curtailed.
+  </Item>
+  <Item id="conference">
+  ### Conference Room HVAC
+  Intermittent meeting-room cooling and heating units are paused.
+  </Item>
+  <Item id="server">
+  ### Server Closet Cooling
+  Dedicated IT rack cooling is shed last because of its operational criticality.
+  </Item>
+</Permutation>
+
+## Budget and Power Summary
+
+- Total monthly cost: <Value format="$0.00">sum(cost_usd)</Value>
+- Headroom under the 1,250 USD ceiling: <Value format="$0.00">1250 - sum(cost_usd)</Value>
+- Total controller power: <Value>sum(power_w)</Value> W
+- Headroom under the 140 W envelope: <Value>140 - sum(power_w)</Value> W
+- Cost per monitored zone: <Value format="$0.00">sum(cost_usd) / zones</Value>
+
+The cost and power ceilings couple every decision. Large zone counts, a BACnet backbone, predictive control and managed cloud analytics cannot all be chosen together.

@@ -1,0 +1,134 @@
+---
+title: "MobilePhone_4 Handset BOM and Bring-Up Specification (T06)"
+version: "0.1.0"
+decisions:
+  battery:
+    label: "Battery Pack"
+    type: "select"
+    status: "open"
+    selected: null
+    options:
+      li1150:
+        label: "Li-Ion 1150 mAh"
+        summary: "Compact entry pack. It cannot supply enough peak current for LTE or Quad-Core."
+        attributes: { cost: 10, life: 60, productivity: 0, security: 0 }
+      li1400:
+        label: "Li-Ion 1400 mAh"
+        summary: "Standard pack that upstream MobilePhone_4 requires for LTE operation."
+        attributes: { cost: 15, life: 70, productivity: 0, security: 0 }
+      lipo1800:
+        label: "Li-Polymer 1800 mAh"
+        summary: "Extended high-density cell for power-hungry compute and display tiers."
+        attributes: { cost: 26, life: 85, productivity: 0, security: 0 }
+  display:
+    label: "Display & Chassis Tier"
+    type: "select"
+    status: "open"
+    selected: null
+    options:
+      lcd:
+        label: "Compact LCD"
+        summary: "Entry-level TFT panel with the lowest BOM cost and power draw."
+        attributes: { cost: 18, life: -4, productivity: 6, security: 0 }
+      ips:
+        label: "HD IPS Panel"
+        summary: "High-brightness wide-angle LCD. Its backlight drains more power."
+        attributes: { cost: 32, life: -9, productivity: 16, security: 0 }
+      oled:
+        label: "Low-Power OLED"
+        summary: "AMOLED panel with privacy-filter polarization. It needs more RAM framebuffer bandwidth."
+        attributes: { cost: 46, life: -6, productivity: 22, security: 4 }
+  quadcore:
+    label: "Quad-Core Processor"
+    type: "boolean"
+    status: "open"
+    selected: null
+    options:
+      true:
+        summary: "High-throughput SoC. It needs more RAM and battery capacity."
+        attributes: { cost: 25, life: -10, productivity: 30, security: 0 }
+      false:
+        summary: "Baseline application processor."
+        attributes: { cost: 0, life: 0, productivity: 0, security: 0 }
+  lte:
+    label: "LTE Cellular Radio"
+    type: "boolean"
+    status: "open"
+    selected: null
+    options:
+      true:
+        summary: "High-speed 4G broadband. It needs a battery of at least 1400 mAh."
+        attributes: { cost: 3, life: -1, productivity: 16, security: -3 }
+      false:
+        summary: "GSM-only cellular operation."
+        attributes: { cost: 0, life: 0, productivity: 0, security: 0 }
+  ram:
+    label: "System RAM (GB)"
+    type: "integer"
+    status: "open"
+    selected: null
+    values: [2, 4, 6, 8]
+    attributes: { cost: 4, life: -1, productivity: 5, security: 0 }
+constraints:
+  - "(lte == true || quadcore == true) => battery != li1150"
+  - "(quadcore == true || display == oled) => ram >= 4"
+  - "battery.cost + display.cost + quadcore.cost + lte.cost + 4 * ram <= 108"
+  - "battery.life + display.life + quadcore.life + lte.life - ram >= 50"
+---
+
+# MobilePhone_4 Handset BOM
+
+This spec defines the hardware Bill of Materials for a configurable handset, based on the ClaferMoo `MobilePhone_4` model. Every handset includes the fixed Base Connectivity and GSM Modem subsystems. Together they add $102 in cost, -14 battery-life, +16 productivity and +33 security.
+
+## Fixed Choices
+
+This revision always ships with **Bluetooth 4.0**, the **USB Interface** and the **WiFi Radio**. Because legacy Bluetooth 2.0 EDR is excluded, the WiFi security-compliance rule is always met. Together these three modules add $25 in cost, -1 battery-life, +56 productivity and -17 security. With these fixed choices, every configuration meets the security floor (at least 10) and the productivity floor (at least 55).
+
+## Open Decisions
+
+- Battery pack: <Decision id="battery" />
+- Display tier: <Decision id="display" />
+- Quad-Core processor: <Decision id="quadcore" />
+- LTE radio: <Decision id="lte" />
+- System RAM: <Decision id="ram" />
+
+The current build uses the <Choice id="battery" /> battery, the <Choice id="display" /> display and <Choice id="ram" /> GB of RAM.
+
+## Budgets
+
+The total BOM cost must not exceed **$235**. The net battery-life score must be at least **35**.
+
+- Total BOM cost (USD): <Value format="0">127 + battery.cost + display.cost + quadcore.cost + lte.cost + 4 * ram</Value>
+- Net battery-life score: <Value format="0">-15 + battery.life + display.life + quadcore.life + lte.life - ram</Value>
+- Productivity score: <Value format="0">72 + battery.productivity + display.productivity + quadcore.productivity + lte.productivity + 5 * ram</Value>
+
+<When expr="battery == li1150">
+The 1150 mAh pack keeps cost low, but it cannot supply enough peak current for LTE or the Quad-Core SoC. Both must stay disabled. Its 60-point battery score leaves little room for large panels or large RAM configurations.
+</When>
+
+<When expr="quadcore == true">
+The Quad-Core SoC adds $25 and costs 10 battery-life points. It needs at least 4 GB of RAM and a 1400 mAh or 1800 mAh pack.
+</When>
+
+<When expr="display == oled">
+The Low-Power OLED needs more framebuffer bandwidth, so at least 4 GB of RAM is required. Its $46 cost uses a large share of the budget, especially when combined with the Quad-Core SoC.
+</When>
+
+<When expr="lte == true">
+LTE adds 4G broadband for $3 and needs a 1400 mAh or 1800 mAh pack. The PMIC must initialize before Baseband & RF Calibration.
+</When>
+
+<When expr="lte == false">
+The handset uses GSM-only cellular operation through the mandatory modem.
+</When>
+
+## Power-On Bring-Up Sequence
+
+The cold-boot order is fixed:
+
+1. Power Management IC (PMIC)
+2. Baseband & RF Calibration
+3. Application Processor & RAM
+4. Display & Touch Controller
+
+This order initializes power before compute and compute before display. It also brings up the PMIC before RF calibration whether or not LTE is enabled.

@@ -1,0 +1,345 @@
+---
+title: "Program Progress Calculation: Program Master Schedule vs. Earned Value Management"
+version: "0.1.0"
+decisions:
+  scenario_topology:
+    label: "Program Dependency Topology"
+    status: "open"
+    selected: "dependent"
+    rationale: "Determines whether the four constituent projects have Finish-to-Start/Start-to-Start dependencies (Scenario 1) or execute in full parallel without dependencies (Scenario 2)."
+    options:
+      dependent:
+        label: "Scenario 1: Dependent Projects (DAG)"
+        summary: "Four projects with sequential and parallel dependencies (A precedes B and C; B and C precede D)."
+        details: "Models a realistic program where Project A (Foundation) must finish before B (Core Platform) and C (Integration) begin, and both B and C must finish before D (Rollout)."
+        pros:
+          - "Captures realistic critical-path bottlenecks and handoff gates"
+          - "Prevents premature start of downstream integration and rollout"
+        cons:
+          - "Longer total master schedule span (14 weeks under baseline durations)"
+          - "Critical path delays directly slip program completion"
+        attributes:
+          dependency_edges: 4
+          critical_path_weeks: 14
+      independent:
+        label: "Scenario 2: Independent Projects (Parallel)"
+        summary: "Four decoupled projects starting concurrently with zero inter-project dependencies."
+        details: "All four projects start at Week 1 and progress independently. The Master Schedule span equals the longest single project duration."
+        pros:
+          - "Minimum possible program calendar span (6 weeks under baseline durations)"
+          - "Zero blocking risk between workstreams"
+        cons:
+          - "Naive timeline-span progress obscures lagging parallel projects"
+          - "Higher peak concurrent resource demand"
+        attributes:
+          dependency_edges: 0
+          critical_path_weeks: 6
+
+  calculation_method:
+    label: "Program Progress Calculation Method"
+    status: "open"
+    selected: "program_master_schedule"
+    rationale: "Selects between the requested Program Master Schedule (PMS) method, Earned Value Management (EVM) as the recommended superior alternative, or Critical-Path-only tracking."
+    options:
+      program_master_schedule:
+        label: "Program Master Schedule (Duration-Weighted)"
+        summary: "Aggregates project progress weighted by planned project duration across the master timeline."
+        details: "Computes overall progress as sum(duration_i * progress_i) / sum(duration_i). Works for both scenarios but ignores cost/resource intensity."
+        pros:
+          - "Simple to implement with only schedule durations and % complete"
+          - "Directly answers both dependent and independent scenarios"
+        cons:
+          - "Treats a 1-person 4-week project identically to a 20-person 4-week project"
+          - "Cannot detect cost overruns or effort-skewed delays"
+        attributes:
+          methodology_overhead_pts: 2
+          accuracy_score: 70
+      earned_value_management:
+        label: "Earned Value Management (EVM + Earned Schedule)"
+        summary: "Weights progress by Planned Value (PV / BAC) and tracks Earned Value (EV) and Earned Schedule (ES)."
+        details: "Recommended superior method. Handles both dependent and independent topologies via time-phased PV baselines and measures both cost and schedule efficiency."
+        pros:
+          - "Handles both dependent and independent projects uniformly"
+          - "Weights work by actual value/effort (BAC) rather than raw calendar weeks"
+          - "Provides forward-looking SPI, CPI, and Earned Schedule SPI(t) metrics"
+        cons:
+          - "Requires a time-phased cost/effort baseline (PV)"
+          - "Higher governance and reporting overhead"
+        attributes:
+          methodology_overhead_pts: 6
+          accuracy_score: 95
+      critical_path_only:
+        label: "Critical Path Span Only"
+        summary: "Measures progress strictly along the longest dependency chain in the master schedule."
+        details: "Tracks only projects on the critical path. Ignores off-critical parallel workstreams."
+        pros:
+          - "Focuses executive attention on schedule-driving work"
+        cons:
+          - "Completely ignores non-critical projects (e.g., Project C in Scenario 1)"
+          - "Breaks down in Scenario 2 where only the single longest project is tracked"
+        attributes:
+          methodology_overhead_pts: 1
+          accuracy_score: 45
+
+  weighting_basis:
+    label: "Aggregation Weighting Basis"
+    status: "open"
+    selected: "duration"
+    rationale: "Defines how individual project percentages are weighted into the program-level percentage."
+    options:
+      duration:
+        label: "Planned Duration (Weeks)"
+        summary: "Weights each project by its planned calendar duration."
+        attributes:
+          methodology_overhead_pts: 1
+      effort_cost:
+        label: "Planned Value / Effort (BAC)"
+        summary: "Weights each project by its Budget at Completion (BAC) or person-weeks."
+        attributes:
+          methodology_overhead_pts: 3
+      equal_weight:
+        label: "Unweighted Arithmetic Mean"
+        summary: "Treats all four projects as 25% each regardless of size or duration."
+        attributes:
+          methodology_overhead_pts: 0
+
+  track_cost_baseline:
+    label: "Maintain Time-Phased Cost & Effort Baseline (PV/AC)"
+    status: "open"
+    selected: false
+    rationale: "Required when using Earned Value Management to compute EV, PV, and AC."
+    options:
+      true:
+        label: "Enabled (Track PV, EV, AC)"
+        summary: "Maintains weekly Planned Value and Actual Cost per project."
+        attributes:
+          methodology_overhead_pts: 2
+      false:
+        label: "Disabled (Schedule-Only)"
+        summary: "Tracks durations and percent complete without financial/effort baselines."
+        attributes:
+          methodology_overhead_pts: 0
+
+  proj_a_duration:
+    label: "Project A Duration (Weeks)"
+    status: "open"
+    selected: 4
+    min: 1
+    max: 16
+    step: 1
+    attributes:
+      total_project_weeks: 1
+
+  proj_a_progress:
+    label: "Project A Current Progress (%)"
+    status: "open"
+    selected: 100
+    min: 0
+    max: 100
+    step: 5
+
+  proj_b_duration:
+    label: "Project B Duration (Weeks)"
+    status: "open"
+    selected: 6
+    min: 1
+    max: 16
+    step: 1
+    attributes:
+      total_project_weeks: 1
+
+  proj_b_progress:
+    label: "Project B Current Progress (%)"
+    status: "open"
+    selected: 50
+    min: 0
+    max: 100
+    step: 5
+
+  proj_c_duration:
+    label: "Project C Duration (Weeks)"
+    status: "open"
+    selected: 4
+    min: 1
+    max: 16
+    step: 1
+    attributes:
+      total_project_weeks: 1
+
+  proj_c_progress:
+    label: "Project C Current Progress (%)"
+    status: "open"
+    selected: 75
+    min: 0
+    max: 100
+    step: 5
+
+  proj_d_duration:
+    label: "Project D Duration (Weeks)"
+    status: "open"
+    selected: 4
+    min: 1
+    max: 16
+    step: 1
+    attributes:
+      total_project_weeks: 1
+
+  proj_d_progress:
+    label: "Project D Current Progress (%)"
+    status: "open"
+    selected: 0
+    min: 0
+    max: 100
+    step: 5
+
+  project_sequence:
+    label: "Master Schedule Execution Sequence"
+    status: "open"
+    selected:
+      - proj_a
+      - proj_b
+      - proj_c
+      - proj_d
+    items:
+      proj_a:
+        label: "Project A: Foundation & Architecture"
+      proj_b:
+        label: "Project B: Core Platform Build"
+      proj_c:
+        label: "Project C: Integration & APIs"
+      proj_d:
+        label: "Project D: UAT & Program Rollout"
+
+constraints:
+  - "scenario_topology == 'dependent' -> project_sequence.proj_a before project_sequence.proj_b"
+  - "scenario_topology == 'dependent' -> project_sequence.proj_a before project_sequence.proj_c"
+  - "scenario_topology == 'dependent' -> project_sequence.proj_b before project_sequence.proj_d"
+  - "scenario_topology == 'dependent' -> project_sequence.proj_c before project_sequence.proj_d"
+  - "calculation_method == 'earned_value_management' -> track_cost_baseline == true"
+  - "calculation_method == 'earned_value_management' -> weighting_basis == 'effort_cost'"
+  - "calculation_method == 'program_master_schedule' -> weighting_basis != 'equal_weight'"
+  - "sum(total_project_weeks) <= 40"
+  - "sum(methodology_overhead_pts) <= 12"
+---
+
+# Program Progress Specification: Master Schedule & EVM
+
+This specification models how to calculate overall program progress (in %) across four constituent projects under two dependency topologies, and evaluates **Earned Value Management (EVM)** with **Earned Schedule (ES)** as a superior alternative.
+
+## 1. Architectural & Methodology Decisions
+
+- **Dependency Topology**: <Decision id="scenario_topology" />
+- **Calculation Method**: <Decision id="calculation_method" />
+- **Weighting Basis**: <Decision id="weighting_basis" />
+- **Cost & Effort Baseline**: <Decision id="track_cost_baseline" />
+
+### Cross-Cutting Rules
+- <Constraint expr="calculation_method == 'earned_value_management' -> track_cost_baseline == true" />
+- <Constraint expr="calculation_method == 'earned_value_management' -> weighting_basis == 'effort_cost'" />
+- <Constraint expr="sum(total_project_weeks) <= 40" />
+
+---
+
+## 2. Project Parameters & Master Schedule Sequence
+
+Configure the assumed durations and current completion percentages for the four projects:
+
+| Project | Duration (Weeks) | Current Progress (%) |
+| :--- | :--- | :--- |
+| **Project A** (Foundation & Architecture) | <Decision id="proj_a_duration" /> | <Decision id="proj_a_progress" /> |
+| **Project B** (Core Platform Build) | <Decision id="proj_b_duration" /> | <Decision id="proj_b_progress" /> |
+| **Project C** (Integration & APIs) | <Decision id="proj_c_duration" /> | <Decision id="proj_c_progress" /> |
+| **Project D** (UAT & Program Rollout) | <Decision id="proj_d_duration" /> | <Decision id="proj_d_progress" /> |
+
+**Derived Program Totals:**
+- Total Planned Project-Weeks: `<Value>sum(total_project_weeks)</Value>` weeks (budget cap: 40 weeks)
+- Governance Overhead Score: `<Value>sum(methodology_overhead_pts)</Value>` / 12 pts
+- Selected Methodology Accuracy Score: `<Value>calculation_method.accuracy_score</Value>` / 100
+
+### Master Schedule Ordering
+
+<Permutation id="project_sequence">
+<Item id="proj_a">**Project A** — Foundation & Architecture (<Choice id="proj_a_duration" /> weeks, <Choice id="proj_a_progress" />% complete)</Item>
+<Item id="proj_b">**Project B** — Core Platform Build (<Choice id="proj_b_duration" /> weeks, <Choice id="proj_b_progress" />% complete)</Item>
+<Item id="proj_c">**Project C** — Integration & APIs (<Choice id="proj_c_duration" /> weeks, <Choice id="proj_c_progress" />% complete)</Item>
+<Item id="proj_d">**Project D** — UAT & Program Rollout (<Choice id="proj_d_duration" /> weeks, <Choice id="proj_d_progress" />% complete)</Item>
+</Permutation>
+
+---
+
+## 3. Scenario Analysis & Implementation
+
+<When expr="scenario_topology == 'dependent'">
+### Scenario 1: Four Projects with Dependencies
+
+In this topology, projects have explicit Finish-to-Start (FS) dependencies:
+- **Project A** (Weeks 1–4) must complete before **Project B** and **Project C** can start.
+- **Project B** (Weeks 5–10) and **Project C** (Weeks 5–8) run concurrently after Project A.
+- **Project D** (Weeks 11–14) starts only after both **Project B** and **Project C** complete.
+- **Master Schedule Span (Critical Path $A \to B \to D$)**: $4 + 6 + 4 = 14\text{ weeks}$.
+
+#### Implementation Using the Program Master Schedule (Duration-Weighted) Method
+
+1. **Map all projects onto the Master Schedule** to establish total planned work across the program:
+   $$D_{\text{total}} = \sum_{i \in \{A,B,C,D\}} D_i = 4 + 6 + 4 + 4 = 18\text{ project-weeks}$$
+2. **Compute Earned Duration** for each project:
+   - Project A: $4 \times 100\% = 4.0\text{ weeks}$
+   - Project B: $6 \times 50\% = 3.0\text{ weeks}$
+   - Project C: $4 \times 75\% = 3.0\text{ weeks}$
+   - Project D: $4 \times 0\% = 0.0\text{ weeks}$
+   $$D_{\text{earned}} = 4.0 + 3.0 + 3.0 + 0.0 = 10.0\text{ project-weeks}$$
+3. **Calculate Overall Program Progress**:
+   $$\text{Progress}_{\text{program}} = \frac{D_{\text{earned}}}{D_{\text{total}}} = \frac{10.0}{18} = 55.56\%$$
+
+> **Note on Critical-Path-Only Variant:** Measuring strictly along the 14-week critical path ($A \to B \to D$) yields $(4.0 + 3.0 + 0.0) / 14 = 50.0\%$, which dangerously ignores Project C's 75% progress. Duration-weighting across all master schedule tasks avoids this blind spot.
+</When>
+
+<When expr="scenario_topology == 'independent'">
+### Scenario 2: Four Independent Projects (No Dependencies)
+
+In this topology, all four projects start concurrently at Week 1 with zero inter-project dependencies:
+- **Project A**: Weeks 1–4 (4 weeks, 100% complete)
+- **Project B**: Weeks 1–6 (6 weeks, 50% complete)
+- **Project C**: Weeks 1–4 (4 weeks, 75% complete)
+- **Project D**: Weeks 1–4 (4 weeks, 0% complete)
+- **Master Schedule Span**: $\max(4, 6, 4, 4) = 6\text{ weeks}$.
+
+#### Implementation Using the Program Master Schedule (Duration-Weighted) Method
+
+Because projects run in parallel, calendar span alone (6 weeks) cannot represent aggregate completion across four independent streams. The Program Master Schedule rolls up all parallel work packages:
+
+1. **Sum Planned Durations across all parallel projects**:
+   $$D_{\text{total}} = 4 + 6 + 4 + 4 = 18\text{ project-weeks}$$
+2. **Sum Earned Durations**:
+   $$D_{\text{earned}} = (4 \times 1.00) + (6 \times 0.50) + (4 \times 0.75) + (4 \times 0.00) = 10.0\text{ project-weeks}$$
+3. **Calculate Overall Program Progress**:
+   $$\text{Progress}_{\text{program}} = \frac{10.0}{18} = 55.56\%$$
+</When>
+
+---
+
+## 4. Recommended Superior Method: Earned Value Management (EVM) + Earned Schedule
+
+<When expr="calculation_method == 'program_master_schedule'">
+You currently have **Program Master Schedule** selected. While effective for basic duration rollups, it assumes every week of every project carries equal value and effort. Switching `calculation_method` to **Earned Value Management** is recommended for production programs.
+</When>
+
+<When expr="calculation_method == 'earned_value_management'">
+You have **Earned Value Management (EVM)** selected. All progress rollups are weighted by Planned Value ($PV$ / $BAC$) and paired with time-based Earned Schedule ($ES$) tracking.
+</When>
+
+### Why EVM + Earned Schedule Is Better Than Program Master Schedule
+
+1. **Value & Effort Weighting ($BAC$) Instead of Raw Duration:** A 4-week project with 12 engineers ($BAC = \$240\text{k}$) should carry more weight in program progress than a 4-week project with 1 analyst ($BAC = \$20\text{k}$). Duration-weighted PMS treats them as equal.
+2. **Unified Handling of Both Scenarios:** In both dependent (Scenario 1) and independent (Scenario 2) topologies, each project has a time-phased **Planned Value ($PV$)** curve mapped to its scheduled start/end dates. At any status date, overall program progress is:
+   $$\text{Program \% Complete} = \frac{\sum_{i=1}^{4} EV_i}{\sum_{i=1}^{4} BAC_i}$$
+   where $EV_i = BAC_i \times \text{Progress}_i$.
+3. **Schedule & Cost Diagnostics:** EVM provides **Schedule Performance Index** ($\text{SPI} = EV / PV$) and **Cost Performance Index** ($\text{CPI} = EV / AC$). Pairing EVM with **Earned Schedule ($ES$)** yields $\text{SPI}(t) = ES / AT$, which eliminates the classic flaw where $\text{SPI}$ artificially converges to $1.0$ as a late project nears completion.
+
+### References
+
+- **Project Management Institute (PMI).** (2019). *The Standard for Earned Value Management*. Project Management Institute.
+- **Project Management Institute (PMI).** (2021). *A Guide to the Project Management Body of Knowledge (PMBOK Guide)* (7th ed.).
+- **Lipke, W.** (2003). "Schedule is Different." *The Measurable News*, PMI College of Performance Management (introduces Earned Schedule theory).
+- **Fleming, Q. W., & Koppelman, J. M.** (2016). *Earned Value Project Management* (4th ed.). Project Management Institute.
+- **ISO 21508:2018.** *Earned value management in project and programme management*. International Organization for Standardization.

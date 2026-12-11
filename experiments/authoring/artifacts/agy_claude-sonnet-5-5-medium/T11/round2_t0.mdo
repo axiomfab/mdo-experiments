@@ -1,0 +1,248 @@
+---
+title: "Budgeted 3-Day Itinerary: St. Louis to Las Vegas"
+version: "0.1.0"
+decisions:
+  transport_mode:
+    label: "Transport Mode (STL to LAS)"
+    type: select
+    status: locked
+    selected: fly_economy
+    confidence:
+      fly_economy: 65
+      drive_rental: 20
+      fly_basic: 15
+    rationale: "Las Vegas is roughly 1,700 miles from St. Louis, so flying keeps the 3-day window workable. Driving stays modelled as a budget-feasible but time-heavy fallback."
+    options:
+      fly_economy:
+        label: "Round-trip Economy Flight"
+        summary: "Nonstop or one-stop economy fare, March 29 out and March 31 back."
+        details:
+          - "About 4 hours of travel each way"
+        attributes:
+          cost_usd: 480
+          travel_hours: 8
+      fly_basic:
+        label: "Basic Economy Flight"
+        summary: "Lowest fare, with restrictions on bags and seat selection."
+        pros:
+          - "Lowest transport cost"
+        cons:
+          - "Bag fees and no changes allowed"
+        attributes:
+          cost_usd: 360
+          travel_hours: 9
+      drive_rental:
+        label: "Drive a Rental Car"
+        summary: "Cross-country drive. It would use most of the trip and is impractical in 3 days."
+        cons:
+          - "About 26 hours each way, so almost no time in Las Vegas"
+        attributes:
+          cost_usd: 900
+          travel_hours: 52
+  lodging_tier:
+    label: "Accommodation Tier (2 nights)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      midrange_hotel: 55
+      budget_motel: 25
+      luxury_resort: 20
+    rationale: "Two nights, March 29 and 30. Each tier carries an operational risk and a fallback, listed under its details."
+    options:
+      budget_motel:
+        label: "Budget Hotel"
+        summary: "Basic off-Strip room."
+        details:
+          - "Risk: off-Strip location adds rideshare time and cost late at night. Fallback: shift to the mid-range hotel if rideshare surge pricing exceeds the budget headroom."
+        attributes:
+          cost_usd: 160
+          comfort: 2
+      midrange_hotel:
+        label: "Mid-range Strip Hotel"
+        summary: "Comfortable room near the main attractions."
+        details:
+          - "Risk: resort fees and weekend rates can raise the nightly price. Fallback: hold a free-cancellation rate and rebook at the budget hotel if the total passes the cap."
+        attributes:
+          cost_usd: 300
+          comfort: 3
+      luxury_resort:
+        label: "Luxury Resort Suite"
+        summary: "Premium suite on the Strip."
+        details:
+          - "Risk: the suite may be non-refundable and crowds out the activity budget. Fallback: book a refundable rate and downgrade to the mid-range hotel up to 48 hours before check-in."
+        cons:
+          - "Large share of the budget"
+        attributes:
+          cost_usd: 700
+          comfort: 5
+  dining_package:
+    label: "Dining Package (3 days)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mixed_dining: 60
+      casual_dining: 30
+      fine_dining: 10
+    options:
+      casual_dining:
+        label: "Casual and Quick Meals"
+        summary: "Food courts, diners, and buffets."
+        attributes:
+          cost_usd: 150
+      mixed_dining:
+        label: "Mixed Dining"
+        summary: "Casual breakfasts and lunches with one nice dinner."
+        attributes:
+          cost_usd: 250
+      fine_dining:
+        label: "Fine Dining"
+        summary: "Celebrity-chef restaurants for dinners."
+        attributes:
+          cost_usd: 350
+  activity_package:
+    label: "Activity Package"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      shows_and_sights: 50
+      free_sights: 30
+      premium_experiences: 20
+    options:
+      free_sights:
+        label: "Free Sights Only"
+        summary: "Fountains, Fremont Street, and free resort attractions."
+        attributes:
+          cost_usd: 0
+      shows_and_sights:
+        label: "One Show and Key Attractions"
+        summary: "One headline show plus an observation wheel ride."
+        attributes:
+          cost_usd: 220
+      premium_experiences:
+        label: "Premium Experiences"
+        summary: "Grand Canyon helicopter tour plus shows."
+        attributes:
+          cost_usd: 500
+  local_transit:
+    label: "Local Transit"
+    type: select
+    status: open
+    selected: null
+    options:
+      rideshare:
+        label: "Rideshare and Monorail"
+        summary: "Pay per trip on the Strip."
+        attributes:
+          cost_usd: 90
+      walking_bus:
+        label: "Walking and Bus Pass"
+        summary: "Three-day transit pass."
+        attributes:
+          cost_usd: 25
+  insurance_tier:
+    label: "Travel Insurance"
+    type: select
+    status: open
+    selected: null
+    rationale: "Optional protection against cancellation."
+    options:
+      insured:
+        label: "Basic Trip Protection"
+        summary: "Covers cancellation and delays."
+        attributes:
+          cost_usd: 45
+      uninsured:
+        label: "No Coverage"
+        summary: "Skip insurance."
+        attributes:
+          cost_usd: 0
+  visit_order:
+    label: "Visit Sequencing (Day 2 and 3 highlights)"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      strip_walk:
+        label: "Strip and Fountains Walk"
+        attributes:
+          cost_usd: 0
+      fremont:
+        label: "Fremont Street Experience"
+        attributes:
+          cost_usd: 0
+      show_night:
+        label: "Headline Show"
+        attributes:
+          cost_usd: 0
+constraints:
+  - "sum(cost_usd) <= 1300"
+  - "lodging_tier == luxury_resort => activity_package != premium_experiences"
+  - "dining_package == fine_dining => lodging_tier != budget_motel"
+  - "activity_package == free_sights => dining_package != fine_dining"
+  - "visit_order.strip_walk before visit_order.show_night"
+comments:
+  - id: "rev_r2_1"
+    target: "lodging_tier"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'lodging_tier' and reflect it in the body prose without modifying locked decision 'transport_mode'."
+---
+
+# Budgeted 3-Day Itinerary: St. Louis to Las Vegas
+
+A 3-day trip from St. Louis to Las Vegas, March 29 to March 31, 2022, with a hard budget ceiling of $1,300.
+
+## Transport
+
+We travel by <Decision id="transport_mode" />, with local movement by <Decision id="local_transit" />. Insurance: <Decision id="insurance_tier" />.
+
+<When expr="transport_mode == fly_economy">
+Book the economy round trip. It leaves St. Louis the morning of March 29 and returns the evening of March 31.
+</When>
+
+<When expr="transport_mode == fly_basic">
+Book the basic economy round trip. Budget for carry-on-only packing and note that changes are not allowed.
+</When>
+
+<When expr="transport_mode == drive_rental">
+Driving takes roughly 26 hours each way, so the rental and fuel budget leaves little room for other spending and almost no time in Las Vegas.
+</When>
+
+## Stay, Food, and Activities
+
+Lodging is <Decision id="lodging_tier" /> for two nights. Dining follows <Decision id="dining_package" /> and activities follow <Decision id="activity_package" />.
+
+<When expr="lodging_tier == budget_motel">
+Risk: the off-Strip location adds late-night rideshare time and cost. Fallback: move to the mid-range hotel if surge pricing eats the budget headroom.
+</When>
+
+<When expr="lodging_tier == midrange_hotel">
+Risk: resort fees and weekend rates can raise the nightly price. Fallback: book a free-cancellation rate and rebook at the budget hotel if the total nears the cap.
+</When>
+
+<When expr="lodging_tier == luxury_resort">
+Resort amenities such as pools and spa access reduce the need for paid activities. Risk: the suite may be non-refundable and crowds out the activity budget. Fallback: book a refundable rate and downgrade to the mid-range hotel up to 48 hours before check-in.
+</When>
+
+<When expr="activity_package == premium_experiences">
+Reserve the Grand Canyon tour for March 30, and book it early because it takes most of the day.
+</When>
+
+<When expr="dining_package == fine_dining">
+Reserve dinners at least a week ahead.
+</When>
+
+## Highlight Sequence
+
+Order of highlights: <Decision id="visit_order" />.
+
+## Total Spend
+
+Estimated total spend: $<Value expr="sum(cost_usd)" format="0.00" />, against a ceiling of $1,300.
+
+<When expr="transport_mode == fly_basic && lodging_tier == budget_motel">
+This is the leanest configuration, leaving significant budget headroom.
+</When>

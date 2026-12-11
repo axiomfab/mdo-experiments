@@ -1,0 +1,222 @@
+---
+title: "Equipment-Free 6-Day Home Strength & Hypertrophy Plan"
+version: "0.1.0"
+decisions:
+  split:
+    label: "Weekly 6-Day Split Architecture"
+    type: "select"
+    status: "open"
+    selected: "upper_lower_3x"
+    rationale: "Sets weekly muscle-group frequency and systemic recovery cadence across six training days."
+    options:
+      ppl_2x:
+        label: "Push / Pull / Legs × 2"
+        summary: "Hits every muscle group 2×/week with high per-session focus and strong local recovery."
+        pros:
+          - "Lowest weekly systemic fatigue"
+          - "High per-session muscle focus"
+        cons:
+          - "Requires at least 3 working sets per primary compound"
+        attributes:
+          session_time: 48
+          weekly_fatigue: 24
+          hypertrophy_score: 26
+      upper_lower_3x:
+        label: "Upper / Lower × 3"
+        summary: "Hits every muscle group 3×/week with balanced volume distribution across 6 days."
+        pros:
+          - "Balanced 3×/week stimulus and recovery"
+          - "Strong hypertrophy-to-fatigue ratio"
+        cons:
+          - "Moderate daily session length"
+        attributes:
+          session_time: 52
+          weekly_fatigue: 28
+          hypertrophy_score: 29
+      full_body_ab_3x:
+        label: "Full-Body High-Frequency A/B × 3"
+        summary: "Alternating A/B full-body sessions 6×/week with highest neural and systemic fatigue demand."
+        pros:
+          - "Highest baseline hypertrophy score"
+          - "Maximum movement-pattern frequency"
+        cons:
+          - "Highest weekly systemic fatigue"
+          - "Requires Week-4 deload if paired with Myo-Reps"
+        attributes:
+          session_time: 58
+          weekly_fatigue: 32
+          hypertrophy_score: 30
+
+  lower_body:
+    label: "Lower-Body Overload Track"
+    type: "select"
+    status: "open"
+    selected: "sissy_hip_thrust"
+    rationale: "Determines how quads, hamstrings, and glutes are overloaded without external weights."
+    options:
+      bulgarian_split:
+        label: "Tempo Bulgarian Split Squats + Single-Leg Glute Bridges"
+        summary: "Controlled rear-foot-elevated squats off a chair or couch with low joint stress."
+        pros:
+          - "Lowest lower-body fatigue cost"
+          - "Joint-friendly progression"
+        cons:
+          - "Lower peak hypertrophy stimulus"
+        attributes:
+          session_time: 8
+          weekly_fatigue: 6
+          hypertrophy_score: 15
+      pistol_nordic:
+        label: "Pistol Squat Progression + Nordic Hamstring Eccentrics"
+        summary: "Maximal unilateral quad and eccentric hamstring loading with very high recovery cost."
+        pros:
+          - "Highest lower-body hypertrophy score"
+          - "Strong unilateral strength carryover"
+        cons:
+          - "Highest fatigue and session time overhead"
+        attributes:
+          session_time: 12
+          weekly_fatigue: 11
+          hypertrophy_score: 22
+      sissy_hip_thrust:
+        label: "Bodyweight Sissy Squats + Elevated Hip Thrusts"
+        summary: "Deep knee-flexion quad stretch overload paired with glute and hamstring work."
+        pros:
+          - "Strong stretch-mediated quad stimulus"
+          - "Moderate recovery demand"
+        cons:
+          - "Requires controlled knee-flexion tolerance"
+        attributes:
+          session_time: 10
+          weekly_fatigue: 8
+          hypertrophy_score: 18
+
+  myo_reps:
+    label: "Myo-Rep / Rest-Pause Finishers"
+    type: "boolean"
+    status: "open"
+    selected: false
+    rationale: "Adds short rest-pause mini-sets on final accessory sets to increase effective reps."
+    options:
+      true:
+        summary: "Enable 15-second rest-pause mini-sets on final accessory sets."
+        pros:
+          - "Substantial hypertrophy boost (+10) in minimal time"
+        cons:
+          - "Adds +7 weekly systemic fatigue"
+        attributes:
+          session_time: 4
+          weekly_fatigue: 7
+          hypertrophy_score: 10
+      false:
+        summary: "Use standard straight sets on accessory movements."
+        pros:
+          - "Preserves systemic recovery margin"
+        cons:
+          - "Lower accessory density"
+        attributes:
+          session_time: 0
+          weekly_fatigue: 0
+          hypertrophy_score: 0
+
+  week4_deload:
+    label: "Scheduled Week-4 Deload Protocol"
+    type: "boolean"
+    status: "open"
+    selected: true
+    rationale: "Plans a 40% volume reduction every fourth week to manage cumulative 6-day fatigue."
+    options:
+      true:
+        summary: "Reduce training volume by 40% every fourth week."
+        pros:
+          - "Lowers weekly fatigue score by 6 and improves long-term gains (+3)"
+          - "Zero added daily session time"
+        cons:
+          - "One lighter training week per month"
+        attributes:
+          session_time: 0
+          weekly_fatigue: -6
+          hypertrophy_score: 3
+      false:
+        summary: "Maintain continuous weekly volume without scheduled deloads."
+        pros:
+          - "Uninterrupted weekly volume"
+        cons:
+          - "Higher cumulative fatigue risk"
+        attributes:
+          session_time: 0
+          weekly_fatigue: 0
+          hypertrophy_score: 0
+
+  working_sets:
+    label: "Working Sets per Primary Compound"
+    type: "integer"
+    status: "open"
+    selected: 4
+    min: 2
+    max: 5
+    step: 1
+    rationale: "Hard sets taken 1–2 reps shy of technical failure on primary push, pull, and leg movements."
+    attributes:
+      session_time: 4
+      weekly_fatigue: 4
+      hypertrophy_score: 5
+
+constraints:
+  - "sum(weekly_fatigue) <= 62"
+  - "sum(hypertrophy_score) >= 68"
+  - "(split == full_body_ab_3x && myo_reps == true) => week4_deload == true"
+  - "split == ppl_2x => working_sets >= 3"
+---
+
+# Equipment-Free 6-Day Home Strength & Hypertrophy Plan
+
+This specification defines a six-day-per-week bodyweight strength and hypertrophy program with one full rest day, requiring zero gym equipment and no pull-up bar. Dedicated cardio is excluded, every major muscle group is trained at least twice weekly, and abdominal and core work is integrated into every training session rather than isolated on a separate day.
+
+## Program Summary & Resource Budgets
+
+Across the active configuration, core modeled blocks require <Value expr="sum(session_time)" /> minutes per session (well within the 95-minute cap), generate a weekly systemic fatigue score of <Value expr="sum(weekly_fatigue)" /> (ceiling: 62), and deliver a hypertrophy stimulus score of <Value expr="sum(hypertrophy_score)" /> (minimum floor: 68).
+
+## Core Program Decisions
+
+Select the weekly split architecture: <Decision id="split" />
+
+<When expr="split == ppl_2x">
+The **Push / Pull / Legs × 2** cadence trains every muscle group twice weekly with high per-session focus and strong local recovery. Because frequency is twice weekly, primary compounds require at least 3 working sets.
+</When>
+
+<When expr="split == upper_lower_3x">
+The **Upper / Lower × 3** rotation hits every muscle group three times per week, balancing mechanical tension and weekly volume evenly across all six training days.
+</When>
+
+<When expr="split == full_body_ab_3x">
+The **Full-Body High-Frequency A/B × 3** schedule alternates two full-body templates across six days, maximizing frequency while demanding strict systemic fatigue management.
+</When>
+
+Select the lower-body overload progression: <Decision id="lower_body" />
+
+<When expr="lower_body == pistol_nordic">
+**Pistol Squat Progression + Nordic Hamstring Eccentrics** delivers peak unilateral quad and eccentric hamstring loading; monitor knee and hamstring recovery closely at higher set counts.
+</When>
+
+Configure primary compound volume and intensity modifiers:
+- Primary compound sets (1–2 reps shy of technical failure): <Decision id="working_sets" />
+- Rest-pause accessory finishers: <Decision id="myo_reps" />
+- Periodic fatigue management: <Decision id="week4_deload" />
+
+<When expr="myo_reps == true">
+**Myo-Rep / Rest-Pause Finishers** add 15-second rest-pause mini-sets on final accessory movements to accumulate effective reps without weights. Paired with Full-Body A/B × 3, this requires the Week-4 deload.
+</When>
+
+<When expr="week4_deload == true">
+The **Scheduled Week-4 Deload Protocol** cuts volume by 40% every fourth week, reducing cumulative systemic fatigue and sustaining long-term hypertrophy progression.
+</When>
+
+## Fixed Session Structure & Secondary Modules
+
+To keep daily planning streamlined, secondary modules are fixed across all six sessions in a strict four-block order:
+
+1. **Joint Mobility & Activation Warm-Up** — Dynamic shoulder, hip, and wrist preparation with no cardio.
+2. **Primary Strength Compounds** — <Choice id="working_sets" /> hard sets per movement using **Inverted Table Rows + Prone W/Y Holds** for no-bar back development alongside <Choice id="lower_body" /> and push progressions.
+3. **Hypertrophy Accessory Supersets** — Isolation work for rear delts, arms, calves, and glutes; slow-eccentric 3-1-1 tempo is left off to preserve session recovery.
+4. **Daily Ab & Core Finisher** — **Sliding Towel Rollouts & Copenhagen Side Planks** executed at the end of every training day after compounds to protect spinal bracing.

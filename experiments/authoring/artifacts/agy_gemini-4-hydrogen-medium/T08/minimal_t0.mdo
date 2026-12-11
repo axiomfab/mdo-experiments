@@ -1,0 +1,366 @@
+---
+title: Embedded Avionics AADL Hardware-Software Allocation
+version: "0.1.0"
+decisions:
+  controller:
+    label: Flight Controller Processor
+    status: open
+    selected: dual_core_radhard
+    rationale: Select the primary avionics compute module balancing radiation tolerance, deterministic latency, and SWaP-C budgets.
+    options:
+      single_core_cots:
+        label: Single-Core COTS PowerPC
+        summary: Low-cost commercial processor with basic watchdog supervision.
+        details: Suitable for non-critical payloads or single-string demonstrators without hardware fault masking.
+        pros:
+          - Lowest unit BOM cost and mass
+          - Minimal static power draw
+        cons:
+          - No lockstep or TMR fault containment
+          - Incompatible with active redundancy mode
+        attributes:
+          cost: 1800
+          power_w: 8.5
+          latency_ms: 6.0
+          mass_g: 280
+          mips: 400
+          memory_mb: 64
+      dual_core_radhard:
+        label: Dual-Core Lockstep Rad-Hard
+        summary: Radiation-hardened dual-core processor with hardware lockstep comparison.
+        details: Provides deterministic WCET bounds and immediate transient fault detection for DAL-B/DAL-A flight control.
+        pros:
+          - Lockstep error detection in hardware
+          - Balanced SWaP-C envelope
+        cons:
+          - Higher unit cost than COTS
+        attributes:
+          cost: 5200
+          power_w: 16.0
+          latency_ms: 3.5
+          mass_g: 520
+          mips: 850
+          memory_mb: 128
+      triple_modular_redundant:
+        label: Triple Modular Redundant (TMR) SoC
+        summary: Triplicated voting processor architecture for continuous fail-operational flight.
+        details: Masks single-event upsets without pipeline stalls, supporting full DAL-A primary flight control.
+        pros:
+          - Hardware voting masks transient faults with zero recovery latency
+          - Highest compute headroom
+        cons:
+          - Highest power dissipation, mass, and BOM cost
+        attributes:
+          cost: 8400
+          power_w: 26.5
+          latency_ms: 2.0
+          mass_g: 840
+          mips: 1200
+          memory_mb: 256
+
+  type:
+    label: Execution & Partitioning Type
+    status: open
+    selected: arinc_653_partitioned
+    rationale: Define the software execution kernel and time/space partitioning model mapped onto the AADL processor.
+    options:
+      bare_metal_cyclic:
+        label: Bare-Metal Cyclic Executive
+        summary: Static major/minor frame table without OS preemption overhead.
+        details: Minimal memory footprint and deterministic jitter, but lacks spatial isolation between software components.
+        pros:
+          - Lowest kernel latency and memory overhead
+        cons:
+          - No spatial memory protection across tasks
+        attributes:
+          cost: 400
+          power_w: 0.5
+          latency_ms: 0.8
+          mass_g: 0
+          memory_mb: 4
+      rtos_preemptive:
+        label: Priority-Preemptive RTOS
+        summary: Fixed-priority preemptive real-time kernel with rate-monotonic scheduling.
+        details: Supports dynamic event-driven threads with bounded interrupt latency.
+        pros:
+          - Flexible thread scheduling for mixed-period tasks
+        cons:
+          - Higher worst-case context-switch jitter
+        attributes:
+          cost: 1200
+          power_w: 1.2
+          latency_ms: 2.2
+          mass_g: 0
+          memory_mb: 16
+      arinc_653_partitioned:
+        label: ARINC 653 Time/Space Partitioned
+        summary: Strict temporal and MMU-enforced spatial partitioning for IMA avionics.
+        details: Isolates flight-critical partitions from telemetry and health-monitoring workloads.
+        pros:
+          - Certified time and space isolation (IMA)
+          - Supports mixed-criticality software components
+        cons:
+          - Requires at least 256 MB system memory
+          - Higher kernel certification cost
+        attributes:
+          cost: 2400
+          power_w: 1.8
+          latency_ms: 3.0
+          mass_g: 0
+          memory_mb: 32
+
+  bus_fabric:
+    label: Avionics Data Bus Fabric
+    status: open
+    selected: mil_std_1553b
+    rationale: Select the physical and protocol interconnect binding AADL virtual buses to hardware buses.
+    options:
+      arinc_429:
+        label: ARINC 429 Point-to-Point
+        summary: Unidirectional dual-wire avionics bus for low-rate sensor feeds.
+        attributes:
+          cost: 650
+          power_w: 2.0
+          latency_ms: 4.5
+          mass_g: 180
+          bandwidth_mbps: 0.1
+      mil_std_1553b:
+        label: MIL-STD-1553B Dual-Redundant
+        summary: Command-response deterministic dual-redundant time-division bus.
+        attributes:
+          cost: 1450
+          power_w: 4.2
+          latency_ms: 2.5
+          mass_g: 340
+          bandwidth_mbps: 1.0
+      afdx_ethernet:
+        label: ARINC 664 / AFDX Deterministic Ethernet
+        summary: Switched full-duplex virtual-link network with bandwidth policing.
+        attributes:
+          cost: 2800
+          power_w: 7.5
+          latency_ms: 1.2
+          mass_g: 460
+          bandwidth_mbps: 100.0
+
+  memory_module:
+    label: Non-Volatile & ECC Memory Bank
+    status: open
+    selected: mram_radhard_256
+    rationale: Size the primary memory module bound to AADL software code and data segments.
+    options:
+      sram_ecc_128:
+        label: 128 MB ECC SRAM
+        summary: Fast radiation-tolerant SRAM with single-bit error correction.
+        attributes:
+          cost: 900
+          power_w: 3.0
+          mass_g: 110
+          memory_mb: 128
+      mram_radhard_256:
+        label: 256 MB Rad-Hard MRAM
+        summary: Non-volatile magnetoresistive memory immune to SEU bit-flips.
+        attributes:
+          cost: 1950
+          power_w: 2.4
+          mass_g: 140
+          memory_mb: 256
+      dram_ecc_512:
+        label: 512 MB Scrubbed ECC DRAM
+        summary: High-capacity memory with periodic hardware scrubbing.
+        attributes:
+          cost: 1600
+          power_w: 5.5
+          mass_g: 190
+          memory_mb: 512
+
+  redundancy_enabled:
+    label: Hot-Standby Channel Redundancy
+    type: boolean
+    status: open
+    selected: true
+    rationale: Enable a secondary hot-standby compute channel for fail-operational mission profiles.
+    options:
+      true:
+        label: Enabled (Dual-Channel Hot Standby)
+        summary: Adds cross-channel data link and standby power/mass overhead.
+        attributes:
+          cost: 1100
+          power_w: 6.0
+          mass_g: 350
+      false:
+        label: Disabled (Single-String Channel)
+        summary: No cross-channel failover hardware installed.
+        attributes:
+          cost: 0
+          power_w: 0.0
+          mass_g: 0
+
+  thread_count:
+    label: Active AADL Software Threads
+    type: integer
+    status: open
+    selected: 6
+    min: 2
+    max: 16
+    step: 2
+    rationale: Number of concurrent periodic software threads allocated across processor partitions.
+    attributes:
+      memory_mb: 8
+      latency_ms: 0.5
+      power_w: 0.4
+
+  partition_budget_ms:
+    label: Major Frame Partition Window (ms)
+    type: number
+    status: open
+    selected: 10.0
+    min: 5.0
+    max: 25.0
+    step: 2.5
+    rationale: Minor/major frame timing window allocated per control cycle.
+
+  schedule_order:
+    label: Minor-Frame Task Dispatch Order
+    type: permutation
+    status: open
+    selected:
+      - sensor_fusion
+      - flight_control
+      - health_monitor
+      - telemetry_downlink
+    rationale: Static execution order of AADL software components within each control frame.
+    items:
+      sensor_fusion:
+        label: Sensor Fusion & State Estimation
+        summary: Ingests IMU/air-data bus frames and computes filtered attitude state.
+      flight_control:
+        label: Primary Flight Control Law
+        summary: Computes actuator surface commands from fused state and pilot inputs.
+      health_monitor:
+        label: Built-In Test & Health Monitor
+        summary: Evaluates hardware watchdog, ECC scrub counters, and bus heartbeats.
+      telemetry_downlink:
+        label: Telemetry & Mission Data Downlink
+        summary: Formats non-critical diagnostic frames for ground/bus transmission.
+
+constraints:
+  - "sum(cost) <= 13500"
+  - "sum(power_w) <= 42.0"
+  - "sum(mass_g) <= 2100"
+  - "sum(latency_ms) <= 18.0"
+  - "redundancy_enabled == true => controller != 'single_core_cots'"
+  - "type == 'arinc_653_partitioned' => memory_module != 'sram_ecc_128'"
+  - "bus_fabric == 'afdx_ethernet' => type != 'bare_metal_cyclic'"
+  - "schedule_order.sensor_fusion before schedule_order.flight_control"
+  - "schedule_order.flight_control before schedule_order.telemetry_downlink"
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation
+
+This specification models the hardware-software allocation and system sizing for an embedded avionics AADL architecture, binding software components (`Thread`, `Process`, `System`) onto physical hardware (`Processor`, `Memory`, `Bus`) under strict SWaP-C (Size, Weight, Power, and Cost) and real-time latency budgets.
+
+## 1. System Budget Summary
+
+Derived totals across the active configuration:
+
+| Metric | Derived Value | Hard Budget Limit |
+| :--- | :--- | :--- |
+| Total Hardware & Kernel BOM Cost | $<Value>sum(cost)</Value> USD | <= 13,500 USD |
+| Total System Power Dissipation | $<Value>sum(power_w)</Value> W | <= 42.0 W |
+| Total Avionics Module Mass | $<Value>sum(mass_g)</Value> g | <= 2,100 g |
+| End-to-End Control Loop Latency | $<Value>sum(latency_ms)</Value> ms | <= 18.0 ms |
+| Allocated Software & Kernel Memory | $<Value>sum(memory_mb)</Value> MB | Bounded by Memory Bank |
+
+## 2. Flight Controller Selection (`Controller`)
+
+<Decision id="controller" />
+
+Active controller selection: **<Choice id="controller" />**.
+
+<When expr="controller == 'single_core_cots'">
+> [!WARNING]
+> **Single-String COTS Baseline:** The `single_core_cots` processor does not support hardware lockstep or active hot-standby failover. Hot-standby channel redundancy must remain disabled.
+</When>
+
+<When expr="controller == 'dual_core_radhard'">
+> [!NOTE]
+> **Dual-Core Lockstep:** Hardware cycle-by-cycle comparison detects transient single-event upsets within one clock cycle, satisfying DAL-B/DAL-A integrity with moderate power draw.
+</When>
+
+<When expr="controller == 'triple_modular_redundant'">
+> [!IMPORTANT]
+> **TMR Fail-Operational:** Triplicated core voting masks single-point hardware faults with zero recovery latency, providing maximum compute headroom at elevated power and mass.
+</When>
+
+## 3. Execution & Partitioning Type (`type`)
+
+<Decision id="type" />
+
+Selected execution model: **<Choice id="type" />** with a major-frame window of **<Choice id="partition_budget_ms" /> ms**.
+
+<Decision id="partition_budget_ms" />
+
+<When expr="type == 'arinc_653_partitioned'">
+> [!IMPORTANT]
+> **IMA Spatial & Temporal Isolation:** ARINC 653 enforces MMU-backed partition boundaries and fixed time-slice windows. Requires at least 256 MB of physical memory (`mram_radhard_256` or `dram_ecc_512`).
+</When>
+
+<When expr="type == 'bare_metal_cyclic'">
+> [!NOTE]
+> **Cyclic Executive:** Zero OS preemption overhead yields minimal jitter, but all software components share a single flat address space and cannot utilize switched AFDX virtual links.
+</When>
+
+<When expr="type == 'rtos_preemptive'">
+> [!NOTE]
+> **Preemptive RTOS:** Rate-monotonic priority scheduling accommodates asynchronous bus interrupts while maintaining bounded context-switch latency.
+</When>
+
+## 4. Interconnect Bus, Memory & Redundancy Sizing
+
+- **Avionics Bus Fabric:** <Decision id="bus_fabric" /> (Selected: **<Choice id="bus_fabric" />**)
+- **Memory Bank:** <Decision id="memory_module" /> (Selected: **<Choice id="memory_module" />**)
+- **Channel Redundancy:** <Decision id="redundancy_enabled" /> (Selected: **<Choice id="redundancy_enabled" />**)
+- **Concurrent AADL Threads:** <Decision id="thread_count" /> (Active count: **<Choice id="thread_count" />**)
+
+<When expr="redundancy_enabled == true">
+Cross-channel synchronization hardware is provisioned, adding standby power and mass while requiring a radiation-hardened or TMR controller.
+</When>
+
+<When expr="bus_fabric == 'afdx_ethernet'">
+AFDX deterministic Ethernet provides 100 Mbps switched virtual links with traffic policing, requiring either an RTOS or ARINC 653 kernel stack.
+</When>
+
+## 5. Minor-Frame Task Dispatch Schedule
+
+The AADL thread bindings execute sequentially within each major frame according to the ordered schedule below:
+
+<Permutation id="schedule_order">
+  <Item id="sensor_fusion">
+    **Sensor Fusion & State Estimation** — Samples IMU and air-data bus packets and updates the vehicle state vector before control law evaluation.
+  </Item>
+  <Item id="flight_control">
+    **Primary Flight Control Law** — Computes actuator surface commands using the latest state estimate.
+  </Item>
+  <Item id="health_monitor">
+    **Built-In Test & Health Monitor** — Audits ECC memory scrubbers, bus heartbeats, and processor lockstep status.
+  </Item>
+  <Item id="telemetry_downlink">
+    **Telemetry & Mission Data Downlink** — Packages diagnostic frames after primary control outputs are latched.
+  </Item>
+</Permutation>
+
+## 6. Formal Compatibility & Budget Constraints
+
+The following constraints are enforced continuously across all hardware-software bindings:
+
+- **Cost Ceiling:** <Constraint expr="sum(cost) <= 13500" />
+- **Thermal / Power Envelope:** <Constraint expr="sum(power_w) <= 42.0" />
+- **Mass Budget:** <Constraint expr="sum(mass_g) <= 2100" />
+- **Control Loop Latency Limit:** <Constraint expr="sum(latency_ms) <= 18.0" />
+- **Redundancy Hardware Gate:** <Constraint expr="redundancy_enabled == true => controller != 'single_core_cots'" />
+- **ARINC 653 Memory Floor:** <Constraint expr="type == 'arinc_653_partitioned' => memory_module != 'sram_ecc_128'" />
+- **AFDX Protocol Stack Requirement:** <Constraint expr="bus_fabric == 'afdx_ethernet' => type != 'bare_metal_cyclic'" />
+- **Dataflow Precedence (Fusion before Control):** <Constraint expr="schedule_order.sensor_fusion before schedule_order.flight_control" />
+- **Control Priority Precedence (Control before Telemetry):** <Constraint expr="schedule_order.flight_control before schedule_order.telemetry_downlink" />
+

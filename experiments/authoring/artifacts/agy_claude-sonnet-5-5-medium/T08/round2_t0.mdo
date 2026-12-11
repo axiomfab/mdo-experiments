@@ -1,0 +1,267 @@
+---
+title: "Embedded Avionics AADL Hardware-Software Allocation"
+version: "0.1.0"
+decisions:
+  processor:
+    label: "Processor Platform"
+    type: select
+    status: locked
+    selected: leon3_dual
+    confidence:
+      leon3_dual: 45
+      ppc_quad: 35
+      arm_r5: 20
+    rationale: "Processor choice drives compute headroom, latency, power, and cost."
+    options:
+      leon3_dual:
+        label: "LEON3 Dual-Core"
+        summary: "Radiation-tolerant dual-core SPARC platform."
+        details:
+          - "Flight heritage in safety-critical avionics"
+        pros:
+          - "Lowest power draw"
+        cons:
+          - "Lowest throughput"
+        attributes:
+          cost_usd: 4200
+          power_w: 6
+          latency_ms: 9
+          mem_capacity_mb: 256
+          mass_g: 180
+      ppc_quad:
+        label: "PowerPC Quad-Core"
+        summary: "High-throughput partitioned processor for IMA workloads."
+        details:
+          - "Supports ARINC 653 partitioning"
+        pros:
+          - "Best compute headroom and lowest latency"
+        cons:
+          - "Highest power and cost"
+        attributes:
+          cost_usd: 9800
+          power_w: 22
+          latency_ms: 3
+          mem_capacity_mb: 1024
+          mass_g: 420
+      arm_r5:
+        label: "ARM Cortex-R5 Lockstep"
+        summary: "Lockstep real-time cores with a moderate cost profile."
+        details:
+          - "Hardware lockstep fault detection"
+        pros:
+          - "Balanced power and latency"
+        cons:
+          - "Limited memory capacity"
+        attributes:
+          cost_usd: 5600
+          power_w: 9
+          latency_ms: 5
+          mem_capacity_mb: 512
+          mass_g: 210
+  controller:
+    label: "Bus Controller"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      afdx_switch: 40
+      arinc429: 25
+      mil1553: 35
+    rationale: "Bus controller determines data-flow latency and wiring cost."
+    options:
+      afdx_switch:
+        label: "AFDX Switch"
+        summary: "Deterministic switched Ethernet (ARINC 664)."
+        details:
+          - "Operational risk: a single switch failure partitions the network; fallback is the redundant AFDX network plane A/B with end-system selection."
+        pros:
+          - "High bandwidth"
+        cons:
+          - "Higher cost and power"
+        attributes:
+          cost_usd: 3800
+          power_w: 8
+          latency_ms: 2
+          mass_g: 300
+      arinc429:
+        label: "ARINC 429"
+        summary: "Legacy unidirectional avionics bus."
+        details:
+          - "Operational risk: unidirectional links give no acknowledgment; fallback is a cross-strapped second bus with periodic data refresh and staleness timeouts."
+        pros:
+          - "Cheap and simple"
+        cons:
+          - "Low bandwidth and high latency"
+        attributes:
+          cost_usd: 900
+          power_w: 2
+          latency_ms: 12
+          mass_g: 90
+      mil1553:
+        label: "MIL-STD-1553"
+        summary: "Dual-redundant command/response bus."
+        details:
+          - "Operational risk: bus controller loss halts all traffic; fallback is automatic switchover to the backup bus controller on the redundant bus B."
+        pros:
+          - "Proven fault tolerance"
+        cons:
+          - "Moderate bandwidth"
+        attributes:
+          cost_usd: 1800
+          power_w: 4
+          latency_ms: 6
+          mass_g: 150
+  memory_type:
+    label: "Memory Technology"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      ecc_sram: 30
+      ecc_ddr: 70
+    rationale: "Memory technology sets footprint capacity and cost."
+    options:
+      ecc_sram:
+        label: "ECC SRAM"
+        summary: "Fast, radiation-robust, low density."
+        attributes:
+          cost_usd: 2500
+          power_w: 2
+          latency_ms: 1
+          mem_capacity_mb: 128
+          mass_g: 40
+      ecc_ddr:
+        label: "ECC DDR"
+        summary: "High-density memory with modest latency penalty."
+        attributes:
+          cost_usd: 1500
+          power_w: 4
+          latency_ms: 3
+          mem_capacity_mb: 768
+          mass_g: 60
+  redundancy:
+    label: "Dual Redundant Channel"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Redundancy improves fault tolerance but adds weight and power."
+  software_load_mb:
+    label: "Software Memory Footprint (MB)"
+    type: integer
+    status: open
+    selected: null
+    min: 64
+    max: 512
+    step: 64
+    rationale: "Aggregate footprint of allocated software components."
+  partition_count:
+    label: "Software Partitions"
+    type: integer
+    status: open
+    selected: null
+    min: 2
+    max: 8
+    step: 2
+    rationale: "Number of ARINC 653 partitions allocated onto the processor."
+  deploy_order:
+    label: "Integration Order"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      bus_bringup:
+        label: "Bus Bring-up"
+      processor_bringup:
+        label: "Processor Bring-up"
+      software_load:
+        label: "Software Load"
+    confidence:
+      - order: [processor_bringup, bus_bringup, software_load]
+        weight: 60
+      - order: [bus_bringup, processor_bringup, software_load]
+        weight: 40
+constraints:
+  - "sum(cost_usd) <= 16000"
+  - "sum(power_w) <= 30"
+  - "sum(latency_ms) <= 20"
+  - "sum(mass_g) <= 800"
+  - "processor == leon3_dual => controller != afdx_switch"
+  - "processor == ppc_quad => controller != arinc429"
+  - "processor == leon3_dual => partition_count <= 4"
+  - "memory_type == ecc_sram => software_load_mb <= 128"
+  - "software_load_mb <= 256 || memory_type == ecc_ddr"
+  - "processor == arm_r5 => memory_type == ecc_ddr"
+  - "deploy_order.processor_bringup before deploy_order.software_load"
+  - "deploy_order.bus_bringup before deploy_order.software_load"
+comments:
+  - id: "rev_r2_1"
+    target: "controller"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'controller' and reflect it in the body prose without modifying locked decision 'processor'."
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation
+
+This specification maps software components onto processor, memory, and bus hardware. It covers latency, memory footprint, power, and cost budgets.
+
+## Platform
+
+The system runs on a <Decision id="processor" /> connected through a <Decision id="controller" /> with <Decision id="memory_type" /> memory. Dual redundant channel: <Decision id="redundancy" />.
+
+## Sizing
+
+The software footprint is <Decision id="software_load_mb" /> MB, spread over <Decision id="partition_count" /> partitions.
+
+## Budgets
+
+| Budget | Derived total | Limit |
+|---|---|---|
+| Cost (USD) | <Value>sum(cost_usd)</Value> | 16000 |
+| Power (W) | <Value>sum(power_w)</Value> | 30 |
+| Latency (ms) | <Value>sum(latency_ms)</Value> | 20 |
+| Mass (g) | <Value>sum(mass_g)</Value> | 800 |
+
+## Integration Sequence
+
+Integration steps, with both bring-ups required before the software load:
+
+<Decision id="deploy_order" />
+
+## Branch Notes
+
+<When expr="processor == leon3_dual">
+- **LEON3:** Limit partitions to four. Prefer a low-bandwidth bus to stay within the power envelope.
+</When>
+
+<When expr="processor == ppc_quad">
+- **PowerPC:** Full IMA partitioning is available.
+</When>
+
+<When expr="processor == arm_r5">
+- **ARM R5:** Requires ECC DDR for the footprint. Lockstep cores provide fault detection.
+</When>
+
+<When expr="controller == afdx_switch">
+- **AFDX:** Deterministic virtual links with a 2 ms latency contribution. Risk: a single switch failure partitions the network. Fallback: redundant network planes A/B.
+</When>
+
+<When expr="controller == arinc429">
+- **ARINC 429:** Low cost, but the 12 ms latency limits the choice of processor. Risk: no acknowledgment on unidirectional links. Fallback: a cross-strapped second bus with staleness timeouts.
+</When>
+
+<When expr="controller == mil1553">
+- **MIL-STD-1553:** Dual-redundant command/response bus with moderate latency. Risk: loss of the bus controller halts traffic. Fallback: automatic switchover to the backup bus controller on bus B.
+</When>
+
+<When expr="redundancy == true">
+- **Redundancy:** The second channel adds cost, power, and mass, and votes outputs at the bus controller.
+</When>
+
+<When expr="memory_type == ecc_sram">
+- **SRAM:** Footprint is capped at 128 MB.
+</When>
+
+<When expr="memory_type == ecc_ddr">
+- **DDR:** Supports footprints up to 512 MB with ECC scrubbing.
+</When>

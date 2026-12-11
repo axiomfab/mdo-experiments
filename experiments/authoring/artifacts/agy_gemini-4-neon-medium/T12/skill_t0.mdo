@@ -1,0 +1,401 @@
+---
+title: "Budgeted 5-Day Itinerary: Key West to Indiana ($2,000)"
+version: "0.1.0"
+decisions:
+  outbound_transport:
+    label: "Key West to Indiana Transport"
+    type: select
+    status: open
+    selected: null
+    rationale: "Balancing round-trip travel time from Key West (EYW) to Indianapolis (IND) against the $2,000 ceiling."
+    confidence:
+      direct_flight: 55
+      miami_drive_fly: 35
+      self_drive: 10
+    options:
+      direct_flight:
+        label: "Fly from Key West (EYW–IND)"
+        summary: "Round-trip commercial economy flights departing Key West International Airport with one connection."
+        details:
+          - "Departs EYW morning of March 10; returns evening of March 14"
+          - "Approximately 10 hours total round-trip transit time"
+        pros:
+          - "Maximizes on-the-ground sightseeing hours across all 5 days"
+        cons:
+          - "Highest base transit cost out of the $2,000 budget"
+        attributes:
+          cost_usd: 540
+          transit_hours: 10
+      miami_drive_fly:
+        label: "Drive to Miami + Direct Flight (MIA–IND)"
+        summary: "Drive US-1 from Key West to Miami International Airport, park, and take a nonstop flight to Indianapolis."
+        details:
+          - "Includes 5-day airport garage parking and fuel along the Overseas Highway"
+          - "Approximately 14 hours total round-trip transit time"
+        pros:
+          - "Saves $180 over departing directly from EYW"
+        cons:
+          - "Adds a 3.5-hour highway drive on both departure and return days"
+        attributes:
+          cost_usd: 360
+          transit_hours: 14
+      self_drive:
+        label: "Personal Vehicle Road Trip"
+        summary: "Drive personal vehicle round-trip from Key West to Indiana via I-75 and I-65."
+        details:
+          - "Covers approximately 2,400 miles round-trip (fuel and tolls included)"
+          - "Eliminates the need for a rental car in Indiana"
+        pros:
+          - "Lowest combined intercity and local transport cost"
+        cons:
+          - "Consumes roughly 36 hours of driving, limiting guided excursions"
+        attributes:
+          cost_usd: 420
+          transit_hours: 36
+  local_mobility:
+    label: "Indiana Local & Intercity Mobility"
+    type: select
+    status: open
+    selected: null
+    rationale: "Covers transit between Indianapolis and the second Indiana city plus local daily travel."
+    confidence:
+      compact_rental: 50
+      shuttle_rideshare: 40
+      own_vehicle: 10
+    options:
+      compact_rental:
+        label: "Compact Rental Car (5 Days)"
+        summary: "Pick up a compact car at IND airport for flexible intercity and state park access."
+        details:
+          - "Includes 5-day rental rate, fuel, and downtown parking allowance"
+        pros:
+          - "Supports any Indiana destination including South Bend and state parks"
+        cons:
+          - "Adds $120 over shuttle and rideshare options"
+        attributes:
+          cost_usd: 310
+      shuttle_rideshare:
+        label: "Intercity Shuttle + Rideshares"
+        summary: "Scheduled regional coach between Indianapolis and the second city paired with local rideshares."
+        details:
+          - "Go Express shuttle service plus budgeted urban rideshare credits"
+        pros:
+          - "Avoids rental counter fees and downtown overnight parking charges"
+        cons:
+          - "Not viable for long northern routes such as South Bend"
+        attributes:
+          cost_usd: 190
+      own_vehicle:
+        label: "Personal Vehicle (On-Site)"
+        summary: "Use the personal vehicle driven from Key West for all Indiana city-to-city and local legs."
+        details:
+          - "Budget covers local fuel and downtown garage parking only"
+        attributes:
+          cost_usd: 40
+  second_city:
+    label: "Second Indiana City"
+    type: select
+    status: open
+    selected: null
+    rationale: "Pairs Indianapolis with a contrasting second Indiana city within the 5-day window."
+    confidence:
+      bloomington: 55
+      fort_wayne: 25
+      south_bend: 20
+    options:
+      bloomington:
+        label: "Bloomington"
+        summary: "University town 50 miles south of Indianapolis known for limestone architecture, international dining, and nearby state parks."
+        details:
+          - "1-hour transfer south via I-69"
+          - "Easy access to Brown County State Park and Indiana University campus"
+        attributes:
+          cost_usd: 60
+          distance_miles: 50
+      fort_wayne:
+        label: "Fort Wayne"
+        summary: "Northeast Indiana riverfront city featuring botanical conservatories, historic theaters, and trail networks."
+        details:
+          - "2-hour transfer northeast via I-69"
+          - "Includes admission allowance for Promenade Park and Botanical Conservatory"
+        attributes:
+          cost_usd: 85
+          distance_miles: 125
+      south_bend:
+        label: "South Bend"
+        summary: "Northern Indiana city anchored by the University of Notre Dame and the Studebaker National Museum."
+        details:
+          - "2.5-hour transfer north via US-31"
+          - "Requires a private or rental vehicle for flexible schedule timing"
+        attributes:
+          cost_usd: 95
+          distance_miles: 145
+  lodging_tier:
+    label: "Accommodation Tier (4 Nights)"
+    type: select
+    status: open
+    selected: null
+    rationale: "Covers 4 nights of lodging (March 10–13) split between Indianapolis and the second city."
+    confidence:
+      midrange_hotel: 55
+      budget_inn: 30
+      boutique_hotel: 15
+    options:
+      budget_inn:
+        label: "Budget Hotel / Private Inn"
+        summary: "Clean, well-reviewed 2-star hotels or private guesthouses with complimentary breakfast."
+        details:
+          - "Average $105/night across 4 nights including taxes"
+        pros:
+          - "Frees significant budget for dining, flights, or guided tours"
+        cons:
+          - "Located slightly outside walkable downtown cores"
+        attributes:
+          cost_usd: 420
+      midrange_hotel:
+        label: "Mid-Range Downtown Hotel"
+        summary: "3-star downtown properties within walking distance of restaurants and cultural sites."
+        details:
+          - "Average $170/night across 4 nights including taxes"
+        pros:
+          - "Balanced comfort and central walkability"
+        cons:
+          - "Requires moderate dining or transport discipline to stay under $2,000"
+        attributes:
+          cost_usd: 680
+      boutique_hotel:
+        label: "Boutique Full-Service Hotel"
+        summary: "4-star historic or boutique hotels in downtown Indianapolis and the second city."
+        details:
+          - "Average $215/night across 4 nights including taxes"
+        pros:
+          - "Premier locations, on-site lounges, and upgraded rooms"
+        cons:
+          - "Consumes over 40% of the total trip budget"
+        attributes:
+          cost_usd: 860
+  dining_package:
+    label: "Daily Dining Package (5 Days)"
+    type: select
+    status: open
+    selected: null
+    rationale: "Covers all meals, coffee stops, and snacks from March 10 through March 14."
+    confidence:
+      balanced_bistro: 55
+      casual_eats: 30
+      culinary_tour: 15
+    options:
+      casual_eats:
+        label: "Casual Diners & Food Halls"
+        summary: "Local diners, pork tenderloin sandwiches, coffee roasters, and The Garage Food Hall."
+        details:
+          - "Budgeted at $45/day for 5 days"
+        attributes:
+          cost_usd: 225
+      balanced_bistro:
+        label: "Local Bistros & Regional Specialties"
+        summary: "Casual lunches paired with sit-down neighborhood bistros and craft breweries for dinner."
+        details:
+          - "Budgeted at $75/day for 5 days"
+        attributes:
+          cost_usd: 375
+      culinary_tour:
+        label: "Chef-Driven Restaurants & Pairings"
+        summary: "Multi-course dinners at flagship Indianapolis and university-town restaurants."
+        details:
+          - "Budgeted at $112/day for 5 days"
+        attributes:
+          cost_usd: 560
+  guided_excursions:
+    label: "Paid Guided Excursions & Museum Passes"
+    type: integer
+    status: open
+    selected: null
+    min: 1
+    max: 4
+    step: 1
+    rationale: "Number of ticketed tours or museum passes ($55 each) scheduled across the 5-day trip."
+    attributes:
+      cost_usd: 55
+  travel_insurance:
+    label: "Trip & Flight Cancellation Protection"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Covers non-refundable airfare and hotel deposits against March weather disruptions."
+    confidence:
+      true: 65
+      false: 35
+    options:
+      true:
+        summary: "Comprehensive trip delay, medical, and cancellation policy for the 5-day window."
+        details:
+          - "Covers March Midwest winter-spring weather delays"
+        attributes:
+          cost_usd: 65
+      false:
+        summary: "Self-insure using standard credit card travel protections only."
+        details:
+          - "No upfront premium; relies on airline credits for changes"
+        attributes:
+          cost_usd: 0
+  visit_sequence:
+    label: "Core Activity Sequence"
+    type: permutation
+    status: open
+    selected: null
+    rationale: "Orders the four core sightseeing modules across Days 1–5 while respecting geographic and transit flow."
+    confidence:
+      - order: [indy_downtown, indy_museums, second_city_explore, nature_daytrip]
+        weight: 60
+      - order: [indy_museums, indy_downtown, second_city_explore, nature_daytrip]
+        weight: 25
+      - order: [indy_downtown, indy_museums, nature_daytrip, second_city_explore]
+        weight: 15
+    items:
+      - indy_downtown
+      - indy_museums
+      - second_city_explore
+      - nature_daytrip
+constraints:
+  - "sum(cost_usd) <= 2000"
+  - "outbound_transport == self_drive <=> local_mobility == own_vehicle"
+  - "second_city == south_bend => local_mobility != shuttle_rideshare"
+  - "outbound_transport == self_drive => guided_excursions <= 2"
+  - "outbound_transport == direct_flight && lodging_tier == boutique_hotel => travel_insurance == true"
+  - "visit_sequence.indy_downtown before visit_sequence.nature_daytrip"
+  - "visit_sequence.indy_museums before visit_sequence.second_city_explore"
+---
+
+# Budgeted 5-Day Itinerary: Key West to Indiana ($2,000)
+
+**Travel Window:** March 10–14, 2022 (5 days, 4 nights)  
+**Origin:** Key West, FL  
+**Destinations:** Indianapolis, IN & <Choice id="second_city" />  
+**Hard Budget Ceiling:** $2,000.00  
+
+## 1. Live Budget & Cost Rollup
+
+The combined cost of all selected choices is strictly bounded by the $2,000 ceiling.
+
+<Constraint expr="sum(cost_usd) <= 2000" />
+
+| Cost Category | Configuration | Estimated Spend |
+| --- | --- | --- |
+| Total Trip Spend | All active selections | <Value format="$0.00">sum(cost_usd)</Value> |
+| Remaining Budget Buffer | Headroom under $2,000 | <Value format="$0.00">2000 - sum(cost_usd)</Value> |
+| Average Daily Spend | Spread across 5 days | <Value format="$0.00">sum(cost_usd) / 5</Value> |
+| Combined Transport | Outbound + Indiana mobility | <Value format="$0.00">outbound_transport.cost_usd + local_mobility.cost_usd</Value> |
+| Lodging + Dining | 4 nights + 5 days of meals | <Value format="$0.00">lodging_tier.cost_usd + dining_package.cost_usd</Value> |
+| Guided Excursions | <Choice id="guided_excursions" /> passes at $55/each | <Value format="$0.00">guided_excursions * 55</Value> |
+
+## 2. Transport & Destination Configuration
+
+- **Outbound & Return Transit:** <Decision id="outbound_transport" />
+- **Indiana Mobility:** <Decision id="local_mobility" />
+- **Second Indiana City:** <Decision id="second_city" />
+- **Trip Protection:** <Decision id="travel_insurance" />
+
+<When expr="outbound_transport == direct_flight">
+- **Flight Plan (EYW–IND):** Depart Key West International Airport on the morning of March 10 with a single hub connection, arriving in Indianapolis by early afternoon. Return evening of March 14.
+</When>
+
+<When expr="outbound_transport == miami_drive_fly">
+- **Drive-and-Fly Plan (EYW–MIA–IND):** Drive north along US-1 to Miami International Airport, leave the vehicle in long-term economy parking, and board a nonstop flight into Indianapolis.
+</When>
+
+<When expr="outbound_transport == self_drive">
+- **Road Trip Plan:** Depart Key West early on March 10 via I-75 and I-65. Because transit consumes substantial time, paid guided excursions are capped at 2 and your personal vehicle handles all Indiana legs.
+</When>
+
+<When expr="local_mobility == compact_rental">
+- **Indiana Rental:** Pick up a compact car at IND upon arrival for unrestricted access to <Choice id="second_city" /> and regional parks.
+</When>
+
+<When expr="local_mobility == shuttle_rideshare">
+- **Shuttle & Rideshare:** Use regional shuttle service between Indianapolis and <Choice id="second_city" />, supplemented by downtown rideshares.
+</When>
+
+<When expr="local_mobility == own_vehicle">
+- **Personal Vehicle:** Use your own car for all transfers between Indianapolis and <Choice id="second_city" />; budget covers local parking garages and in-state fuel.
+</When>
+
+<When expr="travel_insurance == true">
+- **Protection Active:** Comprehensive cancellation and March weather-delay coverage is active for flights and hotel bookings.
+</When>
+
+<When expr="travel_insurance == false">
+- **No Standalone Policy:** Rely on standard airline change credits and credit card trip protections to preserve $65 in budget headroom.
+</When>
+
+## 3. Lodging, Dining & Activities
+
+- **Accommodation Tier (4 Nights):** <Decision id="lodging_tier" />
+- **Daily Dining Package (5 Days):** <Decision id="dining_package" />
+- **Guided Excursions & Museum Passes:** <Decision id="guided_excursions" />
+
+<When expr="lodging_tier == budget_inn">
+- **Lodging Profile:** Book clean 2-star inns with complimentary breakfast (2 nights near Indianapolis, 2 nights in <Choice id="second_city" />).
+</When>
+
+<When expr="lodging_tier == midrange_hotel">
+- **Lodging Profile:** Stay at central 3-star downtown hotels within walking distance of the Indianapolis Cultural Trail and the <Choice id="second_city" /> center.
+</When>
+
+<When expr="lodging_tier == boutique_hotel">
+- **Lodging Profile:** Reserve 4-star boutique properties in downtown Indianapolis and <Choice id="second_city" />. When paired with direct EYW flights, trip protection is required to safeguard non-refundable deposits.
+</When>
+
+<When expr="dining_package == casual_eats">
+- **Dining Plan:** Focus on Indiana diners, classic breaded tenderloin sandwiches, local coffee shops, and The Garage Food Hall on Massachusetts Avenue.
+</When>
+
+<When expr="dining_package == balanced_bistro">
+- **Dining Plan:** Pair casual daytime cafes with neighborhood bistros and local craft breweries for evening meals.
+</When>
+
+<When expr="dining_package == culinary_tour">
+- **Dining Plan:** Reserve flagship chef-driven dining rooms in Fountain Square, Mass Ave, and downtown <Choice id="second_city" />.
+</When>
+
+<When expr="guided_excursions >= 3">
+- **High-Activity Pace:** With 3 or more ticketed excursions selected, pre-book timed museum entries and Speedway tours at least one week prior to March 10.
+</When>
+
+## 4. Visit Sequencing (Days 1–5)
+
+**Active Sequence:** <Choice id="visit_sequence" />
+
+Reorder the four core sightseeing blocks below. Indianapolis downtown orientation must precede the state park day trip, and the Indianapolis museum block must precede transferring to <Choice id="second_city" />.
+
+<Permutation id="visit_sequence">
+  <Item id="indy_downtown">
+  ### Indianapolis Downtown & Cultural Trail
+  Explore Monument Circle, walk the Canal Walk, and browse Mass Ave shops and food halls.
+  </Item>
+  <Item id="indy_museums">
+  ### Speedway & White River Museums
+  Visit the Indianapolis Motor Speedway Museum and White River State Park cultural institutions (Eiteljorg Museum and Indiana State Museum).
+  </Item>
+  <Item id="second_city_explore">
+  ### Second City Highlights
+  <When expr="second_city == bloomington">
+  Transfer south to Bloomington to tour the Indiana University limestone campus, Kirkwood Avenue, and the Tibetan Mongolian Buddhist Cultural Center.
+  </When>
+  <When expr="second_city == fort_wayne">
+  Transfer northeast to Fort Wayne to visit Promenade Park, the Foellinger-Freimann Botanical Conservatory, and the historic Embassy Theatre district.
+  </When>
+  <When expr="second_city == south_bend">
+  Drive north to South Bend to walk the University of Notre Dame campus (Golden Dome and Basilica), tour the Studebaker National Museum, and stroll the East Race Waterway.
+  </When>
+  </Item>
+  <Item id="nature_daytrip">
+  ### Indiana State Park & Scenic Overlook
+  Spend a half-day outdoors hiking forested ridges and scenic overlooks at Brown County State Park, Eagle Creek Park, or regional riverfront trails before wrapping up the trip.
+  </Item>
+</Permutation>
+
+## 5. Departure Checklist (March 14)
+
+- Check out of final Indiana hotel and confirm return transit schedule for <Choice id="outbound_transport" />.
+- Reconcile final trip expenses against the <Value format="$0.00">sum(cost_usd)</Value> planned total and $2,000.00 ceiling.

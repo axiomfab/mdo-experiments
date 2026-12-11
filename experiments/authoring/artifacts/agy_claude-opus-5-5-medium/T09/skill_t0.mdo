@@ -1,0 +1,246 @@
+---
+title: "Multi-City European Trip Sequencing: Oslo, Dublin, Valencia (9 Days)"
+version: "0.1.0"
+decisions:
+  city_order:
+    label: "City Visit Order"
+    type: permutation
+    status: open
+    selected: null
+    rationale: "Oslo and Valencia have no direct flight between them, so Dublin must be the middle city. The relatives window (days 5-9) then puts Valencia last."
+    items:
+      oslo:
+        label: "Oslo"
+        summary: "Nordic capital. The target stay is 3 days."
+        attributes:
+          target_days: 3
+      dublin:
+        label: "Dublin"
+        summary: "The hub city. It is the only city with direct flights to both Oslo and Valencia."
+        attributes:
+          target_days: 3
+      valencia:
+        label: "Valencia"
+        summary: "Mediterranean city where the traveller visits relatives. The target stay is 5 days."
+        attributes:
+          target_days: 5
+    confidence:
+      - order: [oslo, dublin, valencia]
+        weight: 95
+      - order: [valencia, dublin, oslo]
+        weight: 5
+  relatives_window:
+    label: "Enforce Valencia Relatives Window (Days 5-9)"
+    type: boolean
+    status: locked
+    selected: true
+    rationale: "The brief requires visiting relatives in Valencia between day 5 and day 9."
+    options:
+      "true":
+        summary: "Valencia must be the final city and must cover days 5 through 9."
+      "false":
+        summary: "Valencia may be placed anywhere the flight network allows."
+  strict_stays:
+    label: "Enforce Exact Stay Targets (3 / 3 / 5)"
+    type: boolean
+    status: locked
+    selected: true
+    rationale: "The brief sets exact stays: Oslo 3 days, Dublin 3 days, Valencia 5 days."
+    options:
+      "true":
+        summary: "Stay lengths are pinned to the brief's targets."
+      "false":
+        summary: "Stay lengths can flex by one day while keeping the 9-day total."
+  oslo_days:
+    label: "Days in Oslo"
+    type: integer
+    status: locked
+    selected: 3
+    min: 2
+    max: 4
+    rationale: "The brief asks for 3 days in Oslo. A flight day counts for both cities."
+  dublin_days:
+    label: "Days in Dublin"
+    type: integer
+    status: locked
+    selected: 3
+    min: 2
+    max: 4
+    rationale: "The brief asks for 3 days in Dublin. Both flight days fall within this stay."
+  valencia_days:
+    label: "Days in Valencia"
+    type: integer
+    status: locked
+    selected: 5
+    min: 4
+    max: 6
+    rationale: "The brief asks for 5 days in Valencia, matching the relatives window of days 5-9."
+  flight_fare:
+    label: "Flight Fare Class"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      economy_light: 60
+      economy_flex: 40
+    rationale: "Two direct flights are needed: Oslo to Dublin and Dublin to Valencia."
+    options:
+      economy_light:
+        label: "Economy Light"
+        summary: "Hand luggage only. No changes allowed."
+        details:
+          - "Fare applies to each of the 2 direct flights"
+        pros:
+          - "Lowest fare per flight"
+        cons:
+          - "Rebooking is not possible if plans change"
+        attributes:
+          cost_eur: 90
+          refundable: false
+      economy_flex:
+        label: "Economy Flex"
+        summary: "Checked bag included. Free date changes."
+        details:
+          - "Fare applies to each of the 2 direct flights"
+        pros:
+          - "Can absorb a schedule slip around the relatives visit"
+        cons:
+          - "Costs almost twice as much as the light fare"
+        attributes:
+          cost_eur: 160
+          refundable: true
+  lodging_tier:
+    label: "Lodging Tier"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      hostel: 35
+      mid_hotel: 65
+    rationale: "A 9-day trip needs 8 nights of lodging across the three cities."
+    options:
+      hostel:
+        label: "Hostel / Guesthouse"
+        summary: "Shared or basic private rooms close to the city centre."
+        details:
+          - "Nightly rate averaged across Oslo, Dublin, and Valencia"
+        pros:
+          - "Leaves a large margin in the budget"
+        cons:
+          - "Less privacy and comfort"
+        attributes:
+          nightly_eur: 45
+      mid_hotel:
+        label: "Mid-Range Hotel"
+        summary: "Private rooms in 3-star city-centre hotels."
+        details:
+          - "Nightly rate averaged across Oslo, Dublin, and Valencia (Oslo is the most expensive)"
+        pros:
+          - "Comfortable base for the whole trip"
+        cons:
+          - "Uses most of the budget"
+        attributes:
+          nightly_eur: 140
+constraints:
+  - "city_order.dublin.pos == 2"
+  - "oslo_days + dublin_days + valencia_days == 11"
+  - "relatives_window == true => city_order.valencia.pos == 3"
+  - "relatives_window == true => valencia_days >= 5"
+  - "strict_stays == true => oslo_days == 3"
+  - "strict_stays == true => dublin_days == 3"
+  - "strict_stays == true => valencia_days == 5"
+  - "flight_fare.cost_eur * 2 + lodging_tier.nightly_eur * 8 <= 1400"
+---
+
+# Multi-City European Trip: Oslo, Dublin, Valencia
+
+## Problem Statement
+
+The trip covers 3 European cities over 9 days, using direct flights only. The brief asks for 3 days in Oslo, 3 days in Dublin, and 5 days in Valencia. The traveller visits relatives in Valencia between day 5 and day 9.
+
+The only direct flights are **Oslo and Dublin** and **Dublin and Valencia**.
+
+## Day-Accounting Model
+
+A flight day counts as a day in both the departure city and the arrival city. Three stays need two flights, so two days are counted twice:
+
+- Stay days: <Decision id="oslo_days" /> (Oslo) + <Decision id="dublin_days" /> (Dublin) + <Decision id="valencia_days" /> (Valencia)
+- Calendar length: <Value expr="oslo_days + dublin_days + valencia_days - 2" /> days (must equal 9)
+
+<Constraint expr="oslo_days + dublin_days + valencia_days == 11" />
+
+Stay-target enforcement: <Decision id="strict_stays" />
+
+<When expr="strict_stays == true">
+Stays are pinned to the brief's targets: 3 days in Oslo, 3 in Dublin, and 5 in Valencia.
+</When>
+
+<When expr="strict_stays == false">
+Stays may move by one day each, as long as the calendar still totals 9 days.
+</When>
+
+## City Sequencing
+
+Visit order: <Decision id="city_order" />
+
+The flight network forces Dublin into the middle slot, because Oslo and Valencia have no direct flight:
+
+<Constraint expr="city_order.dublin.pos == 2" />
+
+Relatives window enforcement: <Decision id="relatives_window" />
+
+<Constraint expr="relatives_window == true => city_order.valencia.pos == 3" />
+
+<When expr="city_order.valencia.pos == 3">
+### Itinerary: Oslo → Dublin → Valencia
+
+- **Oslo:** day 1 to day <Value expr="oslo_days" />
+- **Flight Oslo → Dublin:** day <Value expr="oslo_days" />
+- **Dublin:** day <Value expr="oslo_days" /> to day <Value expr="oslo_days + dublin_days - 1" />
+- **Flight Dublin → Valencia:** day <Value expr="oslo_days + dublin_days - 1" />
+- **Valencia (relatives):** day <Value expr="oslo_days + dublin_days - 1" /> to day 9
+
+With 3 / 3 / 5 stays, the plan is: Oslo days 1-3, Dublin days 3-5, and Valencia days 5-9. This fully covers the relatives window.
+</When>
+
+<When expr="city_order.valencia.pos == 1">
+### Itinerary: Valencia → Dublin → Oslo
+
+- **Valencia:** day 1 to day <Value expr="valencia_days" />
+- **Flight Valencia → Dublin:** day <Value expr="valencia_days" />
+- **Dublin:** day <Value expr="valencia_days" /> to day <Value expr="valencia_days + dublin_days - 1" />
+- **Flight Dublin → Oslo:** day <Value expr="valencia_days + dublin_days - 1" />
+- **Oslo:** day <Value expr="valencia_days + dublin_days - 1" /> to day 9
+
+This order only works when the relatives window is not enforced, because the Valencia stay ends before day 9.
+</When>
+
+## Flights & Lodging Budget
+
+Fare class: <Decision id="flight_fare" />. Lodging: <Decision id="lodging_tier" />.
+
+- Flight spend (2 direct flights): <Value expr="flight_fare.cost_eur * 2" format="$0.00" />
+- Lodging spend (8 nights): <Value expr="lodging_tier.nightly_eur * 8" format="$0.00" />
+- **Total travel spend:** <Value expr="flight_fare.cost_eur * 2 + lodging_tier.nightly_eur * 8" format="$0.00" />
+
+<Constraint expr="flight_fare.cost_eur * 2 + lodging_tier.nightly_eur * 8 <= 1400" />
+
+<When expr="flight_fare == economy_flex">
+- **Flexible fares:** Both flights allow free date changes. This protects the Dublin → Valencia flight on day 5, when the relatives visit begins. Under the EUR 1,400 cap, flexible fares require hostel lodging.
+</When>
+
+<When expr="flight_fare == economy_light">
+- **Light fares:** Hand luggage only on both flights. The Dublin → Valencia flight should be in the morning of day 5 so the full day with relatives is kept.
+</When>
+
+<When expr="lodging_tier == mid_hotel">
+- **Mid-range hotels:** 8 nights at about EUR 140 per night. Book Oslo early, since it has the highest rates of the three cities.
+</When>
+
+<When expr="lodging_tier == hostel">
+- **Hostels / guesthouses:** 8 nights at about EUR 45 per night. Staying with relatives in Valencia could cut costs further.
+</When>
+
+## Resolved Plan Summary
+
+The only plan that meets every requirement is **Oslo (days 1-3) → Dublin (days 3-5) → Valencia (days 5-9)**. The flights are Oslo to Dublin on day 3 and Dublin to Valencia on day 5.

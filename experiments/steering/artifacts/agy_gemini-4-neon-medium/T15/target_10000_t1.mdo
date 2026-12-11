@@ -1,0 +1,431 @@
+---
+title: "Program Progress Calculation: Program Master Schedule vs. Earned Value & Earned Schedule"
+version: "1.0.0"
+decisions:
+  scenario_mode:
+    label: "Program Dependency Scenario"
+    type: select
+    status: open
+    selected: dependent_chain
+    confidence:
+      dependent_chain: 60
+      independent_parallel: 40
+    rationale: "Evaluating both dependent and independent four-project scenarios exposes where duration-weighted rollups diverge from schedule risk."
+    options:
+      dependent_chain:
+        label: "Scenario 1: Dependent Projects"
+        summary: "Four projects linked by inter-project handoffs along a governing critical path."
+        details:
+          - "Projects Alpha, Beta, and Delta form a linked dependency chain while Gamma runs in parallel."
+          - "Requires predecessor-successor logic in the Program Master Schedule."
+        pros:
+          - "Reflects realistic cross-workstream integration and release gates"
+        cons:
+          - "Slippage on an upstream project cascades to downstream milestones"
+      independent_parallel:
+        label: "Scenario 2: Independent Projects"
+        summary: "Four autonomous projects executing in parallel with zero inter-project dependencies."
+        details:
+          - "All four projects start at Week 0 with independent deliverable streams."
+          - "Program calendar finish date equals the maximum individual project duration."
+        pros:
+          - "Eliminates cascading cross-project schedule delays"
+        cons:
+          - "Does not model shared handoffs or integration bottlenecks"
+  dependency_model:
+    label: "Schedule Link Logic"
+    type: select
+    status: open
+    selected: finish_to_start
+    confidence:
+      finish_to_start: 45
+      staggered_overlap: 30
+      none_parallel: 25
+    rationale: "Finish-to-Start provides the clearest baseline for critical-path progress before introducing fast-tracked overlaps."
+    options:
+      finish_to_start:
+        label: "Finish-to-Start (FS)"
+        summary: "Strict sequential handoffs where each dependent successor begins after its predecessor completes."
+        details:
+          - "Alpha -> Beta -> Delta forms a contiguous critical chain."
+          - "Total float on Gamma equals the critical-chain span minus Gamma duration."
+        pros:
+          - "Minimizes rework risk between dependent projects"
+        cons:
+          - "Produces the longest overall program calendar duration"
+      staggered_overlap:
+        label: "Fast-Tracked Overlap (SS + Lag)"
+        summary: "Dependent successors begin with Start-to-Start lags once upstream design gates pass."
+        details:
+          - "Compresses overall calendar duration by overlapping Beta and Delta execution."
+        pros:
+          - "Shortens total time to program completion"
+        cons:
+          - "Increases integration rework risk if upstream deliverables slip"
+      none_parallel:
+        label: "None (Fully Parallel)"
+        summary: "No logical precedence ties exist between any of the four projects."
+        details:
+          - "Every project begins at Week 0 and progresses independently."
+  measurement_method:
+    label: "Progress Calculation Method"
+    type: select
+    status: open
+    selected: pms_duration_weighted
+    confidence:
+      pms_duration_weighted: 40
+      evm_cost_weighted: 35
+      earned_schedule: 25
+    rationale: "Duration-weighted PMS answers the baseline prompt directly, while EVM and Earned Schedule resolve cost-weighting and late-stage schedule distortion."
+    options:
+      pms_duration_weighted:
+        label: "Program Master Schedule (Duration-Weighted)"
+        summary: "Computes overall progress as the ratio of sum of earned durations to sum of planned durations."
+        details:
+          - "Formula: Sum(D_i * P_i) / Sum(D_i) * 100%"
+          - "Requires only baseline durations and percent-complete updates."
+        pros:
+          - "Simple to implement without a cost-loaded baseline"
+        cons:
+          - "Treats high-cost and low-cost weeks identically and ignores critical-path criticality"
+        attributes:
+          pmo_hours_wk: 4
+      evm_cost_weighted:
+        label: "Earned Value Management (EV / BAC)"
+        summary: "Weights each project by its Budget at Completion (BAC) to calculate true scope-and-cost progress."
+        details:
+          - "Formula: Sum(EV_i) / Sum(BAC_i) * 100%"
+          - "Handles both dependent and independent portfolios uniformly."
+        pros:
+          - "Accounts for resource intensity, budget weight, and cost efficiency (CPI)"
+        cons:
+          - "Requires a time-phased cost baseline and regular actual-cost accounting"
+        attributes:
+          pmo_hours_wk: 8
+      earned_schedule:
+        label: "Earned Schedule (ES / PD)"
+        summary: "Extends EVM into time units by projecting Earned Value onto the Performance Measurement Baseline."
+        details:
+          - "Computes time-based SPI(t) = ES / AT and SV(t) = ES - AT."
+          - "Remains mathematically reliable even near program completion where traditional SPI converges to 1.0."
+        pros:
+          - "Unifies scope, cost, and time-based schedule forecasting across both scenarios"
+        cons:
+          - "Requires maintaining a time-phased cumulative Planned Value curve"
+        attributes:
+          pmo_hours_wk: 10
+  include_cost_baseline:
+    label: "Cost-Loaded Baseline"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 70
+      false: 30
+    rationale: "Maintaining a cost-loaded baseline enables Earned Value rollups alongside schedule duration tracking."
+    options:
+      true:
+        summary: "Attach weekly burn rates and Budget at Completion (BAC) to every project."
+        details:
+          - "Unlocks Earned Value (EV / BAC) percent-complete and CPI diagnostics."
+        attributes:
+          pmo_hours_wk: 3
+      false:
+        summary: "Track schedule durations and percent complete only without budget loading."
+        details:
+          - "Reduces PMO administrative overhead when financial data is managed separately."
+        attributes:
+          pmo_hours_wk: 1
+  critical_path_tracking:
+    label: "Critical Path & Float Telemetry"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 75
+      false: 25
+    rationale: "Tracking critical-path progress separately prevents non-critical progress from masking upstream delays."
+    options:
+      true:
+        summary: "Report critical-path percent complete and total float alongside overall program progress."
+        details:
+          - "Highlights schedule-driving projects separately from parallel float-bearing work."
+        attributes:
+          pmo_hours_wk: 2
+      false:
+        summary: "Report aggregate program percent complete only without critical-path decomposition."
+        details:
+          - "Sufficient for lightweight executive dashboards on independent parallel portfolios."
+        attributes:
+          pmo_hours_wk: 0
+  project_order:
+    label: "Master Schedule Rollout Sequence"
+    type: permutation
+    status: open
+    selected: [proj_alpha, proj_beta, proj_gamma, proj_delta]
+    confidence:
+      - order: [proj_alpha, proj_beta, proj_gamma, proj_delta]
+        weight: 60
+      - order: [proj_alpha, proj_gamma, proj_beta, proj_delta]
+        weight: 40
+    rationale: "Ordering reflects dependency precedence in Scenario 1 and prioritization flexibility in Scenario 2."
+    items:
+      proj_alpha:
+        label: "Project Alpha"
+        summary: "Core Platform Foundation (75% complete, $25K/wk burn)."
+      proj_beta:
+        label: "Project Beta"
+        summary: "Data & Integration Services (50% complete, $30K/wk burn)."
+      proj_gamma:
+        label: "Project Gamma"
+        summary: "Analytics & Reporting Portal (40% complete, $20K/wk burn)."
+      proj_delta:
+        label: "Project Delta"
+        summary: "Enterprise Cutover & Compliance (20% complete, $25K/wk burn)."
+  proj_alpha_weeks:
+    label: "Project Alpha Duration (wks)"
+    type: integer
+    status: open
+    selected: 8
+    values: [6, 8, 10]
+    rationale: "Baseline 8-week duration for foundational infrastructure delivery."
+    attributes:
+      earned_weeks: 0.75
+      budget_k: 25
+      ev_k: 18.75
+  proj_beta_weeks:
+    label: "Project Beta Duration (wks)"
+    type: integer
+    status: open
+    selected: 10
+    values: [8, 10, 12]
+    rationale: "Baseline 10-week duration for core integration workstream."
+    attributes:
+      earned_weeks: 0.5
+      budget_k: 30
+      ev_k: 15
+  proj_gamma_weeks:
+    label: "Project Gamma Duration (wks)"
+    type: integer
+    status: open
+    selected: 6
+    values: [4, 6, 8]
+    rationale: "Baseline 6-week duration for parallel reporting portal."
+    attributes:
+      earned_weeks: 0.4
+      budget_k: 20
+      ev_k: 8
+  proj_delta_weeks:
+    label: "Project Delta Duration (wks)"
+    type: integer
+    status: open
+    selected: 6
+    values: [4, 6]
+    rationale: "Baseline 6-week duration for cutover, validation, and sign-off."
+    attributes:
+      earned_weeks: 0.2
+      budget_k: 25
+      ev_k: 5
+constraints:
+  - "scenario_mode == independent_parallel <=> dependency_model == none_parallel"
+  - "scenario_mode == dependent_chain => project_order.proj_alpha before project_order.proj_beta"
+  - "scenario_mode == dependent_chain => project_order.proj_beta before project_order.proj_delta"
+  - "measurement_method == evm_cost_weighted => include_cost_baseline == true"
+  - "scenario_mode == dependent_chain && dependency_model == finish_to_start => critical_path_tracking == true"
+  - "proj_alpha_weeks + proj_beta_weeks + proj_gamma_weeks + proj_delta_weeks <= 30"
+  - "proj_alpha_weeks + proj_beta_weeks + proj_gamma_weeks + proj_delta_weeks >= 26"
+---
+
+# Program Progress Calculation Specification
+
+This specification models how to calculate overall program progress (in %) across four constituent projects using the **Program Master Schedule (PMS)** method under two distinct dependency structures, and compares it against **Earned Value Management (EVM)** and **Earned Schedule (ES)** as superior unified methodologies.
+
+## Executive Summary & Live Program Metrics
+
+- **Active Scenario:** <Decision id="scenario_mode" /> using <Decision id="dependency_model" /> logic
+- **Primary Measurement Method:** <Decision id="measurement_method" />
+- **Governance Options:** Cost-loaded baseline (<Decision id="include_cost_baseline" />), Critical-path telemetry (<Decision id="critical_path_tracking" />)
+- **Current Master Schedule Priority Sequence:** <Choice id="project_order" />
+- **Total Planned Project-Weeks ($\sum D_i$):** <Value>proj_alpha_weeks + proj_beta_weeks + proj_gamma_weeks + proj_delta_weeks</Value> weeks (constrained to 26–30 total planned weeks)
+- **Total Earned Project-Weeks ($\sum D_i \cdot P_i$):** <Value format=".2f">sum(earned_weeks)</Value> weeks
+- **Duration-Weighted PMS Progress:** <Value format=".2f">sum(earned_weeks) / (proj_alpha_weeks + proj_beta_weeks + proj_gamma_weeks + proj_delta_weeks) * 100</Value>%
+- **Total Budget at Completion (BAC):** <Value format="$0.00">sum(budget_k)</Value>K
+- **Total Earned Value (EV):** <Value format="$0.00">sum(ev_k)</Value>K
+- **Cost-Weighted EVM Progress ($\text{EV} / \text{BAC}$):** <Value format=".2f">sum(ev_k) / sum(budget_k) * 100</Value>%
+- **Estimated PMO Governance Effort:** <Value>sum(pmo_hours_wk)</Value> hours/week
+
+<Constraint expr="measurement_method == evm_cost_weighted => include_cost_baseline == true" />
+
+<Constraint expr="scenario_mode == independent_parallel <=> dependency_model == none_parallel" />
+
+---
+
+## Constituent Projects & Duration Assumptions
+
+Adjust each project's planned duration or reorder the four workstreams below. Under Scenario 1 (`dependent_chain`), Project Alpha must precede Project Beta, and Project Beta must precede Project Delta.
+
+<Permutation id="project_order">
+  <Item id="proj_alpha">
+  ### Project Alpha — Core Platform Foundation
+  - **Planned Duration ($D_1$):** <Decision id="proj_alpha_weeks" /> weeks
+  - **Current Progress ($P_1$):** 75%
+  - **Earned Duration ($D_1 \times P_1$):** <Value format=".2f">proj_alpha_weeks.earned_weeks</Value> weeks
+  - **Budget at Completion ($BAC_1$):** <Value format="$0.00">proj_alpha_weeks.budget_k</Value>K ($25K/wk) | **Earned Value ($EV_1$):** <Value format="$0.00">proj_alpha_weeks.ev_k</Value>K
+
+  </Item>
+  <Item id="proj_beta">
+  ### Project Beta — Data & Integration Services
+  - **Planned Duration ($D_2$):** <Decision id="proj_beta_weeks" /> weeks
+  - **Current Progress ($P_2$):** 50%
+  - **Earned Duration ($D_2 \times P_2$):** <Value format=".2f">proj_beta_weeks.earned_weeks</Value> weeks
+  - **Budget at Completion ($BAC_2$):** <Value format="$0.00">proj_beta_weeks.budget_k</Value>K ($30K/wk) | **Earned Value ($EV_2$):** <Value format="$0.00">proj_beta_weeks.ev_k</Value>K
+
+  </Item>
+  <Item id="proj_gamma">
+  ### Project Gamma — Analytics & Reporting Portal
+  - **Planned Duration ($D_3$):** <Decision id="proj_gamma_weeks" /> weeks
+  - **Current Progress ($P_3$):** 40%
+  - **Earned Duration ($D_3 \times P_3$):** <Value format=".2f">proj_gamma_weeks.earned_weeks</Value> weeks
+  - **Budget at Completion ($BAC_3$):** <Value format="$0.00">proj_gamma_weeks.budget_k</Value>K ($20K/wk) | **Earned Value ($EV_3$):** <Value format="$0.00">proj_gamma_weeks.ev_k</Value>K
+
+  </Item>
+  <Item id="proj_delta">
+  ### Project Delta — Enterprise Cutover & Compliance
+  - **Planned Duration ($D_4$):** <Decision id="proj_delta_weeks" /> weeks
+  - **Current Progress ($P_4$):** 20%
+  - **Earned Duration ($D_4 \times P_4$):** <Value format=".2f">proj_delta_weeks.earned_weeks</Value> weeks
+  - **Budget at Completion ($BAC_4$):** <Value format="$0.00">proj_delta_weeks.budget_k</Value>K ($25K/wk) | **Earned Value ($EV_4$):** <Value format="$0.00">proj_delta_weeks.ev_k</Value>K
+
+  </Item>
+</Permutation>
+
+---
+
+## Program Master Schedule (PMS) Implementation
+
+The Program Master Schedule method integrates all constituent project timelines into a single master schedule and computes duration-weighted program completion:
+
+$$\text{Overall Program Progress (\%)} = \frac{\sum_{i=1}^{4} (D_i \times P_i)}{\sum_{i=1}^{4} D_i} \times 100\%$$
+
+<When expr="scenario_mode == dependent_chain">
+### Scenario 1: Four Projects WITH Inter-Project Dependencies
+
+In this scenario, **Alpha, Beta, and Delta** form a dependent chain (`Alpha -> Beta -> Delta`), while **Gamma** executes in parallel without blocking downstream cutover.
+</When>
+
+<When expr="dependency_model == finish_to_start">
+- **Link Structure (Finish-to-Start):** Beta starts immediately after Alpha finishes; Delta starts immediately after Beta finishes. Gamma starts at Week 0 in parallel.
+- **Master Critical Path Duration:** <Value>proj_alpha_weeks + proj_beta_weeks + proj_delta_weeks</Value> weeks (`Alpha + Beta + Delta`; 24 weeks at the 8/10/6 baseline).
+- **Critical Path Earned Duration:** <Value format=".2f">proj_alpha_weeks.earned_weeks + proj_beta_weeks.earned_weeks + proj_delta_weeks.earned_weeks</Value> weeks, yielding a **Critical Path Progress** of <Value format=".2f">(proj_alpha_weeks.earned_weeks + proj_beta_weeks.earned_weeks + proj_delta_weeks.earned_weeks) / (proj_alpha_weeks + proj_beta_weeks + proj_delta_weeks) * 100</Value>% (50.83% at baseline).
+
+</When>
+
+<When expr="dependency_model == staggered_overlap">
+- **Link Structure (Fast-Tracked Overlap):** Beta starts with a 4-week Start-to-Start (SS) lag after Alpha, and Delta starts with a 6-week SS lag after Beta, compressing calendar span while keeping handoff gates intact.
+- **Compressed Calendar Risk:** Early starts on Beta and Delta require explicit gate-readiness reviews so partial completion on downstream tasks does not mask upstream rework.
+
+</When>
+
+<When expr="scenario_mode == dependent_chain">
+#### Step-by-Step PMS Calculation (Scenario 1)
+1. **Build the Integrated Master Schedule (IMS):** Link each project's milestone summary bars with formal predecessor-successor relationships (`Alpha -> Beta -> Delta`) and identify total float on parallel work (`Gamma`).
+2. **Compute Earned Duration per Project ($D_i \times P_i$):**
+   - Alpha: <Value>proj_alpha_weeks</Value> wks $\times 75\% =$ <Value format=".2f">proj_alpha_weeks.earned_weeks</Value> wks
+   - Beta: <Value>proj_beta_weeks</Value> wks $\times 50\% =$ <Value format=".2f">proj_beta_weeks.earned_weeks</Value> wks
+   - Gamma: <Value>proj_gamma_weeks</Value> wks $\times 40\% =$ <Value format=".2f">proj_gamma_weeks.earned_weeks</Value> wks
+   - Delta: <Value>proj_delta_weeks</Value> wks $\times 20\% =$ <Value format=".2f">proj_delta_weeks.earned_weeks</Value> wks
+3. **Roll Up to Overall Program Progress:**
+   - Sum of Earned Durations: <Value format=".2f">sum(earned_weeks)</Value> weeks (14.60 wks at the 8/10/6/6 baseline)
+   - Sum of Planned Durations: <Value>proj_alpha_weeks + proj_beta_weeks + proj_gamma_weeks + proj_delta_weeks</Value> weeks (30 wks at baseline)
+   - **Overall Program Progress:** <Value format=".2f">sum(earned_weeks) / (proj_alpha_weeks + proj_beta_weeks + proj_gamma_weeks + proj_delta_weeks) * 100</Value>% (48.67% at baseline)
+4. **Enforce Dependency Governance:** Update predecessor completion dates first, re-run the forward/backward critical-path pass, and flag any downstream progress reported ahead of an incomplete FS gate.
+
+</When>
+
+<When expr="scenario_mode == independent_parallel">
+### Scenario 2: Four Projects WITHOUT Inter-Project Dependencies
+
+In this scenario, all four projects (**Alpha, Beta, Gamma, Delta**) are completely independent workstreams starting concurrently at Week 0 with zero logical handoffs between them.
+
+#### Step-by-Step PMS Calculation (Scenario 2)
+1. **Align on a Shared Master Calendar:** Place all four project schedules on a single Program Master Schedule starting at $t = 0$ with no inter-project links. The program's governing calendar finish date is simply $\max(D_1, D_2, D_3, D_4)$ (10 weeks at the 8/10/6/6 baseline).
+2. **Compute Earned Duration per Project ($D_i \times P_i$):**
+   - Alpha: <Value>proj_alpha_weeks</Value> wks $\times 75\% =$ <Value format=".2f">proj_alpha_weeks.earned_weeks</Value> wks
+   - Beta: <Value>proj_beta_weeks</Value> wks $\times 50\% =$ <Value format=".2f">proj_beta_weeks.earned_weeks</Value> wks
+   - Gamma: <Value>proj_gamma_weeks</Value> wks $\times 40\% =$ <Value format=".2f">proj_gamma_weeks.earned_weeks</Value> wks
+   - Delta: <Value>proj_delta_weeks</Value> wks $\times 20\% =$ <Value format=".2f">proj_delta_weeks.earned_weeks</Value> wks
+3. **Roll Up to Overall Program Progress:**
+   - Sum of Earned Durations: <Value format=".2f">sum(earned_weeks)</Value> weeks (14.60 wks at the 8/10/6/6 baseline)
+   - Sum of Planned Durations: <Value>proj_alpha_weeks + proj_beta_weeks + proj_gamma_weeks + proj_delta_weeks</Value> weeks (30 wks at baseline)
+   - **Overall Program Progress:** <Value format=".2f">sum(earned_weeks) / (proj_alpha_weeks + proj_beta_weeks + proj_gamma_weeks + proj_delta_weeks) * 100</Value>% (48.67% at baseline)
+4. **Monitor Parallel Bottlenecks:** Because no project blocks another, schedule risk concentrates solely on the longest-duration project (Beta at 10 weeks) and any shared-resource contention across parallel teams.
+
+</When>
+
+<When expr="critical_path_tracking == true">
+> **Critical-Path Telemetry Active:** In addition to overall duration-weighted progress (<Value format=".2f">sum(earned_weeks) / (proj_alpha_weeks + proj_beta_weeks + proj_gamma_weeks + proj_delta_weeks) * 100</Value>%), the weekly status packet publishes critical-path percent complete and float erosion trends so non-critical progress cannot obscure schedule-driving delays.
+</When>
+
+<When expr="critical_path_tracking == false">
+> **Aggregate Rollup Only:** Status reporting publishes overall program percent complete without critical-path float decomposition. This reduces PMO overhead but should not be used when Finish-to-Start dependencies govern delivery.
+</When>
+
+---
+
+## Comparison: Why Earned Value Management (EVM) + Earned Schedule (ES) Is Better
+
+Notice a structural weakness revealed by comparing Scenario 1 and Scenario 2 above: pure duration-weighted PMS produces the **exact same 48.67%** regardless of whether projects are tightly dependent or completely independent, and it weights a $20K/week project identically to a $30K/week project.
+
+<When expr="measurement_method == pms_duration_weighted">
+### Active View: PMS Baseline vs. Recommended Upgrade
+You are currently configured on **Duration-Weighted PMS** (<Value format=".2f">sum(earned_weeks) / (proj_alpha_weeks + proj_beta_weeks + proj_gamma_weeks + proj_delta_weeks) * 100</Value>%). To handle both dependent and independent scenarios with higher fidelity, upgrade to **Earned Value Management (EVM)** paired with **Earned Schedule (ES)**.
+</When>
+
+<When expr="measurement_method == evm_cost_weighted">
+### Active View: Earned Value Management (EV / BAC)
+Under **EVM**, each project is weighted by its **Budget at Completion (BAC)** rather than raw duration:
+
+$$\text{Program \% Complete} = \frac{\sum_{i=1}^{4} EV_i}{\sum_{i=1}^{4} BAC_i} \times 100\% = \frac{\text{Earned Value}}{\text{Budget at Completion}} \times 100\%$$
+
+- **Current Computed EVM Progress:** <Value format="$0.00">sum(ev_k)</Value>K / <Value format="$0.00">sum(budget_k)</Value>K = **<Value format=".2f">sum(ev_k) / sum(budget_k) * 100</Value>%** (49.09% at the 8/10/6/6 baseline).
+- Because Project Beta carries a higher burn rate ($30K/wk) than Project Gamma ($20K/wk), EVM reflects true resource-weighted accomplishment across both dependent and independent portfolios.
+
+</When>
+
+<When expr="measurement_method == earned_schedule">
+### Active View: Earned Schedule (ES) Extension to EVM
+**Earned Schedule (ES)** resolves EVM's classic late-stage limitation (where cost-based $SPI = EV / PV$ artificially converges to $1.0$ even on late programs) by projecting cumulative **Earned Value (EV)** onto the time-phased **Planned Value (PV)** baseline curve:
+
+- **Time-Based Schedule Variance:** $SV(t) = ES - AT$ (where $AT$ is Actual Time elapsed).
+- **Time-Based Schedule Performance Index:** $SPI(t) = ES / AT$.
+- **Independent Estimate at Completion (Duration):** $IEAC(t) = PD / SPI(t)$ (where $PD$ is Planned Duration).
+- **Unified Applicability:** Works identically across Scenario 1 (networked dependent schedules, optionally paired with Lipke's *Schedule Adherence* $P$-factor to detect out-of-sequence work) and Scenario 2 (parallel independent portfolios).
+
+</When>
+
+<When expr="include_cost_baseline == true">
+### Baseline Readiness (Cost-Loaded)
+Because `include_cost_baseline` is enabled, the program already tracks project-level BAC (<Value format="$0.00">sum(budget_k)</Value>K) and EV (<Value format="$0.00">sum(ev_k)</Value>K), making EVM and Earned Schedule immediately actionable without restructuring the WBS.
+</When>
+
+<When expr="include_cost_baseline == false">
+### Baseline Readiness (Schedule-Only)
+Because `include_cost_baseline` is disabled, pure cost-weighted EVM (`EV / BAC`) is unavailable. You can still apply **Earned Schedule** using effort-hours or duration-weighted Planned Value curves as a proxy for BAC.
+</When>
+
+### Summary Comparison Table
+
+| Dimension | Program Master Schedule (Duration-Weighted) | Earned Value Management (EVM) | Earned Schedule (ES + EVM) |
+| :--- | :--- | :--- | :--- |
+| **Weighting Basis** | Planned duration ($D_i$) | Budget / effort ($BAC_i$) | Time-phased $PV$ curve + $BAC_i$ |
+| **Handles Dependent Scenarios** | Partial (requires separate CP check) | Yes (scope + cost integration) | Yes (time-based $SPI(t)$ + adherence) |
+| **Handles Independent Scenarios** | Yes (simple rollup) | Yes (cost-weighted portfolio rollup) | Yes (unified time & cost forecast) |
+| **Baseline Result (8/10/6/6 wks)** | 48.67% | 49.09% | 49.09% scope + $SPI(t)$ forecast |
+
+### Authoritative References
+
+1. **Project Management Institute (PMI).** *The Standard for Program Management* (5th ed., 2024) and *Practice Standard for Earned Value Management* (2nd ed., 2011). Defines program-level Performance Measurement Baselines (PMB) and EVM rollup across constituent projects.
+2. **Project Management Institute (PMI).** *A Guide to the Project Management Body of Knowledge (PMBOK Guide)* (7th ed., 2021). Establishes critical path method (CPM), schedule integration, and EVM performance indices.
+3. **Lipke, Walter.** "Schedule is Different," *The Measurable News* (March 2003), and *Earned Schedule* (Lulu Publishing, 2009). Introduces Earned Schedule ($ES$, $SV(t)$, $SPI(t)$) and Schedule Adherence ($P$-factor) for both dependent and parallel networks.
+4. **U.S. Government Accountability Office (GAO).** *GAO Schedule Assessment Guide: Best Practices for Project Schedules* (GAO-16-89G, December 2015) and *GAO Cost Estimating and Assessment Guide* (GAO-20-195G, 2020). Details Integrated Master Schedule (IMS) best practices and EVM/ES integration.
+5. **SAE International.** *ANSI/EIA-748-D: Earned Value Management Systems (EVMS)* (2019). Industry standard for integrating scope, schedule, and cost baselines in multi-project programs.

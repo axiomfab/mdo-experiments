@@ -1,0 +1,299 @@
+---
+title: "ESA Ground-Station Telemetry & Telecommand Processing Subsystem (PURE 2001 - esa)"
+version: "0.1.0"
+decisions:
+  telemetry_protocol:
+    label: "Telemetry Ingestion Protocol"
+    type: select
+    status: open
+    selected: null
+    rationale: "Determines front-end demultiplexing complexity, frame-to-packet extraction latency, and raw storage overhead at the ground-station baseband interface."
+    options:
+      ccsds_packet_stream:
+        label: "CCSDS Space Packet Stream (SLE RCF/RAF + Packetizer)"
+        summary: "Extracts and validates CCSDS Space Packets at the front-end processor before downstream routing."
+        pros:
+          - "Enables immediate APID-based routing and real-time parameter extraction"
+          - "Reduces downstream archive footprint by stripping idle fill frames"
+        cons:
+          - "Higher front-end CPU utilization and packetization latency"
+        attributes:
+          latency_ms: 85
+          storage_gb: 120
+          cpu_cores: 8
+      raw_frame_relay:
+        label: "Raw CADU / Transfer Frame Relay"
+        summary: "Forwards Reed-Solomon/LDPC-decoded transfer frames directly to the processing and archive bus."
+        pros:
+          - "Minimal ingestion latency and low front-end CPU load"
+          - "Preserves bit-exact frame-level audit trail for post-pass anomaly investigation"
+        cons:
+          - "Requires larger ring-buffer and archive capacity due to idle frames"
+          - "Incompatible with direct normalized relational ingestion without an intermediate extractor"
+        attributes:
+          latency_ms: 35
+          storage_gb: 260
+          cpu_cores: 4
+
+  archive_backend:
+    label: "Persistent Telemetry Archive Backend"
+    type: select
+    status: open
+    selected: null
+    rationale: "Balances real-time queryability during active passes against sustained write throughput and long-term mission retention."
+    options:
+      relational_store:
+        label: "Relational Store (PostgreSQL + Partitioned TM Tables)"
+        summary: "Stores decoded telemetry parameters and command logs in strongly typed, indexed relational partitions."
+        pros:
+          - "Rich ad-hoc SQL querying and strict referential integrity with command history"
+        cons:
+          - "Highest write-path latency and CPU overhead under high-rate Ka-band downlinks"
+        attributes:
+          latency_ms: 110
+          storage_gb: 600
+          cpu_cores: 12
+      timeseries_archive:
+        label: "Time-Series Archive (Columnar Telemetry Store)"
+        summary: "Appends timestamped packet and parameter series into compressed columnar chunks."
+        pros:
+          - "High sustained ingest rate with low query latency for trend displays"
+          - "Efficient columnar compression ratios"
+        cons:
+          - "Limited cross-table join support for complex command-to-telemetry correlation"
+        attributes:
+          latency_ms: 65
+          storage_gb: 420
+          cpu_cores: 8
+      flat_file_tape:
+        label: "Flat-File Ring Buffer + LTO Tape Staging"
+        summary: "Writes sequential CCSDS frame/packet files to local NVMe staging before asynchronous tape migration."
+        pros:
+          - "Lowest ingestion latency and minimal compute footprint"
+          - "Proven high-throughput sequential write path"
+        cons:
+          - "No real-time SQL/time-series indexing; requires longer local buffer retention before tape flush"
+        attributes:
+          latency_ms: 25
+          storage_gb: 180
+          cpu_cores: 2
+
+  failover_mode:
+    label: "Redundant Failover Mode"
+    type: select
+    status: open
+    selected: null
+    rationale: "Defines high-availability topology between primary and backup ground-station processing chains."
+    options:
+      active_active:
+        label: "Active-Active Dual-Chain Ingestion"
+        summary: "Both processing chains ingest, decode, and persist telemetry concurrently with deterministic deduplication."
+        pros:
+          - "Zero-frame-loss failover during a single-node fault"
+          - "Lowest failover latency penalty"
+        cons:
+          - "Doubles baseline compute and mirrored storage requirements"
+        attributes:
+          latency_ms: 20
+          storage_gb: 500
+          cpu_cores: 16
+      hot_standby:
+        label: "Active-Passive Hot Standby (State-Mirrored)"
+        summary: "Primary chain processes live traffic while replicating COP-1/CLCW state and ring-buffer checkpoints to a warm standby."
+        pros:
+          - "Sub-second automated switchover with moderate hardware footprint"
+        cons:
+          - "Slight replication sync latency on the critical path"
+        attributes:
+          latency_ms: 45
+          storage_gb: 300
+          cpu_cores: 10
+      cold_standby:
+        label: "Cold Standby (Manual Failover)"
+        summary: "Backup node remains powered in standby and requires operator-initiated service startup on primary failure."
+        pros:
+          - "Lowest steady-state CPU and storage footprint"
+        cons:
+          - "Multi-minute recovery window; unsuitable for autonomous uplinking"
+        attributes:
+          latency_ms: 90
+          storage_gb: 100
+          cpu_cores: 4
+
+  autonomous_uplink:
+    label: "Autonomous Telecommand Uplinking"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Enables unattended, schedule-driven telecommand transmission during nominal passes without continuous operator-in-the-loop release."
+    options:
+      "true":
+        label: "Enabled (Automated Pass-Schedule Telecommanding)"
+        attributes:
+          latency_ms: 15
+          storage_gb: 80
+          cpu_cores: 4
+      "false":
+        label: "Disabled (Manual Operator-Initiated Uplinking Only)"
+        attributes:
+          latency_ms: 0
+          storage_gb: 20
+          cpu_cores: 1
+
+  cmd_verification:
+    label: "Operator Command-Verification Strictness"
+    type: select
+    status: open
+    selected: null
+    rationale: "Governs pre-uplink authorization gates and closed-loop spacecraft execution confirmation."
+    options:
+      dual_signoff_clcw:
+        label: "Dual-Operator Sign-Off + Closed-Loop CLCW/COP-1 Verification"
+        summary: "Requires two-person authorization (or pre-signed flight-dynamics schedule) plus automated CLCW/APID execution verification."
+        attributes:
+          latency_ms: 30
+          storage_gb: 40
+          cpu_cores: 2
+      single_clcw:
+        label: "Single-Operator + Automated CLCW/COP-1 Verification"
+        summary: "Single flight-controller release coupled with mandatory closed-loop COP-1 frame-acceptance checks."
+        attributes:
+          latency_ms: 15
+          storage_gb: 25
+          cpu_cores: 2
+      syntax_only:
+        label: "Syntax & CRC Pre-Check Only (Open-Loop)"
+        summary: "Validates telecommand packet structure and CRC before RF modulation without closed-loop CLCW gating."
+        attributes:
+          latency_ms: 5
+          storage_gb: 10
+          cpu_cores: 1
+
+  buffer_retention_hours:
+    label: "Telemetry Ring-Buffer Retention Window (Hours)"
+    type: integer
+    status: open
+    selected: null
+    min: 12
+    max: 168
+    step: 12
+    rationale: "Local high-speed ring buffer sizing to survive WAN outages or delayed archive/tape staging (20 GB per hour)."
+    attributes:
+      storage_gb: 20
+
+  startup_sequence:
+    label: "Pre-Pass Startup Sequence"
+    type: permutation
+    status: open
+    selected: null
+    rationale: "Ordered initialization sequence executed prior to Acquisition of Signal (AOS)."
+    items:
+      link_sync:
+        label: "Link Synchronization (Carrier Lock & Frame Sync)"
+      frame_decrypt:
+        label: "Frame Decryption & SDLS Key Activation"
+      archive_mount:
+        label: "Persistent Archive Mount & Ring-Buffer Allocation"
+      operator_handoff:
+        label: "Operator Console Handoff & Readiness Sign-Off"
+
+constraints:
+  - "sum(latency_ms) <= 250"
+  - "sum(storage_gb) <= 4000"
+  - "sum(cpu_cores) <= 32"
+  - "autonomous_uplink == true -> cmd_verification != 'syntax_only'"
+  - "autonomous_uplink == true -> failover_mode != 'cold_standby'"
+  - "telemetry_protocol == 'raw_frame_relay' -> archive_backend != 'relational_store'"
+  - "archive_backend == 'flat_file_tape' -> buffer_retention_hours >= 48"
+  - "startup_sequence.link_sync before startup_sequence.frame_decrypt"
+  - "startup_sequence.frame_decrypt before startup_sequence.operator_handoff"
+  - "startup_sequence.archive_mount before startup_sequence.operator_handoff"
+---
+
+# ESA Ground-Station Telemetry & Telecommand Processing Subsystem
+
+This specification defines the software architecture and operational constraints for the ESA ground-station telemetry (TM) and telecommand (TC) processing subsystem derived from the **PURE `2001 - esa` SRS**.
+
+## 1. Resource Budgets & System Constraints
+
+All selected architectural choices must satisfy the ground-station node hardware envelope and mission safety invariants:
+
+| Resource / Metric | Derived Value | Hard Budget | Constraint |
+| :--- | :---: | :---: | :--- |
+| End-to-End Telemetry Latency | <Value>sum(latency_ms)</Value> ms | 250 ms | <Constraint expr="sum(latency_ms) <= 250" /> |
+| Local Staging & Archive Storage | <Value>sum(storage_gb)</Value> GB | 4000 GB | <Constraint expr="sum(storage_gb) <= 4000" /> |
+| Compute Allocation | <Value>sum(cpu_cores)</Value> vCPU | 32 vCPU | <Constraint expr="sum(cpu_cores) <= 32" /> |
+
+## 2. Telemetry Ingestion & Archival Pipeline
+
+### 2.1 Ingestion Protocol
+- **Decision:** <Decision id="telemetry_protocol" />
+- **Selected:** <Choice id="telemetry_protocol" />
+
+<When expr="telemetry_protocol == 'ccsds_packet_stream'">
+The front-end processor terminates the Space Link Extension (SLE) RCF/RAF stream, performs Reed-Solomon/LDPC frame validation, extracts CCSDS Space Packets, and publishes packetized PDUs to the internal message bus keyed by APID and Virtual Channel ID (VCID).
+</When>
+
+<When expr="telemetry_protocol == 'raw_frame_relay'">
+The front-end processor relays validated CADU/Transfer Frames directly to the ingestion bus with minimal header parsing, preserving bit-exact frame boundaries for downstream archival and offline packet extraction.
+</When>
+
+### 2.2 Persistent Archive Backend
+- **Decision:** <Decision id="archive_backend" />
+- **Selected:** <Choice id="archive_backend" />
+
+<Constraint expr="telemetry_protocol == 'raw_frame_relay' -> archive_backend != 'relational_store'" />
+<Constraint expr="archive_backend == 'flat_file_tape' -> buffer_retention_hours >= 48" />
+
+<When expr="archive_backend == 'relational_store'">
+Decoded telemetry packets are normalized into time-partitioned PostgreSQL tables with foreign-key links to telecommand release records. Because of schema normalization overhead, this backend requires pre-extracted CCSDS packet streams and careful latency budgeting.
+</When>
+
+<When expr="archive_backend == 'timeseries_archive'">
+Telemetry streams are written to a compressed columnar time-series store indexed by spacecraft ID, VCID, APID, and onboard generation time (OBT), supporting concurrent real-time trend queries and high-rate pass ingestion.
+</When>
+
+<When expr="archive_backend == 'flat_file_tape'">
+Incoming telemetry is written sequentially to local NVMe flat files and asynchronously staged to LTO tape. At least 48 hours of local ring-buffer retention is mandated to bridge tape-mount windows and WAN backhaul interruptions.
+</When>
+
+### 2.3 Telemetry Buffer Retention Window
+- **Decision:** <Decision id="buffer_retention_hours" />
+- **Selected:** <Choice id="buffer_retention_hours" /> hours (allocated at 20 GB/hour)
+
+## 3. Redundancy & Telecommand Safety
+
+### 3.1 Redundant Failover Topology
+- **Decision:** <Decision id="failover_mode" />
+- **Selected:** <Choice id="failover_mode" />
+
+### 3.2 Autonomous Uplinking & Command Verification
+- **Autonomous Uplinking:** <Decision id="autonomous_uplink" /> (<Choice id="autonomous_uplink" />)
+- **Verification Strictness:** <Decision id="cmd_verification" /> (<Choice id="cmd_verification" />)
+
+<Constraint expr="autonomous_uplink == true -> cmd_verification != 'syntax_only'" />
+<Constraint expr="autonomous_uplink == true -> failover_mode != 'cold_standby'" />
+
+<When expr="autonomous_uplink == true">
+Autonomous pass-schedule telecommanding is **enabled**. The subsystem must execute automated COP-1/CLCW closed-loop verification before advancing command queues and cannot operate on a cold-standby failover chain.
+</When>
+
+<When expr="autonomous_uplink == false">
+All telecommand uplinks require explicit manual initiation from the flight-controller console. Automated schedule execution is disabled at the TC encoder gate.
+</When>
+
+## 4. Pre-Pass Startup Sequence
+
+Prior to Acquisition of Signal (AOS), the ground-station orchestrator executes the ordered startup sequence below. Link synchronization must precede frame decryption, and both decryption and archive mounting must complete before operator console handoff.
+
+<Constraint expr="startup_sequence.link_sync before startup_sequence.frame_decrypt" />
+<Constraint expr="startup_sequence.frame_decrypt before startup_sequence.operator_handoff" />
+<Constraint expr="startup_sequence.archive_mount before startup_sequence.operator_handoff" />
+
+<Permutation id="startup_sequence">
+  <Item id="link_sync">Establish RF/IF carrier lock, bit-synchronizer lock, and CCSDS frame synchronization.</Item>
+  <Item id="frame_decrypt">Load active mission SDLS session keys and initialize hardware/software frame decryption.</Item>
+  <Item id="archive_mount">Mount the persistent telemetry archive target and pre-allocate the local ring buffer.</Item>
+  <Item id="operator_handoff">Transition station status to READY and transfer active TM/TC control to the operator console.</Item>
+</Permutation>
+

@@ -1,0 +1,318 @@
+---
+title: "Equipment-Free 6-Day Home Strength & Hypertrophy Plan"
+version: "0.1.0"
+decisions:
+  split:
+    label: "Weekly 6-Day Split"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      ppl: 35
+      upper_lower: 45
+      full_body: 20
+    rationale: "Upper/Lower trains every muscle three times a week and costs less fatigue than full-body work, so it leaves more room in the 62-point weekly ceiling."
+    options:
+      ppl:
+        label: "Push / Pull / Legs × 2"
+        summary: "Hits every muscle group twice a week with a lot of focus in each session and good local recovery."
+        details:
+          - "Each primary compound needs at least 3 working sets"
+        pros:
+          - "Lowest session time and fatigue of the three splits"
+        cons:
+          - "Each muscle is trained only twice a week"
+        attributes: { time: 48, fatigue: 24, hypertrophy: 26 }
+      upper_lower:
+        label: "Upper / Lower × 3"
+        summary: "Hits every muscle group three times a week with volume spread evenly over 6 days."
+        pros:
+          - "Balanced frequency and volume distribution"
+        attributes: { time: 52, fatigue: 28, hypertrophy: 29 }
+      full_body:
+        label: "Full-Body High-Frequency A/B × 3"
+        summary: "Full-body A and B sessions alternate, 6 times a week."
+        pros:
+          - "Highest hypertrophy score of the three splits"
+        cons:
+          - "Highest neural and systemic fatigue demand"
+          - "Rules out some combinations of modifiers and core protocols"
+        attributes: { time: 58, fatigue: 32, hypertrophy: 30 }
+  pull_strategy:
+    label: "No-Bar Pulling Strategy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      towel_rows: 30
+      table_rows: 50
+      sheet_rows: 20
+    rationale: "Inverted table rows give the most mechanical tension of the bar-free pulling options."
+    options:
+      towel_rows:
+        label: "Towel Door-Frame Rows + Floor Swimmers"
+        summary: "A knotted towel anchored over a sturdy door, plus prone scapular work."
+        pros:
+          - "Easy on the joints and lowest fatigue"
+        cons:
+          - "Lowest pulling hypertrophy score"
+        attributes: { time: 6, fatigue: 4, hypertrophy: 12 }
+      table_rows:
+        label: "Inverted Table Rows + Prone W/Y Holds"
+        summary: "Horizontal body rows under a solid table, plus rear-delt and mid-trap holds."
+        pros:
+          - "Highest mechanical tension"
+        attributes: { time: 8, fatigue: 7, hypertrophy: 18 }
+      sheet_rows:
+        label: "Bed-Sheet Isometric Rows + Sliding Towel Pulls"
+        summary: "Lat pulls with a towel on a high-friction floor, paired with maximal isometric pulls on a sheet."
+        cons:
+          - "Longest pulling block"
+        attributes: { time: 10, fatigue: 8, hypertrophy: 17 }
+  lower_track:
+    label: "Lower-Body Overload Track"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bulgarian: 40
+      pistol_nordic: 25
+      sissy_thrust: 35
+    rationale: "Pistols and Nordics load the legs hardest but cost the most recovery."
+    options:
+      bulgarian:
+        label: "Tempo Bulgarian Split Squats + Single-Leg Glute Bridges"
+        summary: "Controlled rear-foot-elevated squats off a chair or couch."
+        pros:
+          - "Low joint stress"
+        attributes: { time: 8, fatigue: 6, hypertrophy: 15 }
+      pistol_nordic:
+        label: "Pistol Squat Progression + Nordic Hamstring Eccentrics"
+        summary: "Maximal single-leg quad loading and eccentric hamstring loading."
+        pros:
+          - "Highest lower-body hypertrophy score"
+        cons:
+          - "Very high recovery cost"
+          - "5 working sets requires the week-4 deload"
+        attributes: { time: 12, fatigue: 11, hypertrophy: 22 }
+      sissy_thrust:
+        label: "Bodyweight Sissy Squats + Elevated Hip Thrusts"
+        summary: "Quad overload from deep knee flexion under stretch, paired with glute and hamstring work."
+        attributes: { time: 10, fatigue: 8, hypertrophy: 18 }
+  core_protocol:
+    label: "Daily Core Integration Protocol"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      hollow_plank: 30
+      dragon_flag: 35
+      towel_rollout: 35
+    rationale: "Core work runs every training day, so its fatigue cost adds up across the week."
+    options:
+      hollow_plank:
+        label: "Hollow-Body & RKC Plank Holds"
+        summary: "Isometric anti-extension bracing."
+        pros:
+          - "Low fatigue cost"
+        attributes: { time: 6, fatigue: 3, hypertrophy: 8 }
+      dragon_flag:
+        label: "Dragon-Flag Negatives & Strict V-Ups"
+        summary: "High-tension trunk flexion under load."
+        cons:
+          - "Taxes the core and hip flexors heavily"
+          - "Primary compounds must come before the core finisher"
+        attributes: { time: 9, fatigue: 6, hypertrophy: 14 }
+      towel_rollout:
+        label: "Sliding Towel Rollouts & Copenhagen Side Planks"
+        summary: "Dynamic anti-extension rollouts on a smooth floor, plus oblique and adductor stability."
+        attributes: { time: 8, fatigue: 5, hypertrophy: 12 }
+  slow_tempo:
+    label: "Slow-Eccentric Tempo (3-1-1)"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        summary: "A 3-second lowering phase and a 1-second pause at the bottom of each rep."
+        attributes: { time: 6, fatigue: 5, hypertrophy: 9 }
+      false:
+        summary: "Normal controlled tempo."
+        attributes: { time: 0, fatigue: 0, hypertrophy: 0 }
+  myo_reps:
+    label: "Myo-Rep / Rest-Pause Finishers"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        summary: "Short rest-pause mini-sets with 15 seconds of rest on the final accessory sets."
+        attributes: { time: 4, fatigue: 7, hypertrophy: 10 }
+      false:
+        summary: "Straight sets only."
+        attributes: { time: 0, fatigue: 0, hypertrophy: 0 }
+  deload:
+    label: "Scheduled Week-4 Deload"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        summary: "Volume drops by 40% every fourth week."
+        attributes: { time: 0, fatigue: -6, hypertrophy: 3 }
+      false:
+        summary: "Continuous loading with no planned deload."
+        attributes: { time: 0, fatigue: 0, hypertrophy: 0 }
+  working_sets:
+    label: "Working Sets per Primary Compound"
+    type: integer
+    status: open
+    selected: null
+    min: 2
+    max: 5
+    step: 1
+    rationale: "Hard sets taken 1 to 2 reps short of technical failure."
+    attributes: { time: 4, fatigue: 4, hypertrophy: 5 }
+  block_order:
+    label: "Session Block Order"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      compounds:
+        label: "Primary Compounds"
+      accessories:
+        label: "Accessory Supersets"
+      core_finisher:
+        label: "Core Finisher"
+constraints:
+  - "split.time + pull_strategy.time + lower_track.time + core_protocol.time + slow_tempo.time + myo_reps.time + deload.time + working_sets * 4 <= 95"
+  - "split.fatigue + pull_strategy.fatigue + lower_track.fatigue + core_protocol.fatigue + slow_tempo.fatigue + myo_reps.fatigue + deload.fatigue + working_sets * 4 <= 62"
+  - "split.hypertrophy + pull_strategy.hypertrophy + lower_track.hypertrophy + core_protocol.hypertrophy + slow_tempo.hypertrophy + myo_reps.hypertrophy + deload.hypertrophy + working_sets * 5 >= 68"
+  - "(split == full_body && myo_reps == true) => deload == true"
+  - "(lower_track == pistol_nordic && working_sets == 5) => deload == true"
+  - "(split == full_body && slow_tempo == true) => core_protocol != dragon_flag"
+  - "split == ppl => working_sets >= 3"
+  - "block_order.compounds before block_order.accessories"
+  - "core_protocol == dragon_flag => block_order.compounds before block_order.core_finisher"
+---
+
+# Equipment-Free 6-Day Home Strength & Hypertrophy Plan
+
+## Executive Summary
+
+This program runs six bodyweight training days and one full rest day each week. It needs no gym equipment and no pull-up bar, and it has no dedicated cardio. Ab and core work is built into every training day instead of getting its own day. Every major muscle group is trained at least twice a week. Each session opens with a fixed joint-mobility warm-up, and the remaining blocks run in this order: <Choice id="block_order" />.
+
+The weekly structure uses <Decision id="split" />. Back and pulling work comes from <Decision id="pull_strategy" />, leg overload from <Decision id="lower_track" />, and daily trunk work from <Decision id="core_protocol" />. Each primary compound gets <Decision id="working_sets" /> hard working sets. Three optional modifiers adjust the stimulus and recovery: <Decision id="slow_tempo" />, <Decision id="myo_reps" />, and <Decision id="deload" />.
+
+## Budget Dashboard
+
+Three hard limits keep a six-day schedule sustainable: a 95-minute cap on each session, a weekly fatigue ceiling of 62, and a hypertrophy floor of 68.
+
+- **Daily session duration:** <Value expr="split.time + pull_strategy.time + lower_track.time + core_protocol.time + slow_tempo.time + myo_reps.time + deload.time + working_sets * 4" /> minutes, leaving <Value expr="95 - split.time - pull_strategy.time - lower_track.time - core_protocol.time - slow_tempo.time - myo_reps.time - deload.time - working_sets * 4" /> minutes under the cap.
+- **Weekly systemic fatigue:** <Value expr="split.fatigue + pull_strategy.fatigue + lower_track.fatigue + core_protocol.fatigue + slow_tempo.fatigue + myo_reps.fatigue + deload.fatigue + working_sets * 4" /> points, leaving <Value expr="62 - split.fatigue - pull_strategy.fatigue - lower_track.fatigue - core_protocol.fatigue - slow_tempo.fatigue - myo_reps.fatigue - deload.fatigue - working_sets * 4" /> points under the ceiling.
+- **Hypertrophy stimulus:** <Value expr="split.hypertrophy + pull_strategy.hypertrophy + lower_track.hypertrophy + core_protocol.hypertrophy + slow_tempo.hypertrophy + myo_reps.hypertrophy + deload.hypertrophy + working_sets * 5" /> points, which is <Value expr="split.hypertrophy + pull_strategy.hypertrophy + lower_track.hypertrophy + core_protocol.hypertrophy + slow_tempo.hypertrophy + myo_reps.hypertrophy + deload.hypertrophy + working_sets * 5 - 68" /> above the floor.
+- **Weekly hard sets per primary movement pattern:** <Value expr="working_sets * 6" /> sets across the six sessions.
+
+Each set adds 4 minutes, 4 fatigue points, and 5 hypertrophy points. Because fatigue usually runs out first, the fatigue ceiling is the main limit on volume.
+
+## Weekly Split Architecture
+
+<When expr="split == ppl">
+**Push / Pull / Legs × 2.** Days 1 and 4 train chest, shoulders, and triceps. Days 2 and 5 train the back, rear delts, and biceps. Days 3 and 6 train quads, hamstrings, glutes, and calves. Each muscle gets two focused sessions a week, so every primary compound needs at least 3 working sets to reach enough weekly volume. Base cost is 48 minutes per session and 24 fatigue points.
+</When>
+
+<When expr="split == upper_lower">
+**Upper / Lower × 3.** Upper and lower days alternate through all six sessions, so every muscle is trained three times a week with a moderate dose each time. Base cost is 52 minutes per session and 28 fatigue points. This split has the best balance of frequency and recovery.
+</When>
+
+<When expr="split == full_body">
+**Full-Body High-Frequency A/B × 3.** Full-body A and B sessions alternate across all six days, so each muscle sees six exposures a week. Base cost is 58 minutes per session and 32 fatigue points, the highest of the three splits. Adding rest-pause finishers to this split requires the week-4 deload. Combining it with slow-eccentric tempo rules out dragon-flag core work.
+</When>
+
+## No-Bar Pulling Strategy
+
+<When expr="pull_strategy == towel_rows">
+Loop a knotted towel over the top of a sturdy, closed door and row your bodyweight back toward the frame. Follow with prone floor swimmers for scapular control. This block costs 6 minutes and 4 fatigue points and is the most joint-friendly option.
+</When>
+
+<When expr="pull_strategy == table_rows">
+Lie under a solid table, grip the edge, and row your chest up to it. Superset with prone W and Y holds for the rear delts and mid-traps. This option has the highest mechanical tension (hypertrophy 18) and costs 8 minutes and 7 fatigue points.
+</When>
+
+<When expr="pull_strategy == sheet_rows">
+Do maximal isometric rows against a bed sheet, then sliding towel lat pulls on a high-friction floor. This block takes 10 minutes and 8 fatigue points for 17 hypertrophy points.
+</When>
+
+## Lower-Body Overload Track
+
+<When expr="lower_track == bulgarian">
+Do tempo Bulgarian split squats with the rear foot raised on a chair or couch, then single-leg glute bridges. Joint stress stays low, and the block costs 8 minutes and 6 fatigue points.
+</When>
+
+<When expr="lower_track == pistol_nordic">
+Work through a pistol squat progression and Nordic hamstring eccentrics, with the feet anchored under a couch. This track gives the most lower-body stimulus (hypertrophy 22) but costs 11 fatigue points. If you program 5 working sets, the week-4 deload is mandatory.
+</When>
+
+<When expr="lower_track == sissy_thrust">
+Do bodyweight sissy squats for deep knee-flexion overload of the quads, then hip thrusts with the shoulders raised. The block costs 10 minutes and 8 fatigue points.
+</When>
+
+## Progression & Recovery Modifiers
+
+<When expr="slow_tempo == true">
+- **Slow-eccentric tempo:** Lower each rep over 3 seconds and pause for 1 second at the bottom. Adds 6 minutes, 5 fatigue points, and 9 hypertrophy points.
+
+</When>
+
+<When expr="myo_reps == true">
+- **Myo-rep finishers:** Add rest-pause mini-sets with 15 seconds of rest to the final accessory sets. Adds 4 minutes, 7 fatigue points, and 10 hypertrophy points.
+
+</When>
+
+<When expr="deload == true">
+- **Week-4 deload:** Every fourth week, cut total volume by 40%. This lowers weekly fatigue by 6 points and adds 3 hypertrophy points through better long-term recovery.
+
+</When>
+
+<When expr="deload == false">
+- **Continuous loading:** There is no planned deload, so watch joint soreness and sleep quality closely. Keep at least 6 points of fatigue headroom.
+
+</When>
+
+## Daily Session Structure
+
+**Joint Mobility & Activation Warm-Up (always first).** Do dynamic shoulder circles, hip openers, and wrist preparation. None of it is cardio. Because this block always opens the session, it always comes before the primary compounds. The remaining blocks run in this order:
+
+<Permutation id="block_order">
+<Item id="compounds">
+### Primary Strength Compounds
+Do the hardest push progressions, your no-bar pulling block, and your single-leg leg work, stopping 1 to 2 reps short of technical failure.
+</Item>
+
+<Item id="accessories">
+### Hypertrophy Accessory Supersets
+Superset isolation and secondary-angle work for the rear delts, calves, arms, and glutes. These always come after the primary compounds.
+</Item>
+
+<Item id="core_finisher">
+### Daily Ab & Core Finisher
+
+<When expr="core_protocol == hollow_plank">
+Do hollow-body holds and RKC planks for anti-extension bracing. This costs 6 minutes and 3 fatigue points.
+</When>
+
+<When expr="core_protocol == dragon_flag">
+Do dragon-flag negatives and strict V-ups. This block must come after the primary compounds so core stability is not pre-fatigued before heavy single-leg work.
+</When>
+
+<When expr="core_protocol == towel_rollout">
+Do sliding towel rollouts on a smooth floor and Copenhagen side planks for the obliques and adductors. This costs 8 minutes and 5 fatigue points.
+</When>
+
+</Item>
+</Permutation>
+
+## Rest Day & Guardrails
+
+Day 7 is a full rest day with no cardio. Every configuration must stay within the 95-minute session cap and the 62-point fatigue ceiling, and reach at least 68 hypertrophy points. Add sets only when the dashboard still shows enough fatigue headroom. When the deload is enabled, it is the best way to make room for more volume or for rest-pause finishers.

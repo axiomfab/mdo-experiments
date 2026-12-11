@@ -1,0 +1,181 @@
+---
+title: "Mobile Device Hardware BOM (MobilePhone_4)"
+version: "0.1.0"
+decisions:
+  battery:
+    label: "Battery Pack"
+    type: "select"
+    status: "open"
+    selected: "li_ion_1400"
+    rationale: "Balances BOM cost against net battery-life and peak current requirements."
+    options:
+      li_ion_1150:
+        label: "Li-Ion 1150 mAh"
+        summary: "Compact entry pack; insufficient peak current for Quad-Core."
+        attributes:
+          cost: 10
+          battery: 60
+          productivity: 0
+          security: 0
+      li_ion_1400:
+        label: "Li-Ion 1400 mAh"
+        summary: "Standard pack supporting mid-range compute and display loads."
+        attributes:
+          cost: 15
+          battery: 70
+          productivity: 0
+          security: 0
+      li_poly_1800:
+        label: "Li-Polymer 1800 mAh"
+        summary: "Extended high-density cell for power-hungry compute and display tiers."
+        attributes:
+          cost: 26
+          battery: 85
+          productivity: 0
+          security: 0
+  display:
+    label: "Display & Chassis Tier"
+    type: "select"
+    status: "open"
+    selected: "hd_ips"
+    rationale: "Sets visual quality, backlight power draw, and framebuffer memory demand."
+    options:
+      compact_lcd:
+        label: "Compact LCD"
+        summary: "Entry-level TFT panel with lowest BOM cost and draw."
+        attributes:
+          cost: 18
+          battery: -4
+          productivity: 6
+          security: 0
+      hd_ips:
+        label: "HD IPS Panel"
+        summary: "High-brightness wide-angle LCD with elevated backlight drain."
+        attributes:
+          cost: 32
+          battery: -9
+          productivity: 16
+          security: 0
+      low_power_oled:
+        label: "Low-Power OLED"
+        summary: "Active-matrix OLED with privacy-filter polarization; requires >= 4 GB RAM."
+        attributes:
+          cost: 46
+          battery: -6
+          productivity: 22
+          security: 4
+  bluetooth:
+    label: "Bluetooth Module"
+    type: "select"
+    status: "open"
+    selected: "bt_4_0"
+    rationale: "Trades radio BOM cost against pairing security and productivity."
+    options:
+      bt_2_0:
+        label: "Bluetooth 2.0 EDR"
+        summary: "Legacy radio stack with lowest cost and largest security exposure."
+        attributes:
+          cost: 1
+          battery: -4
+          productivity: 1
+          security: -15
+      bt_2_1:
+        label: "Bluetooth 2.1 EDR"
+        summary: "Secure Simple Pairing with moderate power draw."
+        attributes:
+          cost: 1
+          battery: -2
+          productivity: 4
+          security: -10
+      bt_4_0:
+        label: "Bluetooth 4.0"
+        summary: "Low-energy BLE stack with strong productivity and minimal security penalty."
+        attributes:
+          cost: 2
+          battery: -1
+          productivity: 16
+          security: -2
+  quad_core:
+    label: "Quad-Core Processor"
+    type: "boolean"
+    status: "open"
+    selected: false
+    rationale: "High-throughput SoC that demands >= 4 GB RAM and >= 1400 mAh battery."
+    options:
+      true:
+        summary: "Quad-Core SoC enabled for maximum compute throughput."
+        attributes:
+          cost: 25
+          battery: -10
+          productivity: 30
+          security: 0
+      false:
+        summary: "Standard baseline processor without Quad-Core uplift."
+        attributes:
+          cost: 0
+          battery: 0
+          productivity: 0
+          security: 0
+  ram_gb:
+    label: "System RAM (GB)"
+    type: "integer"
+    status: "open"
+    selected: 4
+    values: [2, 4, 6, 8]
+    rationale: "LPDDR memory capacity installed on the mainboard."
+    attributes:
+      cost: 4
+      battery: -1
+      productivity: 5
+      security: 0
+constraints:
+  - "quad_core => (ram_gb >= 4 && battery != li_ion_1150)"
+  - "display == low_power_oled => ram_gb >= 4"
+  - "sum(battery) - 14 >= 35"
+  - "sum(productivity) + 16 >= 55"
+---
+
+# Mobile Device Hardware BOM Specification
+
+This specification models the core hardware Bill of Materials (BOM) for the `MobilePhone_4` handset platform. Every build includes the mandatory **Base Connectivity** (+101 USD, -12 battery, +14 productivity, +43 security) and **GSM Modem** (+1 USD, -2 battery, +2 productivity, -10 security) subsystems, establishing a fixed baseline of **+102 USD**, **-14 battery-life**, **+16 productivity**, and **+33 security**.
+
+To keep this configuration compact, optional LTE Cellular Radio, WiFi Radio, and USB Interface modules are omitted in this SKU, which also guarantees that total BOM cost remains within the 235 USD ceiling and total security stays above the 10-point floor. Cold-boot POST initialization is fixed in the compliant order: Power Management IC (PMIC), Baseband and RF Calibration, Application Processor and RAM, and Display and Touch Controller.
+
+## Core Hardware Decisions
+
+- **Battery Pack:** <Decision id="battery" /> (Selected: <Choice id="battery" />)
+- **Display & Chassis Tier:** <Decision id="display" /> (Selected: <Choice id="display" />)
+- **Bluetooth Module:** <Decision id="bluetooth" /> (Selected: <Choice id="bluetooth" />)
+- **Quad-Core Processor:** <Decision id="quad_core" /> (Selected: <Choice id="quad_core" />)
+- **System RAM (GB):** <Decision id="ram_gb" /> (Selected: <Choice id="ram_gb" /> GB)
+
+<When expr="quad_core == true">
+The **Quad-Core Processor** adds +30 productivity at a +25 USD cost and -10 battery-life penalty. Firmware enforces at least 4 GB of System RAM and forbids the 1150 mAh battery pack to sustain peak current draw.
+</When>
+
+<When expr="quad_core == false">
+With the **Quad-Core Processor** disabled, the platform avoids the -10 battery-life drain and +25 USD cost surcharge, allowing entry-level battery and memory pairings when productivity targets are met by the display and Bluetooth tier.
+</When>
+
+<When expr="display == low_power_oled">
+Selecting **Low-Power OLED** adds integrated privacy-filter polarization (+4 security) and requires at least 4 GB of System RAM to sustain framebuffer bandwidth.
+</When>
+
+<When expr="battery == li_ion_1150">
+The **Li-Ion 1150 mAh** pack minimizes BOM cost (+10 USD) but provides only +60 battery-life, restricting high-drain display and memory combinations.
+</When>
+
+<When expr="bluetooth == bt_4_0">
+**Bluetooth 4.0** delivers +16 productivity with only a -1 battery-life draw and -2 security impact.
+</When>
+
+<When expr="ram_gb >= 6">
+Installing **6 GB or 8 GB of LPDDR RAM** boosts system productivity (+5 per GB) while incurring -1 battery-life and +4 USD per GB.
+</When>
+
+## Live Platform Totals
+
+- **Total BOM Cost (Ceiling 235 USD):** <Value expr="sum(cost) + 102" /> USD
+- **Net Battery-Life Score (Minimum 35):** <Value expr="sum(battery) - 14" />
+- **Net Productivity Score (Minimum 55):** <Value expr="sum(productivity) + 16" />
+- **Net Security Score (Minimum 10):** <Value expr="sum(security) + 33" />

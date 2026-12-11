@@ -1,0 +1,538 @@
+---
+title: "Embedded Avionics AADL Hardware-Software Allocation & System Sizing Specification"
+version: "1.0.0"
+decisions:
+  deployment_type:
+    type: select
+    label: "AADL System Deployment Topology (type)"
+    status: open
+    selected: null
+    rationale: "Models the top-level ComponentImpl deployment architecture exclusive choice group ('type') governing how software threads bind to physical processing cabinets."
+    options:
+      federated_simplex:
+        label: "Federated Line-Replaceable Units (Simplex)"
+        summary: "Dedicated single-function LRUs with point-to-point wiring and isolated execution."
+        pros:
+          - "Lowest baseline integration overhead and certification complexity"
+          - "Zero cross-partition shared-cache contention"
+        cons:
+          - "Highest cabinet harness mass and limited fault tolerance"
+        attributes:
+          cost: 1200
+          power_mw: 2400
+          mass_g: 650
+          latency_ms: 4
+          ram_demand_kb: 128
+          mips_demand: 25
+      integrated_ima:
+        label: "Integrated Modular Avionics (IMA Cabinet)"
+        summary: "Shared high-density compute cabinet hosting multiple AADL process partitions."
+        pros:
+          - "Minimizes airframe mass and inter-module bus serialization latency"
+          - "Consolidates power conditioning and backplane routing"
+        cons:
+          - "Requires strict ARINC 653 temporal and spatial isolation"
+        attributes:
+          cost: 2100
+          power_mw: 3100
+          mass_g: 420
+          latency_ms: 2
+          ram_demand_kb: 384
+          mips_demand: 55
+      distributed_modular:
+        label: "Distributed Smart-Node Architecture"
+        summary: "Geographically distributed remote data concentrators coupled to central compute."
+        pros:
+          - "Reduces analog sensor wire bundle length across airframe zones"
+          - "Supports graceful multi-channel degradation"
+        cons:
+          - "Higher aggregate power draw and network synchronization overhead"
+        attributes:
+          cost: 2600
+          power_mw: 3800
+          mass_g: 540
+          latency_ms: 3
+          ram_demand_kb: 256
+          mips_demand: 45
+
+  controller:
+    type: select
+    label: "Flight Control Law ComponentImpl (Controller)"
+    status: open
+    selected: null
+    rationale: "Selects the concrete flight control software implementation ('Controller' choice group in AADL_Complete.cfr) trading control authority against MIPS, RAM, and end-to-end flow latency."
+    options:
+      pid_classical:
+        label: "Gain-Scheduled Classical PID"
+        summary: "Single-rate cascaded proportional-integral-derivative pitch/roll/yaw loops."
+        pros:
+          - "Minimal instruction footprint and deterministic WCET"
+          - "Compatible with low-rate legacy serial avionics buses"
+        cons:
+          - "Limited cross-axis decoupling in high-alpha flight regimes"
+        attributes:
+          cost: 600
+          power_mw: 800
+          mass_g: 0
+          latency_ms: 3
+          ram_demand_kb: 256
+          mips_demand: 40
+          min_bw_kbps: 100
+      lqr_state_space:
+        label: "Multi-Rate State-Space LQR"
+        summary: "Linear-quadratic regulator with full-state feedback and inner/outer rate loops."
+        pros:
+          - "Coordinated multi-axis damping and gust-load alleviation"
+          - "Balanced compute and memory footprint for mid-tier processors"
+        cons:
+          - "Requires medium-bandwidth state telemetry bus"
+        attributes:
+          cost: 1150
+          power_mw: 1400
+          mass_g: 0
+          latency_ms: 5
+          ram_demand_kb: 640
+          mips_demand: 95
+          min_bw_kbps: 500
+      mpc_envelope_protect:
+        label: "Model Predictive Control with Envelope Protection"
+        summary: "Receding-horizon QP solver enforcing actuator rate/position and aerodynamic limits."
+        pros:
+          - "Active flight-envelope protection under actuator degradation"
+          - "Optimal trajectory tracking across nonlinear flight regimes"
+        cons:
+          - "High MIPS, SRAM, and deterministic switched-network bandwidth demands"
+        attributes:
+          cost: 1950
+          power_mw: 2300
+          mass_g: 0
+          latency_ms: 8
+          ram_demand_kb: 1536
+          mips_demand: 210
+          min_bw_kbps: 2000
+
+  processor_hw:
+    type: select
+    label: "AADL Execution Processor Binding"
+    status: open
+    selected: null
+    rationale: "Binds software threads to a physical processor ComponentImpl supplying instruction throughput (MIPS) and governing thread dispatch latency."
+    options:
+      leon3_ft:
+        label: "LEON3FT SPARC V8 (Triple-Modular Flip-Flop)"
+        summary: "Radiation-tolerant 100 MHz flight processor with SEU-hardened register file."
+        pros:
+          - "Proven DO-254 heritage and low thermal dissipation"
+        cons:
+          - "150 MIPS ceiling precludes heavy receding-horizon optimization"
+        attributes:
+          cost: 1400
+          power_mw: 2800
+          mass_g: 180
+          latency_ms: 4
+          mips_capacity: 150
+      cortex_r52_lockstep:
+        label: "Dual-Core Lockstep ARM Cortex-R52"
+        summary: "Real-time deterministic processor with hardware virtualization MMU for ARINC 653."
+        pros:
+          - "Fast context-switch hardware support for spatial/temporal partitioning"
+          - "Strong performance-per-watt ratio at 320 MIPS"
+        cons:
+          - "Moderate BOM cost premium over legacy SPARC cores"
+        attributes:
+          cost: 2200
+          power_mw: 4100
+          mass_g: 210
+          latency_ms: 2
+          mips_capacity: 320
+      qoriq_e500mc:
+        label: "NXP QorIQ PowerPC e500mc Avionics SoC"
+        summary: "High-throughput 500 MIPS superscalar avionics compute complex with CoreNet fabric."
+        pros:
+          - "Ample compute headroom for MPC solvers and triplex sensor fusion"
+          - "Sub-millisecond interrupt and dispatch overhead"
+        cons:
+          - "Highest thermal dissipation and unit procurement cost"
+        attributes:
+          cost: 3100
+          power_mw: 6500
+          mass_g: 290
+          latency_ms: 1
+          mips_capacity: 500
+
+  memory_hw:
+    type: select
+    label: "AADL Primary Memory Subsystem Binding"
+    status: open
+    selected: null
+    rationale: "Provides volatile/non-volatile address space capacity for code segments, partition heaps, and telemetry buffers."
+    options:
+      sram_ecc_2mb:
+        label: "2 MB Zero-Wait-State ECC SRAM"
+        summary: "Static RAM bank with single-error-correct double-error-detect (SECDED) logic."
+        pros:
+          - "Single-millisecond deterministic memory access bound"
+          - "Lowest memory subsystem power draw"
+        cons:
+          - "2048 KB ceiling restricts multi-partition IMA and large ring buffers"
+        attributes:
+          cost: 750
+          power_mw: 900
+          mass_g: 95
+          latency_ms: 1
+          ram_capacity_kb: 2048
+      mram_rad_4mb:
+        label: "4 MB Toggle-Mode Radiation-Hardened MRAM"
+        summary: "Non-volatile magnetoresistive memory immune to single-event upset bit flips."
+        pros:
+          - "4096 KB capacity supports ARINC 653 partitions plus state-space/MPC data"
+          - "Instant warm-restart state retention across brownouts"
+        cons:
+          - "Higher unit cost than standard SRAM"
+        attributes:
+          cost: 1450
+          power_mw: 1300
+          mass_g: 120
+          latency_ms: 2
+          ram_capacity_kb: 4096
+      ddr3_scrub_8mb:
+        label: "8 MB Hardware-Scrubbed Avionics DDR3"
+        summary: "High-capacity synchronous memory bank with autonomous background ECC patrol scrubbing."
+        pros:
+          - "8192 KB capacity accommodates deep flight-recorder telemetry buffers"
+        cons:
+          - "Scrubbing refresh windows add worst-case access latency and power draw"
+        attributes:
+          cost: 1900
+          power_mw: 2200
+          mass_g: 155
+          latency_ms: 3
+          ram_capacity_kb: 8192
+
+  bus_hw:
+    type: select
+    label: "AADL Interconnect Bus ComponentImpl"
+    status: open
+    selected: null
+    rationale: "Binds AADL Feature connections and end-to-end Flows across sensors, compute modules, and surface actuators."
+    options:
+      arinc429_hs:
+        label: "ARINC 429 High-Speed Unidirectional Bus"
+        summary: "100 kbps point-to-point shielded twisted-pair broadcast channels."
+        pros:
+          - "Universal legacy avionics sensor/actuator electrical compatibility"
+        cons:
+          - "100 kbps ceiling and 6 ms serialization delay limit high-rate controllers"
+        attributes:
+          cost: 550
+          power_mw: 700
+          mass_g: 220
+          latency_ms: 6
+          bw_capacity_kbps: 100
+      can_aerospace:
+        label: "CAN Aerospace Deterministic Fieldbus"
+        summary: "1 Mbps priority-arbitrated multi-drop avionics bus with time-triggered slots."
+        pros:
+          - "Low harness mass and sufficient throughput for LQR state vectors"
+        cons:
+          - "Frame payload size unsuitable for dense MPC horizon matrices"
+        attributes:
+          cost: 700
+          power_mw: 850
+          mass_g: 160
+          latency_ms: 4
+          bw_capacity_kbps: 1000
+      afdx_dual_star:
+        label: "AFDX (ARINC 664 Part 7) Dual-Redundant Switched Ethernet"
+        summary: "100 Mbps deterministic virtual-link fabric with bounded jitter and bandwidth allocation gaps."
+        pros:
+          - "2 ms bounded network traversal and massive virtual-link bandwidth"
+          - "Dual-star physical layer eliminates single-point bus faults"
+        cons:
+          - "Requires end-system switch silicon increasing mass, power, and BOM cost"
+        attributes:
+          cost: 1650
+          power_mw: 2400
+          mass_g: 340
+          latency_ms: 2
+          bw_capacity_kbps: 100000
+
+  sensor_flow:
+    type: select
+    label: "Inertial & Air-Data Sensor Fusion Flow"
+    status: open
+    selected: null
+    rationale: "Defines the upstream AADL Flow source implementation feeding attitude, rate, and air-data features to the Controller."
+    options:
+      ahrs_basic:
+        label: "Complementary-Filter Strapdown AHRS"
+        summary: "MEMS gyro/accelerometer attitude heading reference with barometric airspeed."
+        attributes:
+          cost: 800
+          power_mw: 1100
+          mass_g: 310
+          latency_ms: 4
+          ram_demand_kb: 192
+          mips_demand: 30
+      ins_gnss_kalman:
+        label: "15-State Tightly Coupled INS/GNSS Kalman Filter"
+        summary: "Tactical-grade inertial navigation fused with dual-frequency GNSS pseudorange updates."
+        attributes:
+          cost: 1500
+          power_mw: 1750
+          mass_g: 440
+          latency_ms: 3
+          ram_demand_kb: 512
+          mips_demand: 75
+      triplex_airdata_ins:
+        label: "Triplex Laser-Gyro INS & Flush Air-Data Voter"
+        summary: "Three-channel ring-laser inertial and Pitot-static synthesis with mid-value selection."
+        attributes:
+          cost: 2400
+          power_mw: 2600
+          mass_g: 680
+          latency_ms: 2
+          ram_demand_kb: 896
+          mips_demand: 110
+
+  arinc653_isolation:
+    type: boolean
+    label: "ARINC 653 Time-and-Space Partitioning Kernel"
+    status: open
+    selected: null
+    rationale: "Enables hypervisor/MMU partition windows isolating criticality levels (DAL-A control vs. DAL-C telemetry) on shared processors."
+    options:
+      true:
+        label: "Enabled (ARINC 653 Partitioning)"
+        summary: "Strict cyclic major/minor frame scheduler and MMU page isolation."
+        attributes:
+          cost: 650
+          power_mw: 450
+          mass_g: 0
+          latency_ms: 2
+          ram_demand_kb: 320
+          mips_demand: 35
+      false:
+        label: "Disabled (Flat RTOS Executive)"
+        summary: "Single-address-space cyclic executive without hardware partition switching."
+        attributes:
+          cost: 0
+          power_mw: 0
+          mass_g: 0
+          latency_ms: 0
+          ram_demand_kb: 0
+          mips_demand: 0
+
+  health_monitor:
+    type: boolean
+    label: "Hardware FDIR & Cross-Channel Watchdog Module"
+    status: open
+    selected: null
+    rationale: "Dedicated Fault Detection, Isolation, and Recovery (FDIR) AADL monitor comparing redundant channel outputs prior to actuator commit."
+    options:
+      true:
+        label: "Enabled (Active FDIR & Cross-Channel Voter)"
+        summary: "Continuous built-in test, deadline watchdog, and cross-lane command comparator."
+        attributes:
+          cost: 480
+          power_mw: 600
+          mass_g: 85
+          latency_ms: 1
+          ram_demand_kb: 192
+          mips_demand: 20
+      false:
+        label: "Disabled (Local Processor Watchdog Timer Only)"
+        summary: "Standard timer reset without hardware cross-channel voting."
+        attributes:
+          cost: 0
+          power_mw: 0
+          mass_g: 0
+          latency_ms: 0
+          ram_demand_kb: 0
+          mips_demand: 0
+
+  redundancy_channels:
+    type: integer
+    label: "Active Redundant Control Lanes"
+    status: open
+    selected: null
+    rationale: "Number of synchronized replication channels (1 = Simplex, 2 = Dual Fail-Safe, 3 = Triplex Fail-Operational)."
+    min: 1
+    max: 3
+    step: 1
+    attributes:
+      cost: 900
+      power_mw: 1500
+      mass_g: 260
+      latency_ms: 1
+      ram_demand_kb: 128
+
+  telemetry_blocks:
+    type: integer
+    label: "Flight Data Recorder Ring-Buffer Blocks (64 KB/block)"
+    status: open
+    selected: null
+    rationale: "Sizes non-critical AADL Property state capture buffers in primary memory."
+    min: 2
+    max: 12
+    step: 2
+    attributes:
+      cost: 40
+      power_mw: 80
+      ram_demand_kb: 64
+
+  frame_schedule:
+    type: permutation
+    label: "Minor-Frame End-to-End AADL Flow Execution Order"
+    status: open
+    selected: null
+    rationale: "Defines the deterministic task dispatch sequence within each 25 ms minor frame from sensor feature ingress to actuator feature egress."
+    items:
+      sensor_acq:
+        label: "Sensor Feature Ingress & Bus Demux"
+      state_filter:
+        label: "Navigation & Attitude State Estimation"
+      control_law:
+        label: "Flight Controller Law Computation"
+      fdir_voter:
+        label: "FDIR Health Check & Cross-Lane Command Voter"
+      actuator_out:
+        label: "Actuator Servo Bus Command Commit"
+
+constraints:
+  - "(deployment_type == \"integrated_ima\") implies (arinc653_isolation == true)"
+  - "(deployment_type == \"federated_simplex\") implies (redundancy_channels == 1)"
+  - "(redundancy_channels >= 2) implies (health_monitor == true)"
+  - "(sensor_flow == \"triplex_airdata_ins\") implies (redundancy_channels == 3)"
+  - "(controller == \"mpc_envelope_protect\") implies (bus_hw == \"afdx_dual_star\")"
+  - "(arinc653_isolation == true) implies (processor_hw != \"leon3_ft\")"
+  - "controller.min_bw_kbps <= bus_hw.bw_capacity_kbps"
+  - "sum(mips_demand) <= processor_hw.mips_capacity"
+  - "sum(ram_demand_kb) + 512 <= memory_hw.ram_capacity_kb"
+  - "sum(latency_ms) <= 25"
+  - "sum(power_mw) <= 22000"
+  - "sum(mass_g) <= 2500"
+  - "sum(cost) <= 15000"
+  - "frame_schedule.sensor_acq before frame_schedule.state_filter"
+  - "frame_schedule.state_filter before frame_schedule.control_law"
+  - "frame_schedule.control_law before frame_schedule.fdir_voter"
+  - "frame_schedule.fdir_voter before frame_schedule.actuator_out"
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation Specification
+
+This specification formalizes the attributed system configuration derived from the `AADL_Complete.cfr` metamodel (`AADLMember`, `Component`, `ComponentImpl`, `Flow`, `Feature`, and `Property`). It binds flight-critical software implementations onto execution processors, memory subsystems, and deterministic avionics buses under strict latency, memory, throughput, mass, thermal power, and unit BOM cost envelopes.
+
+---
+
+## 1. Architectural Topology & Software Component Selection
+
+### 1.1 System Deployment Topology (`type`)
+Select the top-level `ComponentImpl` architectural topology governing physical module packaging and fault containment:
+
+<Decision id="deployment_type" />
+
+<When expr='deployment_type == "integrated_ima"'>
+> **IMA Partitioning Mandate:** Selecting <Choice id="deployment_type" /> consolidates multiple software criticality domains onto a shared compute backplane. Consequently, the ARINC 653 spatial and temporal partitioning kernel (`arinc653_isolation`) is mandatory, requiring hardware MMU virtualization support (`cortex_r52_lockstep` or `qoriq_e500mc`).
+</When>
+
+<When expr='deployment_type == "federated_simplex"'>
+> **Federated Simplex Scope:** <Choice id="deployment_type" /> isolates functions into single-lane LRUs (`redundancy_channels == 1`), eliminating cross-lane synchronization overhead at the expense of higher wiring mass and no fail-operational redundancy.
+</When>
+
+<When expr='deployment_type == "distributed_modular"'>
+> **Distributed Zonal Architecture:** <Choice id="deployment_type" /> places smart remote data concentrators near airframe sensor/actuator bays, supporting multi-lane redundancy with reduced analog harness mass.
+</When>
+
+### 1.2 Flight Control Law Implementation (`Controller`) & Sensor Flow
+Configure the primary control law `ComponentImpl` and upstream navigation `Flow` source:
+
+<Decision id="controller" />
+
+<Decision id="sensor_flow" />
+
+<When expr='controller == "mpc_envelope_protect"'>
+**Envelope-Protected MPC Allocation Notice:** <Choice id="controller" /> executes an online quadratic programming solver consuming **210 MIPS**, **1,536 KB** of RAM, and **8 ms** per minor frame. To transport state covariance and actuator horizon vectors without frame fragmentation, it requires the `afdx_dual_star` switched Ethernet interconnect.
+</When>
+
+<When expr='sensor_flow == "triplex_airdata_ins"'>
+**Triplex Sensor Synchronization:** <Choice id="sensor_flow" /> requires three active synchronization channels (`redundancy_channels == 3`) and active FDIR mid-value voting (`health_monitor == true`).
+</When>
+
+---
+
+## 2. Execution Platform Hardware BOM Binding
+
+Bind the AADL software threads, data ports, and end-to-end flows to concrete hardware `ComponentImpl` units:
+
+### 2.1 Compute Processor, Memory & Interconnect Bus
+<Decision id="processor_hw" />
+
+<Decision id="memory_hw" />
+
+<Decision id="bus_hw" />
+
+### 2.2 RTOS Partitioning, FDIR Monitoring & Sizing Parameters
+<Decision id="arinc653_isolation" />
+
+<Decision id="health_monitor" />
+
+<Decision id="redundancy_channels" />
+
+<Decision id="telemetry_blocks" />
+
+<When expr="arinc653_isolation == true">
+ARINC 653 hypervisor partition tables add **320 KB** of kernel metadata, **35 MIPS** of partition context-switch overhead, and **2 ms** of major-frame window alignment jitter.
+</When>
+
+<When expr="redundancy_channels >= 2">
+Multi-lane replication (<Choice id="redundancy_channels" /> channels) enforces hardware cross-channel voting (<Choice id="health_monitor" />) to isolate asymmetric Byzantine or Babbling-Idiot lane faults before servo actuation.
+</When>
+
+---
+
+## 3. Minor-Frame End-to-End Flow Schedule
+
+Order the five periodic AADL thread dispatches inside the **25 ms** minor frame (`40 Hz` primary control rate). Causal data-flow dependencies require upstream feature acquisition and state estimation to complete prior to control computation, voting, and actuator bus transmission:
+
+<Permutation id="frame_schedule">
+  <Item id="sensor_acq">
+    **1. Sensor Feature Ingress (`sensor_acq`):** Demultiplex raw inertial rates, accelerations, and Pitot-static pressures from <Choice id="bus_hw" /> input ports.
+  </Item>
+  <Item id="state_filter">
+    **2. Navigation & Attitude Estimation (`state_filter`):** Execute <Choice id="sensor_flow" /> kinematic propagation and measurement update.
+  </Item>
+  <Item id="control_law">
+    **3. Flight Controller Law (`control_law`):** Compute surface deflection commands using <Choice id="controller" /> on <Choice id="processor_hw" />.
+  </Item>
+  <Item id="fdir_voter">
+    **4. FDIR & Cross-Channel Voter (`fdir_voter`):** Validate execution deadlines and cross-compare commands across <Choice id="redundancy_channels" /> channel(s).
+  </Item>
+  <Item id="actuator_out">
+    **5. Actuator Command Commit (`actuator_out`):** Serialize validated servo commands onto <Choice id="bus_hw" /> output virtual links/labels.
+  </Item>
+</Permutation>
+
+---
+
+## 4. Quantitative System Sizing & Feasibility Verification
+
+The inline verification rules enforce processor instruction capacity, memory headroom (minimum **512 KB** unallocated stack/scrub margin), bus throughput, 25 ms end-to-end flow deadline, and physical SWaP-C budgets:
+
+<Constraint expr="sum(mips_demand) <= processor_hw.mips_capacity" />
+<Constraint expr="sum(ram_demand_kb) + 512 <= memory_hw.ram_capacity_kb" />
+<Constraint expr="controller.min_bw_kbps <= bus_hw.bw_capacity_kbps" />
+<Constraint expr="sum(latency_ms) <= 25" />
+<Constraint expr="sum(power_mw) <= 22000" />
+<Constraint expr="sum(mass_g) <= 2500" />
+<Constraint expr="sum(cost) <= 15000" />
+
+| System Sizing Metric | Derived Allocation Total | Hard Specification Limit / Capacity | Margin |
+| :--- | :--- | :--- | :--- |
+| **Instruction Load (MIPS)** | `<Value>sum(mips_demand)</Value>` MIPS | `<Value>processor_hw.mips_capacity</Value>` MIPS (<Choice id="processor_hw" />) | `<Value>processor_hw.mips_capacity - sum(mips_demand)</Value>` MIPS |
+| **Memory Footprint (KB)** | `<Value>sum(ram_demand_kb)</Value>` KB | `<Value>memory_hw.ram_capacity_kb</Value>` KB (<Choice id="memory_hw" />, ≥512 KB reserve) | `<Value>memory_hw.ram_capacity_kb - sum(ram_demand_kb)</Value>` KB |
+| **Bus Throughput Demand** | `<Value>controller.min_bw_kbps</Value>` kbps | `<Value>bus_hw.bw_capacity_kbps</Value>` kbps (<Choice id="bus_hw" />) | `<Value>bus_hw.bw_capacity_kbps - controller.min_bw_kbps</Value>` kbps |
+| **End-to-End Flow Latency** | `<Value>sum(latency_ms)</Value>` ms | `25` ms (40 Hz Minor Frame) | `<Value>25 - sum(latency_ms)</Value>` ms |
+| **Thermal Power Draw** | `<Value>sum(power_mw)</Value>` mW | `22000` mW (Conduction-Cooled Chassis) | `<Value>22000 - sum(power_mw)</Value>` mW |
+| **Avionics Assembly Mass** | `<Value>sum(mass_g)</Value>` g | `2500` g (Bay Structural Limit) | `<Value>2500 - sum(mass_g)</Value>` g |
+| **Recurring Hardware BOM** | `$<Value>sum(cost)</Value>` | `$15000` Unit Cost Target | `$<Value>15000 - sum(cost)</Value>` |

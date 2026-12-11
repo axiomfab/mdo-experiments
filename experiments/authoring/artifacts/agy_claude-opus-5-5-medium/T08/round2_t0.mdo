@@ -1,0 +1,325 @@
+---
+title: "Embedded Avionics AADL Hardware-Software Allocation"
+version: "0.1.0"
+decisions:
+  processor:
+    label: "Processor Module"
+    type: select
+    status: locked
+    selected: arm_r52
+    rationale: "The processor sets the compute headroom, the per-hop latency, and most of the power budget for the partitioned flight software."
+    confidence:
+      arm_r52: 55
+      ppc_t2080: 30
+      rv_noel: 15
+    options:
+      arm_r52:
+        label: "Arm Cortex-R52 (dual-core lockstep-capable)"
+        summary: "Real-time core with hypervisor support for spatial and temporal partitioning."
+        details:
+          - "Hardware MPU with two-stage memory protection"
+          - "Mature DO-178C toolchain ecosystem"
+        pros:
+          - "Good balance of cost, power, and determinism"
+        cons:
+          - "Lower peak throughput than multicore PowerPC"
+        attributes:
+          cost: 450
+          power_w: 6
+          latency_us: 40
+          dmips: 2400
+      ppc_t2080:
+        label: "NXP PowerPC T2080 (4-core e6500)"
+        summary: "High-throughput multicore processor widely used in IMA platforms."
+        details:
+          - "CAST-32A multicore interference mitigation required"
+        pros:
+          - "Highest compute headroom and lowest scheduling latency"
+        cons:
+          - "High power draw and unit cost"
+        attributes:
+          cost: 950
+          power_w: 15
+          latency_us: 25
+          dmips: 5600
+      rv_noel:
+        label: "RISC-V NOEL-V (rad-tolerant)"
+        summary: "Open ISA soft or hard core aimed at space and avionics use."
+        details:
+          - "Fault-tolerant register file and cache"
+        pros:
+          - "Lowest cost and power"
+        cons:
+          - "Higher interrupt-to-task latency and less mature certification evidence"
+        attributes:
+          cost: 320
+          power_w: 4
+          latency_us: 60
+          dmips: 1500
+  memory:
+    label: "Memory Subsystem"
+    type: select
+    status: open
+    selected: null
+    rationale: "Capacity must fit all allocated software partitions. Partitioned OSes need larger external memory."
+    options:
+      sram_ecc:
+        label: "On-board ECC SRAM (128 MB)"
+        summary: "Deterministic zero-refresh static memory."
+        details:
+          - "Operational risk: running out of capacity when partitions are added later. Fallback is to move telemetry logging to an off-board maintenance recorder."
+        pros:
+          - "Lowest power and fully deterministic access timing"
+        cons:
+          - "Capacity limits how many partitions can be allocated"
+        attributes:
+          cost: 120
+          power_w: 1
+          capacity_mb: 128
+      ddr4_ecc:
+        label: "DDR4 ECC DRAM (1024 MB)"
+        summary: "High-capacity external DRAM with SECDED protection."
+        details:
+          - "Operational risk: multi-bit upsets that SECDED cannot correct. Fallback is periodic memory scrubbing plus a partition restart from a CRC-checked flash image."
+        pros:
+          - "Ample room for partitioned images and logging buffers"
+        cons:
+          - "Refresh cycles add timing jitter to WCET analysis"
+        attributes:
+          cost: 220
+          power_w: 4
+          capacity_mb: 1024
+      mram:
+        label: "Radiation-hard MRAM (256 MB)"
+        summary: "Non-volatile magnetoresistive memory immune to SEU bit flips."
+        details:
+          - "Operational risk: supply-chain lead time and obsolescence for rad-hard MRAM parts. Fallback is a qualified pin-compatible second source, with a lifetime buy at production start."
+        pros:
+          - "Non-volatile, so state survives power loss"
+        cons:
+          - "Highest cost per megabyte"
+        attributes:
+          cost: 380
+          power_w: 2
+          capacity_mb: 256
+  bus:
+    label: "Interconnect Bus Type"
+    type: select
+    status: open
+    selected: null
+    rationale: "The AADL bus type sets the worst-case end-to-end flow latency and the supported partition traffic."
+    options:
+      afdx:
+        label: "AFDX (ARINC 664 Part 7)"
+        summary: "Switched redundant Ethernet with bandwidth-allocation gaps."
+        details:
+          - "Virtual links with guaranteed BAG and jitter bounds"
+        attributes:
+          cost: 600
+          power_w: 7
+          latency_us: 500
+      arinc429:
+        label: "ARINC 429"
+        summary: "Legacy unidirectional point-to-point data bus."
+        pros:
+          - "Cheap and extremely well understood"
+        cons:
+          - "Low bandwidth limits the number of communicating partitions"
+        attributes:
+          cost: 150
+          power_w: 2
+          latency_us: 1000
+      can_fd:
+        label: "CAN FD (ARINC 825 profile)"
+        summary: "Multi-master arbitrated field bus with flexible data rate."
+        attributes:
+          cost: 200
+          power_w: 2
+          latency_us: 800
+      tte:
+        label: "Time-Triggered Ethernet"
+        summary: "Deterministic TT, rate-constrained, and best-effort traffic on one network."
+        pros:
+          - "Lowest worst-case flow latency"
+        cons:
+          - "Highest cost and power. End-system IP is not available for every processor"
+        attributes:
+          cost: 750
+          power_w: 8
+          latency_us: 150
+  controller:
+    label: "Safety Controller Architecture"
+    type: select
+    status: locked
+    selected: dual_lockstep
+    rationale: "DAL-A flight control requires hardware fault detection. Dual lockstep meets the safety case within budget."
+    options:
+      single_watchdog:
+        label: "Single Core + External Watchdog"
+        summary: "Simplex channel monitored by an independent watchdog timer."
+        attributes:
+          cost: 80
+          power_w: 1
+          dal_rank: 2
+      dual_lockstep:
+        label: "Dual Lockstep Comparator"
+        summary: "Two cores executing in lockstep with cycle-level output comparison."
+        attributes:
+          cost: 300
+          power_w: 3
+          dal_rank: 4
+      triple_modular:
+        label: "Triple Modular Redundancy"
+        summary: "Three channels with majority voting for fail-operational behavior."
+        pros:
+          - "Fail-operational, so it masks a single faulty channel"
+        cons:
+          - "Roughly triples silicon, power, and integration effort"
+        attributes:
+          cost: 650
+          power_w: 7
+          dal_rank: 5
+  partition_os:
+    label: "ARINC 653 Partitioned RTOS"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Partitioning allows mixed-criticality software to be hosted together but needs larger memory."
+  sw_instances:
+    label: "Allocated Software Partitions"
+    type: integer
+    status: open
+    selected: null
+    min: 2
+    max: 8
+    step: 1
+    rationale: "Each AADL process bound to the processor uses a fixed 24 MB memory partition."
+    attributes:
+      memory_mb: 24
+  sched_order:
+    label: "Major-Frame Partition Schedule Order"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      sensor_fusion:
+        label: "Sensor Fusion"
+        summary: "Air-data and IMU fusion producing the state estimate."
+      flight_control:
+        label: "Flight Control Laws"
+        summary: "Consumes the fused state and commands actuators."
+      health_monitor:
+        label: "Health Monitoring"
+        summary: "BIT results, fault logging, and redundancy management."
+      telemetry:
+        label: "Telemetry & Maintenance"
+        summary: "Downlink and maintenance data, the lowest-criticality partition."
+constraints:
+  - "processor.cost + memory.cost + bus.cost + controller.cost <= 2200"
+  - "processor.power_w + memory.power_w + bus.power_w + controller.power_w <= 26"
+  - "processor.latency_us + bus.latency_us <= 1050"
+  - "sw_instances * 24 <= memory.capacity_mb"
+  - "bus == arinc429 => sw_instances <= 4"
+  - "partition_os == true => memory != sram_ecc"
+  - "controller == triple_modular => processor != rv_noel"
+  - "controller == triple_modular => partition_os == true"
+  - "sched_order.sensor_fusion before sched_order.flight_control"
+  - "sched_order.telemetry.pos == 4"
+comments:
+  - id: "rev_r2_1"
+    target: "memory"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'memory' and reflect it in the body prose without modifying locked decision 'processor'."
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation
+
+This specification takes the attributed AADL metamodel (`AADL_Complete.cfr`) and turns it into a concrete hardware bill of materials (BOM) with sized software allocations. AADL software components (processes and threads) are bound to processor, memory, and bus hardware. Each binding has to fit within cost, power, latency, and memory-footprint budgets.
+
+## 1. Execution Platform
+
+The compute platform is built around <Decision id="processor" />, paired with <Decision id="memory" /> and connected over a <Decision id="bus" /> interconnect. The safety controller architecture is locked to <Decision id="controller" />.
+
+<When expr="processor == ppc_t2080">
+- **Multicore interference:** Apply CAST-32A mitigations. Partition L2 cache per core and regulate memory bandwidth with token buckets.
+</When>
+
+<When expr="processor == rv_noel">
+- **Certification evidence:** Plan an extra qualification campaign for the NOEL-V core and its compiler toolchain.
+</When>
+
+### Memory Operational Risk & Fallback
+
+<When expr="memory == sram_ecc">
+- **Capacity exhaustion risk:** 128 MB of SRAM leaves little room for partitions added later. If the allocation outgrows it, telemetry logging moves to an off-board maintenance recorder and non-essential partitions are deferred.
+</When>
+
+<When expr="memory == ddr4_ecc">
+- **Multi-bit upset risk:** SECDED corrects only single-bit errors. Background scrubbing runs every 10 s. On an uncorrectable error, the health monitor restarts the affected partition from a CRC-checked flash image.
+</When>
+
+<When expr="memory == mram">
+- **Supply-chain risk:** Rad-hard MRAM parts have long lead times and obsolescence exposure. A pin-compatible second source is qualified, and a lifetime buy is placed at production start.
+</When>
+
+<When expr="bus == afdx">
+- **AFDX virtual links:** Give each inter-partition flow its own VL with a BAG of 2 ms or less and redundant A/B networks.
+</When>
+
+<When expr="bus == arinc429">
+- **ARINC 429 limits:** The low-speed bus restricts the design to four or fewer communicating partitions. Telemetry is moved to a separate maintenance port.
+</When>
+
+<When expr="bus == can_fd">
+- **CAN FD arbitration:** Assign identifiers by partition criticality and bound the worst-case response with RTA.
+</When>
+
+<When expr="bus == tte">
+- **Time-triggered schedule:** Generate the TT network schedule together with the partition major frame.
+</When>
+
+<Constraint expr="bus == tte => processor != rv_noel" />
+
+## 2. Software Allocation & Sizing
+
+The deployment hosts <Decision id="sw_instances" /> software partitions. ARINC 653 partitioning: <Decision id="partition_os" />.
+
+- **Allocated partition memory:** <Value expr="sw_instances * 24" format="0.00" /> MB out of <Value expr="memory.capacity_mb" format="0.00" /> MB available.
+
+<When expr="partition_os == true">
+- **Partitioned RTOS:** Each partition gets its own memory region and time window in the ARINC 653 major frame. Health-monitor tables are generated from the AADL model.
+</When>
+
+<When expr="partition_os == false">
+- **Flat RTOS:** Tasks run in one address space with static priorities. Mixed-criticality isolation then depends on code-level verification.
+</When>
+
+## 3. Major-Frame Schedule
+
+Partition windows run in this order within each major frame:
+
+<Decision id="sched_order" />
+
+Sensor fusion has to complete before the flight control laws use its output. Telemetry always takes the last window.
+
+## 4. Derived Budgets
+
+| Budget | Value | Limit |
+| --- | --- | --- |
+| Hardware BOM cost (USD) | <Value expr="processor.cost + memory.cost + bus.cost + controller.cost" format="$0.00" /> | $2200.00 |
+| Power draw (W) | <Value expr="processor.power_w + memory.power_w + bus.power_w + controller.power_w" format="0.00" /> | 26.00 |
+| Worst-case compute + bus latency (µs) | <Value expr="processor.latency_us + bus.latency_us" format="0.00" /> | 1050.00 |
+| Processor throughput (DMIPS) | <Value expr="processor.dmips" format="0.00" /> | n/a |
+
+<When expr="controller == triple_modular">
+- **TMR voting:** The voter is placed outside the processor fault containment regions. It requires a partitioned RTOS and a processor other than NOEL-V.
+</When>
+
+<When expr="controller == dual_lockstep">
+- **Lockstep comparator:** On a mismatch, the comparator triggers a fail-safe transition to the backup channel within 50 ms.
+</When>
+
+<When expr="controller == single_watchdog">
+- **Watchdog supervision:** An external watchdog with a 20 ms timeout forces a channel reset.
+</When>

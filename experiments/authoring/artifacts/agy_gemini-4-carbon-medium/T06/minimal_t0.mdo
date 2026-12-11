@@ -1,0 +1,472 @@
+---
+title: "Mobile Device Hardware BOM & Platform Sizing Specification (MobilePhone_4)"
+version: "1.0.0"
+decisions:
+  connectivity_core:
+    label: "Baseband & Cellular Connectivity Core"
+    type: select
+    status: locked
+    selected: "quad_band_base"
+    rationale: "Mandatory baseline cellular transceiver and RF front-end derived from the MobilePhone_4 Connectivity root feature."
+    options:
+      quad_band_base:
+        label: "Quad-Band GSM/HSPA+ Baseband Subsystem"
+        summary: "Integrated cellular modem, RF transceiver, and SIM interface."
+        attributes:
+          batterylife: -12
+          productivity: 14
+          security: 43
+          cost: 101
+
+  bluetooth:
+    label: "Bluetooth Controller Architecture"
+    type: select
+    status: open
+    selected: "bt40_le"
+    rationale: "Exclusive radio selection trading short-range throughput and BLE low-power modes against legacy pairing vulnerabilities."
+    confidence:
+      bt20_edr: 0.10
+      bt21_edr: 0.25
+      bt40_le: 0.65
+    options:
+      bt20_edr:
+        label: "Bluetooth 2.0 + EDR"
+        summary: "Legacy 3 Mbps Enhanced Data Rate controller without Secure Simple Pairing."
+        pros:
+          - "Lowest transceiver BOM cost"
+        cons:
+          - "Susceptible to legacy PIN sniffing (-15 security)"
+          - "Higher idle current draw (-4 battery life)"
+        attributes:
+          batterylife: -4
+          productivity: 1
+          security: -15
+          cost: 1
+      bt21_edr:
+        label: "Bluetooth 2.1 + EDR"
+        summary: "Mid-tier controller adding Secure Simple Pairing (SSP) and sniff subrating."
+        pros:
+          - "Halves idle battery penalty compared to 2.0 EDR"
+          - "Improved pairing UX and moderate productivity gain"
+        cons:
+          - "Lacks Bluetooth Low Energy peripheral ecosystem support"
+        attributes:
+          batterylife: -2
+          productivity: 4
+          security: -10
+          cost: 2
+      bt40_le:
+        label: "Bluetooth 4.0 Dual-Mode (BR/EDR + BLE)"
+        summary: "Dual-mode smart controller with AES-128 CCM encryption and Low Energy GATT profile support."
+        pros:
+          - "Ultra-low standby drain (-1 battery life)"
+          - "Positive security contribution (+8) via AES-128 link encryption"
+          - "Unlocks wearable, sensor, and beacon accessories (+16 productivity)"
+        cons:
+          - "Highest Bluetooth silicon and antenna matching cost ($4)"
+        attributes:
+          batterylife: -1
+          productivity: 16
+          security: 8
+          cost: 4
+
+  wifi:
+    label: "IEEE 802.11a/b/g/n WLAN Transceiver"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "High-throughput local wireless networking increases mobile productivity at the expense of RF power budget and expanded network attack surface."
+    options:
+      true:
+        label: "Integrated Dual-Band WiFi Enabled"
+        summary: "Adds 802.11n MAC/PHY, power amplifier, and coexistence filter."
+        attributes:
+          batterylife: -14
+          productivity: 20
+          security: -18
+          cost: 12
+      false:
+        label: "Cellular-Only Data Path (No WiFi)"
+        summary: "Omits WLAN silicon to conserve board area, battery life, and attack surface."
+        attributes:
+          batterylife: 0
+          productivity: 0
+          security: 0
+          cost: 0
+
+  usb_otg:
+    label: "USB 2.0 High-Speed On-The-Go (OTG) Controller"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Enables mass-storage host mode and tethered peripheral support while introducing physical DMA/bus exposure."
+    options:
+      true:
+        label: "USB OTG Host & Peripheral Mode"
+        summary: "5V VBUS boost regulator and dual-role USB transceiver."
+        attributes:
+          batterylife: -3
+          productivity: 12
+          security: -8
+          cost: 5
+      false:
+        label: "Charge-Only Micro-USB Port"
+        summary: "Data lines disabled or restricted to factory UART diagnostics."
+        attributes:
+          batterylife: 0
+          productivity: 0
+          security: 0
+          cost: 0
+
+  nfc_payment:
+    label: "Near-Field Communication (NFC) Front-End"
+    type: boolean
+    status: open
+    selected: false
+    rationale: "Optional 13.56 MHz contactless transceiver for transit and tap-to-pay workflows; requires hardware-isolated credential storage."
+    options:
+      true:
+        label: "13.56 MHz NFC Controller + Loop Antenna"
+        summary: "Supports ISO/IEC 14443 card emulation and peer-to-peer data exchange."
+        attributes:
+          batterylife: -2
+          productivity: 9
+          security: -6
+          cost: 7
+      false:
+        label: "NFC Omitted"
+        summary: "No contactless transceiver or ferrite coil assembly."
+        attributes:
+          batterylife: 0
+          productivity: 0
+          security: 0
+          cost: 0
+
+  display:
+    label: "Display Panel & Touch Stack"
+    type: select
+    status: open
+    selected: "ips_hd"
+    rationale: "Primary human-machine interface governing visual workspace productivity, backlight power draw, and BOM share."
+    options:
+      lcd_tft:
+        label: "3.5-inch HVGA Transflective TFT LCD"
+        summary: "Entry-level capacitive panel with modest backlight load."
+        attributes:
+          batterylife: -10
+          productivity: 8
+          security: 0
+          cost: 18
+      ips_hd:
+        label: "4.5-inch 720p In-Plane Switching (IPS) LCD"
+        summary: "Wide-viewing-angle HD panel suited for document editing and enterprise apps."
+        attributes:
+          batterylife: -16
+          productivity: 20
+          security: 0
+          cost: 30
+      amoled_fhd:
+        label: "5.0-inch 1080p Active-Matrix OLED"
+        summary: "High-contrast emissive panel with lower average power than IPS HD and privacy viewing filter."
+        attributes:
+          batterylife: -14
+          productivity: 28
+          security: 2
+          cost: 46
+
+  battery:
+    label: "Rechargeable Battery Pack"
+    type: select
+    status: open
+    selected: "li_ion_1400"
+    rationale: "Exclusive cell capacity selection balancing net runtime margin against Z-height and cell cost."
+    confidence:
+      li_ion_1150: 0.15
+      li_ion_1400: 0.55
+      li_poly_1800: 0.30
+    options:
+      li_ion_1150:
+        label: "1150 mAh Prismatic Li-Ion Pack"
+        summary: "Compact standard-density cell for entry configurations."
+        pros:
+          - "Lowest pack cost ($10) and minimal chassis thickness"
+        cons:
+          - "Insufficient runtime margin when paired with dual wireless radios and HD displays"
+        attributes:
+          batterylife: 60
+          productivity: 0
+          security: 0
+          cost: 10
+      li_ion_1400:
+        label: "1400 mAh High-Density Li-Ion Pack"
+        summary: "Mainstream balanced pack supporting full-day mixed connectivity."
+        pros:
+          - "Provides +78 battery life index at moderate cost ($15)"
+        cons:
+          - "Limited headroom if maximum flash banks and NFC are simultaneously populated"
+        attributes:
+          batterylife: 78
+          productivity: 0
+          security: 0
+          cost: 15
+      li_poly_1800:
+        label: "1800 mAh Pouched Li-Polymer Pack with Cryptographic Fuel Gauge"
+        summary: "Extended-runtime pouch cell featuring SHA-1 pack authentication IC and sustained high-current discharge."
+        pros:
+          - "Maximum runtime (+96 battery life) and anti-counterfeit pack authentication (+2 security)"
+          - "Sustains peak current bursts for multi-day field productivity (+2 productivity)"
+        cons:
+          - "Highest cell and protection-circuit BOM cost ($24)"
+        attributes:
+          batterylife: 96
+          productivity: 2
+          security: 2
+          cost: 24
+
+  security_module:
+    label: "Platform Root-of-Trust & Cryptographic Engine"
+    type: select
+    status: open
+    selected: "tee_trustzone"
+    rationale: "Determines cryptographic isolation level offsetting wireless and peripheral attack surfaces."
+    options:
+      sw_keystore:
+        label: "OS Software Keystore Only"
+        summary: "File-system encrypted keyring executed on the general-purpose application core."
+        attributes:
+          batterylife: -1
+          productivity: -2
+          security: 12
+          cost: 2
+      tee_trustzone:
+        label: "Hardware Trusted Execution Environment (ARM TrustZone)"
+        summary: "SoC-enforced secure world with hardware crypto accelerators and eFuse root key."
+        attributes:
+          batterylife: -3
+          productivity: 2
+          security: 32
+          cost: 9
+      discrete_se:
+        label: "Discrete EAL5+ Tamper-Resistant Secure Element"
+        summary: "Dedicated smart-card IC with active mesh tamper detection and side-channel countermeasures."
+        attributes:
+          batterylife: -4
+          productivity: 4
+          security: 52
+          cost: 19
+
+  biometric_sensor:
+    label: "Capacitive Fingerprint Authentication Module"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Replaces repetitive PIN entry with rapid biometric unlock, simultaneously raising device security and daily workflow speed."
+    options:
+      true:
+        label: "Capacitive Touch Fingerprint Sensor"
+        summary: " Dedicated SPI sensor with hardware template matching."
+        attributes:
+          batterylife: -3
+          productivity: 8
+          security: 26
+          cost: 14
+      false:
+        label: "Passcode / Pattern Authentication Only"
+        summary: "Relies solely on touchscreen credential entry."
+        attributes:
+          batterylife: 0
+          productivity: 0
+          security: 0
+          cost: 0
+
+  flash_banks:
+    label: "Managed NAND Flash Storage Banks (16 GB / Bank)"
+    type: integer
+    status: open
+    selected: 2
+    min: 1
+    max: 4
+    step: 1
+    rationale: "Scales local encrypted application/media storage from 16 GB to 64 GB in discrete 16 GB eMMC die increments."
+    attributes:
+      batterylife: -2
+      productivity: 7
+      security: 1
+      cost: 8
+
+  boot_rail_sequence:
+    label: "Power-On Rail & Secure Boot Verification Sequence"
+    type: permutation
+    status: open
+    selected:
+      - "pmic_init"
+      - "se_attest"
+      - "modem_sync"
+      - "display_backlight"
+    rationale: "Orders cold-boot subsystem bring-up to enforce chain-of-trust verification before external RF transceivers attach to carrier networks."
+    items:
+      pmic_init:
+        label: "PMIC Buck/LDO Rail Stabilization & Battery Auth"
+      se_attest:
+        label: "Root-of-Trust Bootloader & Keystore Attestation"
+      modem_sync:
+        label: "Baseband Firmware Load & Wireless Radio Calibration"
+      display_backlight:
+        label: "Display Controller Timing & Backlight Ramp"
+
+constraints:
+  - "sum(cost) <= 225"
+  - "sum(batterylife) >= 15"
+  - "sum(security) >= 60"
+  - "sum(productivity) >= 75"
+  - "nfc_payment -> (security_module == \"tee_trustzone\" || security_module == \"discrete_se\")"
+  - "biometric_sensor -> security_module != \"sw_keystore\""
+  - "display == \"amoled_fhd\" -> battery != \"li_ion_1150\""
+  - "(wifi && bluetooth == \"bt20_edr\") -> security_module == \"discrete_se\""
+  - "flash_banks >= 3 -> usb_otg"
+  - "boot_rail_sequence.pmic_init.pos == 1"
+  - "boot_rail_sequence.se_attest before boot_rail_sequence.modem_sync"
+  - "boot_rail_sequence.modem_sync before boot_rail_sequence.display_backlight"
+---
+
+# Mobile Device Hardware BOM & System Sizing (`MobilePhone_4`)
+
+This specification defines the attributed hardware Bill of Materials (BOM) and platform sizing space modeled after the ClaferMoo `MobilePhone_4` multi-objective benchmark. Every hardware option and sizing parameter contributes signed integer weights across four system-wide quality metrics:
+
+- **Total BOM Cost (`total_cost`)**: $<Value>sum(cost)</Value> (Hard ceiling: $225)
+- **Net Battery Life Index (`total_batterylife`)**: <Value>sum(batterylife)</Value> pts (Minimum floor: 15 pts)
+- **Platform Security Score (`total_security`)**: <Value>sum(security)</Value> pts (Minimum floor: 60 pts)
+- **User Productivity Score (`total_productivity`)**: <Value>sum(productivity)</Value> pts (Minimum target: 75 pts)
+
+---
+
+## 1. Connectivity & Short-Range Radio Subsystem
+
+All variants build upon the mandatory cellular baseband subsystem (<Choice id="connectivity_core" />), which establishes the baseline cellular RF envelope (`batterylife = -12`, `productivity = 14`, `security = 43`, `cost = 101`).
+
+<Decision id="connectivity_core" />
+
+### 1.1 Exclusive Bluetooth Selection
+
+The platform requires exactly one Bluetooth controller revision. Newer specifications reduce idle current draw and harden link-layer pairing at marginally higher silicon cost:
+
+<Decision id="bluetooth" />
+
+<When expr='bluetooth == "bt20_edr"'>
+> **Security Advisory (Bluetooth 2.0 + EDR):** Legacy 2.0 + EDR lacks Secure Simple Pairing (`security = -15`). If co-populated with 802.11 WLAN, the configuration **must** include the Discrete EAL5+ Secure Element to satisfy platform threat-mitigation rules.
+</When>
+
+<When expr='bluetooth == "bt40_le"'>
+**BLE Accessory Ecosystem Active:** Selecting <Choice id="bluetooth" /> provides AES-128 CCM link encryption (`+8` security) and enables low-duty-cycle GATT peripherals at `-1` battery impact, bringing combined cellular + Bluetooth cost to $<Value>connectivity_core.cost + bluetooth.cost</Value>.
+</When>
+
+### 1.2 Optional Wireless & Wired Expansion Interfaces
+
+Each high-speed local interface expands workflow capability (`productivity`) while consuming power (`batterylife`) and exposing additional protocol attack surfaces (`security`):
+
+<Decision id="wifi" />
+
+<Decision id="usb_otg" />
+
+<Decision id="nfc_payment" />
+
+<When expr="wifi">
+With <Choice id="wifi" /> active, 2.4/5 GHz packet bursts deduct 14 battery-life points and 18 security points while adding 20 productivity points.
+</When>
+
+<When expr="nfc_payment">
+**Contactless Credential Isolation Active:** Because NFC card emulation is enabled (<Choice id="nfc_payment" />), host-based software keystores are disallowed; cryptographic payment tokens are bound to <Choice id="security_module" />.
+</When>
+
+---
+
+## 2. Display, Storage Sizing & Battery Pack Architecture
+
+### 2.1 Display Stack
+
+<Decision id="display" />
+
+<When expr='display == "amoled_fhd"'>
+**High-Current Panel Constraint:** The 5.0-inch 1080p AMOLED stack (<Choice id="display" />) requires peak emissive rail currents incompatible with the 1150 mAh prismatic cell (`battery != "li_ion_1150"`).
+</When>
+
+### 2.2 NAND Flash Storage Sizing
+
+System non-volatile storage is provisioned in discrete 16 GB managed-NAND banks (`flash_banks`), currently sized to **<Value>flash_banks * 16</Value> GB** (<Choice id="flash_banks" /> banks) at a storage BOM subtotal of **$<Value>flash_banks * 8</Value>**:
+
+<Decision id="flash_banks" />
+
+<Constraint expr="flash_banks >= 3 -> usb_otg" />
+
+<When expr="flash_banks >= 3">
+**High-Capacity Media Tier (<Value>flash_banks * 16</Value> GB):** Configurations with 48 GB or 64 GB of onboard NAND require <Choice id="usb_otg" /> to remain enabled for high-speed bulk media sync and external peripheral transfers.
+</When>
+
+### 2.3 Exclusive Battery Pack Selection
+
+The battery pack supplies the positive energy reserve (`+60` to `+96` battery-life points) that offsets baseband, radio, display, security, and memory loads:
+
+<Decision id="battery" />
+
+Net energy balance across the active BOM leaves **<Value>sum(batterylife)</Value> battery-life points** after subtracting all active subsystem loads from the **+<Value>battery.batterylife</Value> pt** cell capacity.
+
+---
+
+## 3. Hardware Security & Biometric Subsystem
+
+Wireless interfaces (`wifi`, legacy `bluetooth`) and physical buses (`usb_otg`, `nfc_payment`) degrade raw platform security unless compensated by isolated cryptographic silicon and biometric authentication:
+
+<Decision id="security_module" />
+
+<Decision id="biometric_sensor" />
+
+<Constraint expr='biometric_sensor -> security_module != "sw_keystore"' />
+<Constraint expr='nfc_payment -> (security_module == "tee_trustzone" || security_module == "discrete_se")' />
+<Constraint expr='(wifi && bluetooth == "bt20_edr") -> security_module == "discrete_se"' />
+
+<When expr="biometric_sensor">
+**Hardware-Backed Biometric Pipeline:** Fingerprint template matching (<Choice id="biometric_sensor" />) is isolated inside <Choice id="security_module" />, contributing a combined **+<Value>security_module.security + biometric_sensor.security</Value> security points** at a combined security BOM cost of **$<Value>security_module.cost + biometric_sensor.cost</Value>**.
+</When>
+
+<When expr="!biometric_sensor">
+**Passcode-Only Unlock:** Omitting the capacitive fingerprint sensor saves $14 and 3 battery-life points, requiring <Choice id="security_module" /> and radio selection alone to maintain the 60-point minimum security threshold.
+</When>
+
+---
+
+## 4. Cold-Boot Power & Attestation Sequencing
+
+To prevent unauthenticated baseband or peripheral DMA access during cold boot, hardware bring-up stages are ordered under strict precedence rules: PMIC rail stabilization must execute first, and Root-of-Trust attestation must complete prior to cellular/WLAN firmware initialization, which in turn precedes display backlight ramp.
+
+<Decision id="boot_rail_sequence" />
+
+<Permutation id="boot_rail_sequence">
+  <Item id="pmic_init">
+    **Stage — PMIC & Battery Rail Stabilization:** Bring up buck converters, LDO rails, and verify battery pack thermistor / fuel-gauge integrity before releasing SoC reset.
+  </Item>
+  <Item id="se_attest">
+    **Stage — Cryptographic Root-of-Trust Attestation:** Verify signed bootloaders and initialize <Choice id="security_module" /> isolated memory regions prior to loading untrusted radio images.
+  </Item>
+  <Item id="modem_sync">
+    **Stage — Baseband & Short-Range Radio Initialization:** Load cellular modem DSP firmware, initialize <Choice id="bluetooth" />, and apply RF coexistence tables.
+  </Item>
+  <Item id="display_backlight">
+    **Stage — Display Timing & Backlight Enable:** Initialize <Choice id="display" /> MIPI-DSI lanes and ramp LED/OLED boost converters once inrush-heavy RF calibration finishes.
+  </Item>
+</Permutation>
+
+---
+
+## 5. Multi-Objective Budget Verification Summary
+
+<Constraint expr="sum(cost) <= 225" />
+<Constraint expr="sum(batterylife) >= 15" />
+<Constraint expr="sum(security) >= 60" />
+<Constraint expr="sum(productivity) >= 75" />
+
+| System Objective | Upstream Clafer Metric | Derived Value | Governing Threshold | Margin |
+| :--- | :--- | :---: | :---: | :---: |
+| **BOM Unit Cost** | `total_cost` | **$<Value>sum(cost)</Value>** | `<= $225` | $<Value>225 - sum(cost)</Value> remaining |
+| **Net Battery Life** | `total_batterylife` | **<Value>sum(batterylife)</Value> pts** | `>= 15 pts` | +<Value>sum(batterylife) - 15</Value> pts |
+| **Platform Security** | `total_security` | **<Value>sum(security)</Value> pts** | `>= 60 pts` | +<Value>sum(security) - 60</Value> pts |
+| **User Productivity** | `total_productivity` | **<Value>sum(productivity)</Value> pts** | `>= 75 pts` | +<Value>sum(productivity) - 75</Value> pts |

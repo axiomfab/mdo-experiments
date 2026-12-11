@@ -1,0 +1,306 @@
+---
+title: "1 TB SSD Partitioning & Wear-Minimization Plan"
+version: "0.1.0"
+decisions:
+  partition_table:
+    label: "Partition Table Format"
+    type: select
+    status: open
+    selected: gpt
+    rationale: "GPT is required for UEFI Windows 11 installations, supports 4 KiB LBA alignment cleanly, and avoids MBR's 4-primary-partition limit."
+    options:
+      gpt:
+        label: "GPT (GUID Partition Table)"
+        summary: "Modern UEFI-native partitioning with redundant header and unlimited primary partitions."
+        pros:
+          - "Native UEFI Secure Boot and Windows 11 compatibility"
+          - "Redundant partition table header at the end of the disk"
+          - "Clean 1 MiB (2048-sector) alignment for 4 KiB SSD pages"
+        cons:
+          - "Requires UEFI firmware mode (no legacy BIOS boot)"
+        attributes:
+          overhead_gib: 1
+          uefi_compatible: true
+      mbr:
+        label: "MBR (Master Boot Record)"
+        summary: "Legacy BIOS partition table limited to 4 primary partitions."
+        pros:
+          - "Compatible with legacy BIOS-only systems"
+        cons:
+          - "Maximum 4 primary partitions; requires extended/logical partitions for >4"
+          - "Unsupported by Windows 11 UEFI Secure Boot"
+        attributes:
+          overhead_gib: 1
+          uefi_compatible: false
+
+  partition_order:
+    label: "Physical LBA Partition Order"
+    type: permutation
+    status: open
+    selected:
+      - efi_msr
+      - windows_os
+      - user_files
+      - unallocated_op
+    rationale: "Placing Windows (C:) before Files (D:) and reserving unallocated space at the end allows D: to grow or shrink from its right edge without shifting start LBAs."
+    items:
+      efi_msr:
+        label: "EFI System + MSR (~128–260 MiB)"
+        summary: "Mandatory UEFI boot and Microsoft Reserved partitions at the start of the drive."
+      windows_os:
+        label: "Windows OS Partition (C:)"
+        summary: "Operating system, installed programs, pagefile, and hibernation file."
+      user_files:
+        label: "User Data & Files Partition (D:)"
+        summary: "Documents, media, archives, and project directories."
+      unallocated_op:
+        label: "Unallocated Over-Provisioning / Buffer"
+        summary: "Unpartitioned free blocks at the end of the LBA range for SSD controller wear leveling and zero-move expansion."
+
+  windows_size_gib:
+    label: "Windows OS Partition Size (C:, GiB)"
+    type: integer
+    status: open
+    selected: 250
+    min: 120
+    max: 500
+    step: 10
+    rationale: "Sizing C: generously upfront (250–300 GiB) prevents future expansion, which is the primary cause of full-partition data relocation and write amplification."
+    attributes:
+      allocated_gib: 1
+
+  overprovisioning_gib:
+    label: "Unallocated Over-Provisioning Space (GiB)"
+    type: integer
+    status: open
+    selected: 70
+    min: 0
+    max: 140
+    step: 10
+    rationale: "Keeping ~7–10% (~65–95 GiB) unallocated gives the SSD controller clean erase blocks for garbage collection and wear leveling, reducing write amplification."
+    attributes:
+      allocated_gib: 1
+
+  resizing_strategy:
+    label: "Future Resizing & Position-Change Strategy"
+    type: select
+    status: open
+    selected: oversize_c_upfront
+    rationale: "Shifting a partition's start offset rewrites every block in that partition. Avoiding left-edge moves is the single highest-impact way to extend SSD lifespan."
+    options:
+      oversize_c_upfront:
+        label: "Oversize C: Upfront + Expand D: Rightward"
+        summary: "Allocate enough space to C: on day one so only D:'s right boundary ever changes."
+        pros:
+          - "Zero full-partition data moves during normal capacity adjustments"
+          - "D: can shrink or extend into trailing unallocated space in seconds"
+        cons:
+          - "Ties up slightly more initial capacity on C:"
+        attributes:
+          rewrite_risk: 1
+          wear_multiplier: 1.0
+      vhdx_dynamic_container:
+        label: "Fixed C:/D: Split + Dynamic VHDX for Overflow"
+        summary: "Store overflow workloads in a dynamically expanding VHDX file on whichever partition has free space."
+        pros:
+          - "Zero partition-table edits or block shifts ever needed"
+          - "Reversible by deleting or moving the single VHDX file"
+        cons:
+          - "Slight filesystem indirection overhead; requires mounting on boot"
+        attributes:
+          rewrite_risk: 1
+          wear_multiplier: 1.05
+      in_place_move_later:
+        label: "Shrink & Shift Partitions Later (GParted / Partition Tool)"
+        summary: "Start with a tight C: and shift D: to the right later if C: fills up."
+        pros:
+          - "Maximizes initial D: capacity"
+        cons:
+          - "Shifting D: right rewrites up to hundreds of GiB (massive P/E cycle wear)"
+          - "High risk of data loss if power fails mid-move"
+        attributes:
+          rewrite_risk: 5
+          wear_multiplier: 2.5
+
+  filesystem_cluster_size:
+    label: "NTFS Allocation Unit (Cluster) Size"
+    type: select
+    status: open
+    selected: ntfs_4k
+    rationale: "4 KiB clusters match SSD physical page/LBA geometry and minimize internal fragmentation and write amplification."
+    options:
+      ntfs_4k:
+        label: "4 KiB (Default NTFS)"
+        summary: "Aligned 1:1 with 4 KiB logical/physical SSD sectors."
+        pros:
+          - "Optimal for OS small files and mixed user data"
+          - "Minimal slack space and aligned writes"
+        cons:
+          - "Slightly larger MFT metadata for very large media-only volumes"
+        attributes:
+          cluster_kib: 4
+      ntfs_64k:
+        label: "64 KiB (Large Sequential Files)"
+        summary: "Larger allocation unit suited only for dedicated multi-GB media/VM volumes."
+        pros:
+          - "Lower MFT overhead for huge files"
+        cons:
+          - "Wastes space on small documents and increases read-modify-write for small updates"
+        attributes:
+          cluster_kib: 64
+
+  enable_trim_no_defrag:
+    label: "Enable Periodic TRIM & Disable Defragmentation"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "TRIM informs the SSD controller which blocks are freed so garbage collection avoids copying dead data; traditional defragmentation causes pointless P/E cycles."
+    options:
+      "true":
+        label: "TRIM Enabled, Defrag Disabled (Recommended)"
+        summary: "Windows Optimize Drives runs TRIM weekly without moving blocks."
+      "false":
+        label: "Default / Unverified"
+        summary: "Risks unnecessary write amplification if TRIM is disabled."
+
+  relocate_heavy_write_dirs:
+    label: "Keep High-Churn Caches on C: vs. Separate on D:"
+    type: boolean
+    status: open
+    selected: false
+    rationale: "Modern SSD controllers perform global wear leveling across all NAND dies regardless of logical partition; moving Temp/Caches to D: does not reduce total writes and complicates OS recovery."
+    options:
+      "true":
+        label: "Redirect User Folders & Caches to D:"
+        summary: "Moves Documents, Downloads, and Temp paths to D: via Location properties or junctions."
+      "false":
+        label: "Keep OS Temp/Caches on C:, User Data on D:"
+        summary: "Simplifies Windows clean-reinstalls while keeping personal files isolated on D:."
+
+constraints:
+  - "partition_order.efi_msr before partition_order.windows_os"
+  - "partition_order.windows_os before partition_order.user_files"
+  - "partition_order.user_files before partition_order.unallocated_op"
+  - "windows_size_gib + overprovisioning_gib <= 730"
+  - "enable_trim_no_defrag == true"
+  - "resizing_strategy != in_place_move_later || overprovisioning_gib >= 40"
+---
+
+# 1 TB SSD Partitioning & Wear-Minimization Plan
+
+A **1 TB** consumer SSD provides **~931.3 GiB** of raw usable capacity (`1,000,000,000,000` bytes). After reserving **~1 GiB** for the mandatory UEFI boot and reserved partitions (EFI System + MSR + WinRE), **930 GiB** remains to divide between Windows (`C:`), personal files (`D:`), and optional unallocated over-provisioning.
+
+## Capacity Budget Summary
+
+- **Total Usable Data Space (after EFI/MSR/WinRE):** `930 GiB`
+- **Windows OS (`C:`):** <Value>windows_size_gib</Value> GiB
+- **Unallocated Over-Provisioning:** <Value>overprovisioning_gib</Value> GiB
+- **Remaining User Files (`D:`):** <Value>930 - windows_size_gib - overprovisioning_gib</Value> GiB
+
+<Constraint expr="windows_size_gib + overprovisioning_gib <= 730" />
+
+---
+
+## 1. Partition Table & Alignment
+
+<Decision id="partition_table" />
+
+<When expr="partition_table == gpt">
+Using **GPT** ensures native UEFI boot, eliminates MBR's 4-partition ceiling, and aligns every partition boundary to **1 MiB (2048 sectors)**—guaranteeing 4 KiB SSD page alignment so single logical writes do not span two physical flash pages.
+</When>
+
+<When expr="partition_table == mbr">
+**Warning:** Legacy **MBR** limits you to 4 primary partitions, is incompatible with Windows 11 UEFI Secure Boot, and makes future layout adjustments harder. Switch to GPT unless booting legacy BIOS-only hardware.
+</When>
+
+---
+
+## 2. Optimal Partition Order
+
+An SSD controller wear-levels across the entire NAND pool transparently, so **physical LBA order does not change where NAND writes land**. However, **partition order critically determines how many blocks must be rewritten if you resize later**:
+
+- Extending or shrinking a partition from its **right edge** only updates filesystem metadata (almost zero writes).
+- Moving a partition's **left edge (start LBA)** forces a block-by-block copy of the entire partition—consuming hundreds of GiB of P/E cycles.
+
+<Decision id="partition_order" />
+
+<Permutation id="partition_order">
+  <Item id="efi_msr">
+    **1. EFI System Partition (100–260 MiB) + MSR (16 MiB)** — Must reside at the start of the disk for UEFI firmware discovery. Never needs resizing.
+  </Item>
+  <Item id="windows_os">
+    **2. Windows OS Partition (`C:`)** — Placed immediately after EFI/MSR. Because `C:` has a bounded footprint (OS + apps + pagefile + hibernation), sizing it generously upfront ensures its right boundary rarely needs to move.
+  </Item>
+  <Item id="user_files">
+    **3. User Files Partition (`D:`)** — Placed after `C:`. Because user data grows and shrinks over time, keeping `D:` adjacent to trailing free space lets you extend or shrink `D:` from its right edge with zero data relocation.
+  </Item>
+  <Item id="unallocated_op">
+    **4. Unallocated Over-Provisioning Space** — Kept unpartitioned at the end of the LBA range. Provides clean erase blocks to the SSD controller and acts as an instant, zero-move expansion buffer for `D:`.
+  </Item>
+</Permutation>
+
+<Constraint expr="partition_order.efi_msr before partition_order.windows_os" />
+<Constraint expr="partition_order.windows_os before partition_order.user_files" />
+<Constraint expr="partition_order.user_files before partition_order.unallocated_op" />
+
+> **Note on Windows Recovery (WinRE):** During installation, Windows may place a ~650 MiB WinRE partition immediately after `C:`. If WinRE sits between `C:` and `D:`, extending `C:` later requires moving WinRE. Keep WinRE either disabled/moved to the end or size `C:` large enough that you never need to extend it.
+
+---
+
+## 3. Optimal Partition Sizes
+
+<Decision id="windows_size_gib" />
+
+<Decision id="overprovisioning_gib" />
+
+<When expr="windows_size_gib < 180">
+Allocating **<Choice id="windows_size_gib" /> GiB** to `C:` is tight once Windows Updates, `hiberfil.sys`, `pagefile.sys`, and applications accumulate. If `C:` fills up, expanding it will force you to shrink and shift `D:`, triggering heavy SSD rewrites. Consider **220–300 GiB**.
+</When>
+
+<When expr="windows_size_gib >= 220">
+Allocating **<Choice id="windows_size_gib" /> GiB** to `C:` provides comfortable headroom for Windows feature updates, pagefile/hibernation, and installed software—eliminating the need to ever shift `D:` to the right.
+</When>
+
+<When expr="overprovisioning_gib >= 60">
+Leaving **<Choice id="overprovisioning_gib" /> GiB** (~6.5–15% of the drive) unallocated gives the SSD firmware extra spare blocks for background garbage collection, lowering write amplification and extending NAND endurance.
+</When>
+
+<When expr="overprovisioning_gib < 30">
+With only **<Choice id="overprovisioning_gib" /> GiB** unallocated, the SSD relies almost entirely on factory spare area and free filesystem space for wear leveling. Avoid filling `D:` past 85–90% capacity.
+</When>
+
+---
+
+## 4. Handling Future Size & Position Changes
+
+<Decision id="resizing_strategy" />
+
+<When expr="resizing_strategy == oversize_c_upfront">
+**Recommended:** By sizing `C:` at <Choice id="windows_size_gib" /> GiB upfront and leaving <Choice id="overprovisioning_gib" /> GiB unallocated at the end, `D:` can be extended rightward into the unallocated buffer or shrunk from its right edge using Windows Disk Management without moving a single existing file block.
+</When>
+
+<When expr="resizing_strategy == vhdx_dynamic_container">
+If `C:` or `D:` unexpectedly runs low years from now, create a dynamically expanding `.vhdx` virtual disk on the partition with spare capacity and mount it as a folder or drive letter. This avoids touching the partition table or rewriting existing data.
+</When>
+
+<When expr="resizing_strategy == in_place_move_later">
+**High Wear Warning:** Shifting `D:`'s start LBA to the right in order to grow `C:` requires reading and rewriting every gigabyte stored on `D:`. Only use this as a last resort after taking a full backup.
+</When>
+
+---
+
+## 5. SSD Wear-Reduction Settings
+
+<Decision id="filesystem_cluster_size" />
+
+<Decision id="enable_trim_no_defrag" />
+
+<Decision id="relocate_heavy_write_dirs" />
+
+<Constraint expr="enable_trim_no_defrag == true" />
+
+### Execution Checklist
+1. Boot Windows installer in **UEFI mode** and initialize the SSD as **<Choice id="partition_table" />**.
+2. Create `C:` at **<Choice id="windows_size_gib" /> GiB** (NTFS, <Choice id="filesystem_cluster_size" />).
+3. After Windows setup, open **Disk Management** (`diskmgmt.msc`) and create `D:` with **<Value>930 - windows_size_gib - overprovisioning_gib</Value> GiB**, leaving **<Choice id="overprovisioning_gib" /> GiB** unallocated at the end of the drive.
+4. Verify TRIM is active (`fsutil behavior query DisableDeleteNotify` returns `0`) and confirm Windows **Optimize Drives** is set to weekly TRIM (no traditional defragmentation).

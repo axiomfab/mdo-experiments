@@ -1,0 +1,455 @@
+---
+title: "On-Premises Microsoft AD Unauthorized Access & Password Change Investigation Runbook"
+version: "1.0.0"
+decisions:
+  log_collection_tool:
+    label: "Log Collection & Query Tooling"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      siem_centralized: 50
+      powershell_winrm: 35
+      event_viewer_local: 15
+    rationale: "Centralized SIEM indexing enables rapid cross-DC correlation and preserves logs even if a Domain Controller's local Security.evtx wraps."
+    options:
+      siem_centralized:
+        label: "Centralized SIEM / WEF Collector"
+        summary: "Query aggregated Domain Controller and endpoint telemetry from a SIEM (Splunk, Microsoft Sentinel via AMA, QRadar) or Windows Event Forwarding collector."
+        details:
+          - "Supports cross-DC correlation in a single query without touching production DCs"
+          - "Retains historical logs beyond local Security.evtx circular buffer limits"
+        pros:
+          - "Fastest mean time to triage across multi-DC forests"
+          - "Tamper-resistant if an attacker clears local DC logs (Event ID 1102)"
+        cons:
+          - "Requires pre-existing log forwarding and verified ingestion health"
+        attributes:
+          triage_minutes: 15
+          artifact_gb: 2
+      powershell_winrm:
+        label: "PowerShell Remoting (Get-WinEvent)"
+        summary: "Run targeted parallel XPath queries across Domain Controllers via WinRM using Invoke-Command and Get-WinEvent."
+        details:
+          - "Uses native Windows management protocols with zero third-party agent dependencies"
+          - "Exports structured CSV/JSON timelines directly to an analyst workstation"
+        pros:
+          - "Repeatable, scriptable, and scales across multiple Domain Controllers"
+          - "Avoids slow GUI rendering when filtering large Security.evtx files"
+        cons:
+          - "Limited to logs still retained on DC disks before rollover"
+        attributes:
+          triage_minutes: 35
+          artifact_gb: 5
+      event_viewer_local:
+        label: "Local DC Event Viewer / EVTX Export"
+        summary: "Export Security.evtx directly from the Domain Controller and inspect offline using Event Viewer or EvtxECmd."
+        details:
+          - "Requires only RDP/console access or administrative SMB share access to C:\\Windows\\System32\\winevt\\Logs"
+        pros:
+          - "Works in air-gapped or legacy environments without WinRM or SIEM coverage"
+        cons:
+          - "Slow manual filtering and high risk of missing events on non-queried DCs"
+        attributes:
+          triage_minutes: 75
+          artifact_gb: 10
+  ad_topology_scope:
+    label: "Active Directory Topology Scope"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      multi_dc_forest: 70
+      single_dc: 30
+    rationale: "Authentication events (4768, 4769, 4776) are logged only on the authenticating DC, whereas password changes replicate across DCs with metadata visible via repadmin."
+    options:
+      single_dc:
+        label: "Single Domain Controller"
+        summary: "All authentication, Kerberos TGT issuance, and password modifications occur on one Domain Controller."
+        details:
+          - "Single Security.evtx source simplifies timeline reconstruction"
+        attributes:
+          triage_minutes: 10
+          artifact_gb: 1
+      multi_dc_forest:
+        label: "Multi-DC / Multi-Site AD Forest"
+        summary: "Events are distributed across multiple Domain Controllers and potentially child domains; requires PDC Emulator focus plus all-DC log correlation."
+        details:
+          - "Password changes target the PDC Emulator first but can originate on any writable DC"
+          - "Requires repadmin /showobjmeta to identify the originating DC for unicodePwd changes"
+        pros:
+          - "Ensures complete visibility into distributed Kerberos and NTLM logons"
+        cons:
+          - "Higher query overhead and clock-skew normalization requirements"
+        attributes:
+          triage_minutes: 30
+          artifact_gb: 4
+  containment_posture:
+    label: "Containment & Eradication Posture"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      immediate_disable: 60
+      krbtgt_double_reset: 25
+      covert_monitor: 15
+    rationale: "Immediately disabling the compromised account and revoking active sessions stops ongoing abuse; escalate to a krbtgt double reset only if Tier-0 or DCSync compromise is evidenced."
+    options:
+      immediate_disable:
+        label: "Immediate Account Disable & Session Revocation"
+        summary: "Disable the compromised AD account immediately, force password reset after triage, and terminate active SMB/RDP/Kerberos sessions."
+        details:
+          - "Minimizes dwell time and prevents further unauthorized access"
+        pros:
+          - "Fastest risk reduction for standard user or isolated privilege compromises"
+        cons:
+          - "Alerts the threat actor, which may trigger anti-forensics on other footholds"
+        attributes:
+          triage_minutes: 10
+          artifact_gb: 1
+      krbtgt_double_reset:
+        label: "Account Disable + Domain krbtgt Double Reset"
+        summary: "Disable the account and execute two staggered krbtgt password resets (10+ hours apart) to invalidate forged Kerberos Golden Tickets."
+        details:
+          - "Appropriate when Event ID 4662 DCSync activity or Domain Admin compromise is detected"
+        pros:
+          - "Eradicates domain-wide Kerberos ticket persistence"
+        cons:
+          - "High operational coordination and replication verification overhead"
+        attributes:
+          triage_minutes: 90
+          artifact_gb: 4
+      covert_monitor:
+        label: "Covert Monitoring (Delayed Containment)"
+        summary: "Leave the account active under close SIEM alerting while tracing attacker infrastructure and secondary persistence before synchronized eviction."
+        details:
+          - "Requires executive/legal authorization and real-time SIEM visibility"
+        pros:
+          - "Uncovers full lateral movement scope before tipping off the adversary"
+        cons:
+          - "Carries active risk of data exfiltration or further privilege escalation during observation"
+        attributes:
+          triage_minutes: 20
+          artifact_gb: 8
+  endpoint_forensics:
+    label: "Deep Endpoint & Lateral Movement Forensics"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 75
+      false: 25
+    rationale: "Domain Controller logs prove authentication and password changes, but endpoint logs (Sysmon, PowerShell 4104, RDP, Scheduled Tasks) are required to prove what the attacker executed."
+    options:
+      true:
+        summary: "Collect and analyze source/target host logs (Security, Sysmon, PowerShell Operational, TerminalServices) for persistence and execution."
+        details:
+          - "Checks Event IDs 4624/4625, 4648, 4698, 7045, 4104, and RDP 21/24/25/1149"
+        pros:
+          - "Confirms or rules out malware deployment, credential dumping, and lateral movement"
+        cons:
+          - "Adds analyst triage time and endpoint artifact storage"
+        attributes:
+          triage_minutes: 60
+          artifact_gb: 15
+      false:
+        summary: "Restrict initial scope to Domain Controller identity and authentication logs only."
+        details:
+          - "Suitable for rapid initial validation before escalating to full host forensics"
+        pros:
+          - "Fastest turnaround for ruling out benign Helpdesk resets or user self-service changes"
+        cons:
+          - "Blind to post-authentication activity on workstations and member servers"
+        attributes:
+          triage_minutes: 0
+          artifact_gb: 0
+  hybrid_identity_sync:
+    label: "Hybrid AD / Entra ID Connect Audit"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 60
+      false: 40
+    rationale: "In hybrid environments using Entra ID Connect (formerly Azure AD Connect), on-premises password changes can sync to the cloud or originate from Self-Service Password Reset (SSPR) writeback."
+    options:
+      true:
+        summary: "Correlate on-prem AD password changes with Entra ID Audit Logs, Sign-in Logs, and Entra ID Connect sync/writeback events."
+        details:
+          - "Rules out legitimate cloud SSPR password writeback and checks for cloud session abuse"
+        pros:
+          - "Detects cross-boundary attacks between on-prem AD and Microsoft 365"
+        cons:
+          - "Requires Entra ID Global Reader / Security Reader permissions"
+        attributes:
+          triage_minutes: 25
+          artifact_gb: 2
+      false:
+        summary: "Pure on-premises Active Directory environment with no cloud identity synchronization."
+        details:
+          - "All password changes and sign-ins remain strictly within on-prem AD boundaries"
+        attributes:
+          triage_minutes: 0
+          artifact_gb: 0
+  lookback_days:
+    label: "Log Lookback Window (Days)"
+    type: integer
+    status: open
+    selected: null
+    values: [7, 14, 30, 60, 90]
+    rationale: "Select a lookback window wide enough to capture initial reconnaissance, password spraying, and prior unauthorized logons before the password change."
+  investigation_order:
+    label: "Investigation Phase Sequence"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [preserve_evidence, trace_password_change, correlate_logons, hunt_lateral_movement, remediate_and_harden]
+        weight: 65
+      - order: [preserve_evidence, remediate_and_harden, trace_password_change, correlate_logons, hunt_lateral_movement]
+        weight: 35
+    rationale: "Always preserve volatile evidence first; containment order depends on whether immediate account disablement or covert scoping is selected."
+    items: [preserve_evidence, trace_password_change, correlate_logons, hunt_lateral_movement, remediate_and_harden]
+constraints:
+  - "ad_topology_scope == multi_dc_forest => log_collection_tool != event_viewer_local"
+  - "containment_posture == covert_monitor => log_collection_tool == siem_centralized"
+  - "containment_posture == krbtgt_double_reset => endpoint_forensics == true"
+  - "log_collection_tool == event_viewer_local => lookback_days <= 30"
+  - "containment_posture == krbtgt_double_reset => lookback_days >= 30"
+  - "sum(triage_minutes) <= 210"
+  - "investigation_order.preserve_evidence before investigation_order.trace_password_change"
+  - "investigation_order.preserve_evidence before investigation_order.correlate_logons"
+  - "investigation_order.trace_password_change before investigation_order.hunt_lateral_movement"
+  - "investigation_order.correlate_logons before investigation_order.hunt_lateral_movement"
+  - "containment_posture == covert_monitor => investigation_order.hunt_lateral_movement before investigation_order.remediate_and_harden"
+  - "containment_posture == immediate_disable => investigation_order.remediate_and_harden before investigation_order.hunt_lateral_movement"
+---
+
+# On-Premises Microsoft AD Unauthorized Access & Password Change Investigation Runbook
+
+This interactive runbook provides step-by-step instructions for investigating a suspected unauthorized access and unauthorized password change against a user account in an on-premises Microsoft Active Directory (AD) environment.
+
+## Investigation Scope & Resource Profile
+
+Configure the operational parameters below to tailor the commands, log sources, and phase ordering to your environment:
+
+- **Log Collection Method:** <Decision id="log_collection_tool" />
+- **Active Directory Topology:** <Decision id="ad_topology_scope" />
+- **Containment Posture:** <Decision id="containment_posture" />
+- **Endpoint Forensics:** <Decision id="endpoint_forensics" />
+- **Hybrid Cloud Identity Sync:** <Decision id="hybrid_identity_sync" />
+- **Lookback Window:** <Decision id="lookback_days" /> days
+
+<Constraint expr="hybrid_identity_sync == true => lookback_days >= 14" />
+
+### Estimated Investigation Effort & Evidence Footprint
+
+- **Estimated Initial Triage Time:** <Value expr="sum(triage_minutes)" /> minutes (budget cap: `210` minutes)
+- **Estimated Forensic Artifact Storage:** <Value expr="sum(artifact_gb) + lookback_days * 0.5" format="0.0" /> GB (base collection artifacts plus `0.5 GB/day` across the <Choice id="lookback_days" />-day lookback window)
+- **Active Execution Sequence:** <Choice id="investigation_order" />
+
+---
+
+## Core Log Sources & Required Event IDs
+
+Before executing queries, verify that **Advanced Audit Policy Configuration** is enabled on Domain Controllers (`Account Management`, `Logon/Logoff`, `Account Logon`, and `DS Access`).
+
+| Log Source | Key Event IDs | What It Reveals |
+| :--- | :--- | :--- |
+| **DC Security Log** (`Security.evtx`) | `4723`, `4724`, `4738` | Password change (self) vs. password reset (admin) and account attribute modifications |
+| **DC Security Log** (`Security.evtx`) | `4768`, `4769`, `4771`, `4776` | Kerberos TGT/TGS ticket requests, pre-auth failures, and NTLM credential validation |
+| **DC Security Log** (`Security.evtx`) | `4722`, `4725`, `4740`, `4767` | Account enabled, disabled, locked out, or unlocked |
+| **DC Security Log** (`Security.evtx`) | `4728`, `4732`, `4756`, `4662`, `5136` | Privileged group changes, DCSync replication abuse, and AD object/ACL tampering |
+| **DC Security Log** (`Security.evtx`) | `1102` | Security audit log cleared (high-confidence anti-forensics indicator) |
+| **Member Server / Workstation Logs** | `4624`, `4625`, `4648`, `4698`, `7045`, `4104` | Interactive/Network/RDP logons, explicit credential use, scheduled tasks, services, and PowerShell execution |
+
+---
+
+## Step-by-Step Investigation Procedure
+
+<Permutation id="investigation_order">
+<Item id="preserve_evidence">
+### Preserve Volatile Evidence & Baseline AD Metadata
+
+**Significance:** Domain Controller `Security.evtx` logs roll over rapidly in busy environments (sometimes within hours), and attackers with elevated privileges may clear logs (`Event ID 1102`). Capturing immutable copies and replication metadata first prevents evidence loss and establishes an authoritative UTC timeline.
+
+1. **Record the incident anchor:** Document the target `sAMAccountName`, `UserPrincipalName`, `ObjectSID`, and the approximate UTC window when the user lost access or noticed the password change.
+2. **Check Active Directory replication metadata** to determine the exact UTC timestamp and originating Domain Controller for the `unicodePwd` attribute change:
+
+```powershell
+$UserDN = (Get-ADUser -Identity "TargetUser").DistinguishedName
+repadmin /showobjmeta PDC_Emulator_DC "$UserDN"
+```
+
+- Look for the `unicodePwd` row: note `Originating DSA` (the exact DC that processed the password change), `Loc.USN`, `Ver` (version count), and `Org.Time/Date` (UTC).
+
+3. **Verify log integrity:** Check for **Event ID `1102`** (Audit log cleared) or **Event ID `104`** (System log cleared) across the <Choice id="lookback_days" />-day lookback window.
+
+<When expr="ad_topology_scope == multi_dc_forest">
+- **Multi-DC Scope Note:** Query the **PDC Emulator** first (password changes are urgently replicated to the PDC Emulator), then pull logs from the `Originating DSA` identified by `repadmin /showobjmeta` and every DC in the user's AD site. Verify NTP clock synchronization across DCs before merging timelines.
+</When>
+
+<When expr="ad_topology_scope == single_dc">
+- **Single-DC Scope Note:** All password modifications and authentication events reside on the single Domain Controller. Immediately archive `C:\Windows\System32\winevt\Logs\Security.evtx` to a read-only forensic share before running interactive queries.
+</When>
+
+<When expr="log_collection_tool == event_viewer_local">
+- **Local Export Command (run on the DC):**
+
+```powershell
+wevtutil epl Security "C:\Forensics\DC_Security_$(Get-Date -Format yyyyMMdd_HHmmss).evtx"
+```
+
+Copy the `.evtx` file off the Domain Controller and inspect it offline so you do not degrade DC performance.
+</When>
+
+<When expr="log_collection_tool == powershell_winrm">
+- **Automated WinRM Preservation:** Collect filtered event sets into immutable JSON/CSV files on your analyst workstation using `Invoke-Command` against all DCs returned by `(Get-ADDomainController -Filter *).HostName`.
+</When>
+
+<When expr="log_collection_tool == siem_centralized">
+- **SIEM Snapshot:** Export raw matching events from your SIEM into a case folder and confirm there were no collector ingestion gaps or agent outages during the incident window.
+</When>
+</Item>
+
+<Item id="trace_password_change">
+### Locate & Interpret the Password Change / Reset Events
+
+**Significance:** Distinguishing between a **self-service password change (`4723`)** and an **administrative password reset (`4724`)** immediately reveals the attack path. Event `4723` proves the attacker already possessed the victim's prior password (via phishing, credential stuffing, or dumping); Event `4724` proves a privileged or delegated account (e.g., Helpdesk, Domain Admin, or Entra ID Connect service account) was either compromised or socially engineered.
+
+1. **Query Event IDs `4723`, `4724`, and `4738`** targeting the affected user over the last <Choice id="lookback_days" /> days.
+
+<When expr="log_collection_tool == siem_centralized">
+- **SIEM Query Pattern (KQL / Sentinel example; adapt field names for Splunk/QRadar):**
+
+```kql
+SecurityEvent
+| where TimeGenerated >= ago(30d)
+| where EventID in (4723, 4724, 4738, 4722, 4725, 4740, 4767)
+| where TargetUserName =~ "TargetUser"
+| project TimeGenerated, Computer, EventID, Activity, SubjectUserName, SubjectDomainName, TargetUserName, Status
+| sort by TimeGenerated asc
+```
+</When>
+
+<When expr="log_collection_tool == powershell_winrm">
+- **PowerShell `Get-WinEvent` Cross-DC Query:**
+
+```powershell
+$DCs = (Get-ADDomainController -Filter *).HostName
+$Start = (Get-Date).AddDays(-30)
+$Target = "TargetUser"
+Invoke-Command -ComputerName $DCs -ScriptBlock {
+  param($StartTime, $User)
+  Get-WinEvent -FilterHashtable @{
+    LogName   = 'Security'
+    Id        = 4723, 4724, 4738, 4722, 4725, 4740, 4767
+    StartTime = $StartTime
+  } -ErrorAction SilentlyContinue |
+    Where-Object { $_.Properties[0].Value -eq $User -or $_.Message -match $User } |
+    Select-Object TimeCreated, MachineName, Id, Message
+} -ArgumentList $Start, $Target | Sort-Object TimeCreated | Export-Csv "C:\Forensics\pwd_events.csv" -NoTypeInformation
+```
+</When>
+
+<When expr="log_collection_tool == event_viewer_local">
+- **Event Viewer Offline Filter:** Open the exported `Security.evtx` in `eventvwr.msc` -> **Filter Current Log** -> enter Event IDs `4723, 4724, 4738, 4722, 4725, 4740, 4767` -> use **Find** for the target `sAMAccountName`. Inspect the **Details -> XML View** tab for exact `SubjectUserName` and `TargetUserName` fields.
+</When>
+
+2. **Interpret the key fields:**
+   - **`Event ID 4723` (Password Change Attempt):** `SubjectUserName` matches `TargetUserName` (or `ANONYMOUS LOGON` in certain SMB/Kerberos password-change flows). Confirms the caller supplied the old password. Check `Status` (`0x0` = success).
+   - **`Event ID 4724` (Password Reset Attempt):** `SubjectUserName` is the **actor** who reset the password (e.g., `svc_helpdesk`, `admin_jdoe`, or `MSOL_...`). Immediately audit that actor's own logon events (`4624`, `4768`) and verify whether an authorized IT ticket exists.
+   - **`Event ID 4738` (User Account Changed):** Inspect `PasswordLastSet` and `UserAccountControl` (UAC) changes—watch for suspicious flags such as `Password Never Expires`, `Do Not Require Kerberos Preauthentication` (AS-REP Roasting), or `Account Not Delegated` being cleared.
+3. **Correlate out-of-band:** Contact the legitimate user via a verified secondary channel (phone/in-person) and check the Helpdesk ticketing system to confirm whether any password change or reset was requested.
+
+<When expr="hybrid_identity_sync == true">
+4. **Hybrid Identity Check (Entra ID Connect):**
+   - If `SubjectUserName` on Event `4724` is the Entra ID Connect service account (`MSOL_...` or `AAD_...`), the reset originated from **Entra ID Self-Service Password Reset (SSPR) writeback** or an Entra ID administrator.
+   - Inspect **Entra ID Audit Logs** (`Reset user password`, `Change user password`) and **Entra ID Sign-in Logs** for the user and actor to check source IP, Conditional Access evaluation, and whether an unauthorized MFA method was registered.
+</When>
+
+<When expr="hybrid_identity_sync == false">
+4. **Pure On-Premises Verification:** Because no cloud identity sync is present, any `4723`/`4724` event must originate from an on-premises workstation, VPN concentrator, ADFS/web portal, or internal server.
+</When>
+</Item>
+
+<Item id="correlate_logons">
+### Correlate Source IP, Workstation & Authentication Activity
+
+**Significance:** Event IDs `4723` and `4724` do **not** include the source IP address or workstation name. To identify *where* the unauthorized password change came from and whether the attacker authenticated before or after the change, you must correlate the exact timestamp (`±5 minutes`) against Kerberos, NTLM, and network logon events.
+
+1. **Trace the originating host and IP address** on the `Originating DSA` (and all DCs) around the `4723`/`4724` timestamp:
+   - **Event ID `4768` (Kerberos TGT Requested):** Look for `TargetUserName` (the victim or the `4724` actor), `IpAddress`, and `TicketEncryptionType` (`0x12` AES256 is normal; `0x17` RC4 can indicate downgrade/legacy tools).
+   - **Event ID `4769` (Kerberos Service Ticket Requested):** Identifies which servers/SPNs (`ServiceName`) the compromised account accessed immediately before and after the password change.
+   - **Event ID `4776` (NTLM Credential Validation):** Captures the `Workstation` name where NTLM authentication occurred—critical when `4723`/`4724` was performed over SMB/RPC or RDP using NTLM.
+   - **Event ID `4624` (Successful Logon on the DC):** Match the `SubjectLogonId` from `4724` (or `4738`) directly to `TargetLogonId` in `Event ID 4624` (`LogonType 3` Network or `LogonType 10` RemoteInteractive) to extract the exact `IpAddress` and `WorkstationName`.
+2. **Check for pre-compromise brute force or password spraying:**
+   - **Event ID `4771`** (Kerberos pre-authentication failed, `Status: 0x18` bad password) and **Event ID `4625`** (`SubStatus: 0xC000006A` wrong password) prior to the password change.
+   - **Event ID `4740`** (Account locked out) — check the `Caller Computer Name` field to pinpoint the source machine generating failed logons.
+
+<When expr="lookback_days >= 30">
+- **Extended Historical Baseline (`30–90` days):** Compare the source IP, subnet, workstation naming pattern, and logon hours against the user's normal 30+ day baseline to rule out legitimate VPN/travel activity and detect earlier low-and-slow reconnaissance.
+</When>
+
+<When expr="lookback_days < 30">
+- **Short Lookback Caveat (`7–14` days):** A shorter window focuses tightly on the immediate incident but may miss earlier initial access or dormant persistence. Expand the lookback if anomalous hosts appear on day 1 of your timeline.
+</When>
+</Item>
+
+<Item id="hunt_lateral_movement">
+### Confirm or Rule Out Lateral Movement, Persistence & Escalation
+
+**Significance:** A password change is frequently either the *symptom* of an attacker locking out a legitimate user or a *pivot* after stealing credentials. Investigating group memberships, directory access, and endpoint telemetry confirms whether the incident is isolated or part of a broader domain intrusion.
+
+1. **Audit Active Directory Privilege & Persistence Changes:**
+   - **Group Membership Additions:** Search DC Security logs for **Event IDs `4728`** (Global), **`4732`** (Domain Local), and **`4756`** (Universal) where either the victim or the `4724` actor is the `SubjectUserName` or `MemberName`.
+   - **DCSync / Directory Replication Abuse:** Search for **Event ID `4662`** where `Properties` contains the replication GUIDs `1131f6aa-9c07-11d1-f79f-00c04fc2dcd2` (`DS-Replication-Get-Changes`) or `1131f6ad-9c07-11d1-f79f-00c04fc2dcd2` (`DS-Replication-Get-Changes-All`) performed by a non-DC account.
+   - **ACL / GPO / Delegation Tampering:** Review **Event ID `5136`** (Directory service object modified) for unauthorized changes to `nTSecurityDescriptor`, `msDS-AllowedToActOnBehalfOfOtherIdentity` (RBCD), or `AdminSDHolder`.
+
+<When expr="endpoint_forensics == true">
+2. **Deep Endpoint Forensics on Source & Accessed Hosts:**
+   For every workstation or server identified via `4769` (`ServiceName`), `4776` (`Workstation`), or `4624` (`IpAddress`), collect and inspect:
+   - **Logon & Explicit Credential Trails:** `Security.evtx` Event IDs `4624` (`LogonType 2, 3, 10`), `4648` (explicit credentials / `runas`), and `4672` (special privileges assigned).
+   - **Remote Desktop Activity:** `Microsoft-Windows-TerminalServices-LocalSessionManager/Operational` (`21`, `24`, `25`) and `RemoteConnectionManager/Operational` (`1149`) for source IPs.
+   - **Execution & Persistence:**
+     - `Microsoft-Windows-PowerShell/Operational` **Event ID `4104`** (Script Block Logging) for encoded commands or AD enumeration (`PowerView`, `SharpHound`).
+     - `Security.evtx` **Event ID `4698`** (Scheduled task created) and `System.evtx` **Event ID `7045`** (New service installed — watch for `PsExec` / `PSEXESVC` or remote WMI/SMB execution).
+     - `Microsoft-Windows-Sysmon/Operational` **Event ID `1`** (Process creation), **`3`** (Network connection), and **`10`** (ProcessAccess against `lsass.exe`, indicating credential dumping).
+   - **Mailbox & File Access:** Check on-prem Exchange audit logs (inbox forwarding rules, mailbox delegation) and file server SMB access logs (`5140`/`5145`) for data staging or exfiltration.
+</When>
+
+<When expr="endpoint_forensics == false">
+2. **DC-Only Triage Boundary:** Endpoint host logs are excluded from this initial pass. If `4769` service tickets show access to unexpected servers, Domain Controllers, or file shares—or if `4724` was performed by an unexpected admin—immediately enable **Deep Endpoint & Lateral Movement Forensics** before closing the incident.
+</When>
+</Item>
+
+<Item id="remediate_and_harden">
+### Execute Containment, Recovery & Post-Incident Hardening
+
+**Significance:** Proper containment invalidates active Kerberos tickets and cached sessions (merely resetting a password does not immediately kill an active Kerberos TGT, which remains valid for up to 10 hours by default).
+
+<When expr="containment_posture == immediate_disable">
+1. **Immediate Account Containment:**
+   - Disable the compromised account immediately (`Disable-ADAccount -Identity "TargetUser"`) and, if Event `4724` implicated a compromised admin/Helpdesk account, disable that account as well.
+   - Terminate active RDP/SMB sessions on affected hosts (`query session` / `logoff`, `Close-SmbSession`) and revoke active VPN tokens.
+   - Once forensics confirm the entry vector is closed, perform a **two-step password reset** (to prevent reuse), enforce "User must change password at next logon", and re-enable the account only after out-of-band identity verification.
+</When>
+
+<When expr="containment_posture == krbtgt_double_reset">
+1. **Tier-0 Containment & `krbtgt` Double Reset:**
+   - Disable all compromised user and privileged accounts and isolate any compromised workstations/servers from the network.
+   - After confirming all persistence mechanisms (rogue accounts, ACL backdoors, malicious GPOs, scheduled tasks) are eradicated, perform the **first `krbtgt` password reset**, verify full AD replication across all Domain Controllers (`repadmin /replsummary`), wait at least **10 hours** (greater than the maximum Kerberos TGT lifetime), and execute the **second `krbtgt` password reset**.
+</When>
+
+<When expr="containment_posture == covert_monitor">
+1. **Covert Monitoring & Synchronized Eviction:**
+   - Place real-time SIEM alerts on the target user (`4768`, `4769`, `4624`, `4662`, `4728`, `4732`, `4756`) and on the originating IP/workstation.
+   - Prepare pre-staged containment scripts (`Disable-ADAccount`, firewall blocks, EDR host isolation) so the response team can transition to full eviction immediately if the actor attempts privilege escalation or data exfiltration.
+</When>
+
+2. **Post-Incident Hardening Recommendations:**
+   - **Audit Policy & Retention:** Ensure `Audit User Account Management`, `Audit Kerberos Authentication Service`, and `Audit Directory Service Access` are enabled for both Success and Failure, and size `Security.evtx` (or SIEM forwarding) to guarantee at least 30 days of retention.
+   - **Privileged Access Protection:** Add sensitive accounts to the **Protected Users** AD group (disables NTLM, enforces AES Kerberos, and prevents credential caching) and enforce Tiered Administration (no Domain Admin logons on workstations).
+   - **Helpdesk Verification:** Enforce strict out-of-band identity verification before any administrative password reset (`4724`) and alert on anomalous `4724` spikes or after-hours resets.
+</Item>
+</Permutation>

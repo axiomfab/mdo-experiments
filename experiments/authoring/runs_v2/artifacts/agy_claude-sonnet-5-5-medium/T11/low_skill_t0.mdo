@@ -1,0 +1,128 @@
+---
+title: "St. Louis to Las Vegas 3-Day Itinerary ($1,300)"
+version: "0.1.0"
+decisions:
+  transport:
+    label: "Round-Trip Transport"
+    type: select
+    status: open
+    selected: null
+    options:
+      bus_rail:
+        label: "Intercity Bus / Rail Combo"
+        summary: "Lowest fare with 30 hours of round-trip overland transit."
+        attributes: { cost: 150, comfort: 1, transit_hrs: 30 }
+      budget_flight:
+        label: "Budget Non-Stop Flight"
+        summary: "Spirit/Frontier direct, carry-on only, 7 hours round trip."
+        attributes: { cost: 220, comfort: 2, transit_hrs: 7 }
+      major_flight:
+        label: "Major-Carrier Direct Flight"
+        summary: "Southwest/Delta direct with a checked bag and daytime schedule."
+        attributes: { cost: 390, comfort: 5, transit_hrs: 7 }
+  lodging:
+    label: "Lodging (2 Nights)"
+    type: select
+    status: open
+    selected: null
+    options:
+      fremont_hotel:
+        label: "Fremont Street Budget Hotel"
+        summary: "Economical downtown stay; needs transit to reach the Strip."
+        attributes: { cost: 190, comfort: 2 }
+      mid_strip:
+        label: "Mid-Strip Resort"
+        summary: "Central Strip location with resort fees included."
+        attributes: { cost: 360, comfort: 4 }
+      luxury_suite:
+        label: "Luxury Strip Suite"
+        summary: "Five-star suite with spa and pool access; resort fees included."
+        attributes: { cost: 560, comfort: 6 }
+  local_transit:
+    label: "Local Ground Transit"
+    type: select
+    status: open
+    selected: null
+    options:
+      deuce_pass:
+        label: "RTC Deuce Bus Pass"
+        summary: "Unlimited 3-day Strip and Downtown bus pass; does not reach Red Rock."
+        attributes: { cost: 20, comfort: 2 }
+      rideshare:
+        label: "Rideshare Allowance"
+        summary: "Door-to-door rides across airport, Strip, Downtown, and canyon."
+        attributes: { cost: 95, comfort: 4 }
+      rental_car:
+        label: "Compact Rental Car + Parking"
+        summary: "Full regional mobility including desert parks and garage fees."
+        attributes: { cost: 185, comfort: 5 }
+  red_rock:
+    label: "Red Rock Canyon Excursion"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        summary: "Timed scenic-loop entry and guided morning overlook hike."
+        attributes: { cost: 85, comfort: 3 }
+      false:
+        summary: "Skip the excursion."
+        attributes: { cost: 0, comfort: 0 }
+  reserve:
+    label: "Discretionary Reserve (USD)"
+    type: integer
+    status: open
+    selected: null
+    min: 50
+    max: 250
+    step: 50
+constraints:
+  - "red_rock == true => (local_transit != deuce_pass && transport != bus_rail)"
+  - "lodging == luxury_suite => transport != bus_rail"
+  - "transport.cost + lodging.cost + local_transit.cost + red_rock.cost + reserve + 255 <= 1300"
+  - "transport.comfort + lodging.comfort + local_transit.comfort + red_rock.comfort + 4 >= 10"
+---
+
+# St. Louis to Las Vegas, March 29 to 31, 2022
+
+A solo traveler leaves St. Louis (STL) for Las Vegas (LAS) with a hard ceiling of $1,300. The trip uses <Decision id="transport" /> for the journey and <Decision id="lodging" /> for two nights. Around town, the traveler relies on <Decision id="local_transit" />. The Red Rock option is <Decision id="red_rock" />, and the cash buffer is <Decision id="reserve" />.
+
+Dining is fixed at Mid-Range Strip Bistros, about $85 per day for $255 total and a comfort score of 4. The evening show and Neon Museum tour are left out to keep the budget honest.
+
+## Live Totals
+
+- Estimated total spend: <Value expr="transport.cost + lodging.cost + local_transit.cost + red_rock.cost + reserve + 255" format="$0" />
+- Remaining headroom under $1,300: <Value expr="1300 - (transport.cost + lodging.cost + local_transit.cost + red_rock.cost + reserve + 255)" format="$0" />
+- Comfort score, which must reach at least 10: <Value>transport.comfort + lodging.comfort + local_transit.comfort + red_rock.comfort + 4</Value>
+
+## Binding Rules
+
+Red Rock needs rideshare or a rental car, and it cannot be combined with the 30-hour bus or rail option. The luxury suite also cannot be paired with the bus or rail option.
+
+<When expr="transport == bus_rail">
+The bus and rail combo costs only $150, but 30 hours of transit leaves little daylight in Las Vegas. Red Rock and the luxury suite are both off the table.
+</When>
+
+<When expr="transport == major_flight">
+The major-carrier flight costs $390 and adds the most comfort of any transport option. That is a large share of the budget.
+</When>
+
+<When expr="lodging == fremont_hotel">
+The Fremont hotel keeps lodging at $190 and puts the Fremont Street and Downtown block within walking distance. Reaching the Strip takes extra transit.
+</When>
+
+<When expr="lodging == luxury_suite">
+The luxury suite costs $560 and uses a large part of the budget. That limits the reserve and the other upgrades.
+</When>
+
+<When expr="red_rock == true">
+Red Rock adds $85 and a morning overlook hike. The traveler must have rideshare or a rental car to get there.
+</When>
+
+<When expr="local_transit == deuce_pass">
+The $20 Deuce pass is cheap and covers the Strip and Downtown corridor, but it cannot reach the canyon.
+</When>
+
+## Sightseeing Order
+
+Plan the four blocks in this order: the Strip Landmark Walk and Bellagio Fountains, Fremont Street and Downtown, the Hoover Dam or Desert Overlook, and Evening Entertainment and Dining. The Strip walk and the desert daylight block must both come before the evening block.

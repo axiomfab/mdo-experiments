@@ -1,0 +1,125 @@
+---
+title: "Urban Multi-Stop Meeting Schedule (3 Contacts)"
+version: "0.1.0"
+decisions:
+  order:
+    label: "Meeting Sequence"
+    type: permutation
+    status: locked
+    selected: [kevin, barbara, matthew]
+    rationale: "Kevin leaves the Financial District at 5:30PM, before Barbara and Matthew arrive, so he must come first. Barbara and Matthew overlap from 8:00PM to 8:30PM."
+    items:
+      kevin:
+        label: "Kevin (Financial District)"
+        summary: "Available 11:45AM to 5:30PM. Minimum 45 minutes."
+        attributes:
+          min_minutes: 45
+      barbara:
+        label: "Barbara (Nob Hill)"
+        summary: "Available 6:45PM to 8:30PM. Minimum 30 minutes."
+        attributes:
+          min_minutes: 30
+      matthew:
+        label: "Matthew (The Castro)"
+        summary: "Available 8:00PM to 9:45PM. Minimum 105 minutes, so the meeting must run from 8:00PM to 9:45PM."
+        attributes:
+          min_minutes: 105
+  attend_barbara:
+    label: "Attend Barbara"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Meeting all three friends is the goal. Dropping Barbara frees the Matthew-first ordering."
+  kevin_minutes:
+    label: "Minutes with Kevin"
+    type: integer
+    status: open
+    selected: null
+    min: 45
+    max: 120
+    step: 15
+    rationale: "At least 45 minutes is required. Kevin's long window leaves room for a longer meeting."
+  wait_policy:
+    label: "Morning Buffer Policy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      explore_then_go: 60
+      wait_at_fd: 40
+    rationale: "Decides how the time between 9:00AM and Kevin's 11:45AM start is spent."
+    options:
+      explore_then_go:
+        label: "Explore Alamo Square, then travel"
+        summary: "Leave Alamo Square at 11:28AM and arrive in the Financial District at 11:45AM (17 minute trip)."
+        pros:
+          - "No idle waiting at the first meeting location"
+        attributes:
+          pre_kevin_idle_min: 0
+          travel_min: 17
+      wait_at_fd:
+        label: "Go early and wait in the Financial District"
+        summary: "Leave at 9:00AM, arrive at 9:17AM, and wait until 11:45AM."
+        cons:
+          - "About 148 minutes of idle time"
+        attributes:
+          pre_kevin_idle_min: 148
+          travel_min: 17
+constraints:
+  - "order.kevin before order.barbara"
+  - "order.kevin before order.matthew"
+  - "order.matthew before order.barbara => attend_barbara == false"
+  - "wait_policy == wait_at_fd => kevin_minutes >= 60"
+  - "wait_policy == explore_then_go => kevin_minutes <= 90"
+comments:
+  - id: "rev_r2_1"
+    target: "attend_barbara"
+    author: "reviewer"
+    resolved: false
+    text: "Add a concise operational risk or fallback detail bullet to options under 'attend_barbara' and reflect it in the body prose without modifying locked decision 'order'."
+---
+
+# Urban Multi-Stop Meeting Schedule (3 Contacts)
+
+You arrive at Alamo Square at 9:00AM and want to meet Kevin, Barbara and Matthew. Travel times (minutes):
+
+| From | Financial District | The Castro | Nob Hill | Alamo Square |
+|---|---|---|---|---|
+| Alamo Square | 17 | 8 | 11 | – |
+| Financial District | – | 23 | 8 | 17 |
+| The Castro | 20 | – | 16 | 8 |
+| Nob Hill | 9 | 17 | – | 11 |
+
+## Sequence
+
+The meeting order is <Decision id="order" />. Kevin must come first, and Barbara attendance is <Decision id="attend_barbara" />.
+
+<Constraint expr="order.kevin before order.matthew" />
+
+## Morning
+
+The morning buffer policy is <Decision id="wait_policy" />. The time with Kevin is <Decision id="kevin_minutes" /> minutes. Travel to the first stop takes <Value>wait_policy.travel_min</Value> minutes. Idle time before Kevin is <Value>wait_policy.pre_kevin_idle_min</Value> minutes.
+
+<When expr="wait_policy == explore_then_go">
+Spend the morning around Alamo Square, then leave at 11:28AM to reach Kevin at 11:45AM.
+</When>
+
+<When expr="wait_policy == wait_at_fd">
+Travel to the Financial District right away and wait for Kevin's 11:45AM start.
+</When>
+
+## Evening
+
+<When expr="attend_barbara == true">
+After Kevin, travel 8 minutes to Nob Hill and wait for Barbara's 6:45PM start. Meet her for at least 30 minutes, then travel 17 minutes to The Castro. Meet Matthew from 8:00PM to 9:45PM.
+</When>
+
+<When expr="attend_barbara == false">
+Skip Barbara. After Kevin, go straight to The Castro (23 minutes) and meet Matthew from 8:00PM to 9:45PM. This drops one of the three friends.
+</When>
+
+## Feasibility Notes
+
+- Matthew's 105 minute minimum fills his whole window, so you must be at The Castro by 8:00PM.
+- Matthew ends at 9:45PM, so Barbara cannot follow him. The only ordering that meets all three is Kevin, then Barbara, then Matthew.
+- Under that ordering, Kevin runs 11:45AM to 12:30PM at the minimum length. You reach Nob Hill at 12:38PM and wait until 6:45PM. After Barbara you reach The Castro by about 7:32PM, well before 8:00PM.

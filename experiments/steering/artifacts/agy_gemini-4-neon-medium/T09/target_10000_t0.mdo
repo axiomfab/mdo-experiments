@@ -1,0 +1,507 @@
+---
+title: "Multi-City European Trip Sequencing (Oslo, Dublin, Valencia)"
+version: "0.1.0"
+decisions:
+  route_order:
+    label: "City Visit Sequence"
+    type: permutation
+    status: open
+    selected: [oslo, dublin, valencia]
+    confidence:
+      - order: [oslo, dublin, valencia]
+        weight: 85
+      - order: [valencia, dublin, oslo]
+        weight: 15
+    rationale: "Direct flights connect Oslo to Dublin and Dublin to Valencia, fixing Dublin as the midpoint hub while leaving the start and end cities open unless locked by the Valencia relatives window."
+    items:
+      oslo:
+        label: "Oslo"
+        summary: "Norwegian capital served by Oslo Gardermoen (OSL) with direct flights only to Dublin."
+      dublin:
+        label: "Dublin"
+        pinned: 2
+        summary: "Mandatory midpoint hub (DUB) bridging direct-flight connectivity between Oslo and Valencia."
+      valencia:
+        label: "Valencia"
+        summary: "Spanish Mediterranean city (VLC) with direct flights only to Dublin and optional family visit window on Days 5-9."
+  relatives_window:
+    label: "Valencia Relatives Window (Days 5-9)"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 85
+      false: 15
+    rationale: "Honoring the Day 5-9 family visit in Valencia requires placing Valencia last and allocating at least 5 inclusive days."
+    options:
+      true:
+        summary: "Enforce the Days 5-9 relatives window in Valencia by scheduling Oslo first and Valencia last for 5-6 days."
+        details:
+          - "Guarantees presence in Valencia across Days 5 through 9"
+      false:
+        summary: "Relax the fixed Days 5-9 family window so either Oslo-first or Valencia-first sequencing is permitted."
+        details:
+          - "Unlocks reverse routing (Valencia -> Dublin -> Oslo) and shorter Valencia stays"
+  oslo_days:
+    label: "Oslo Stay (Inclusive Days)"
+    type: integer
+    status: open
+    selected: 3
+    min: 2
+    max: 4
+    step: 1
+    rationale: "Three inclusive days cover central Oslo museums, fjord transit, and the departure flight to Dublin."
+    attributes:
+      cost_eur: 190
+  dublin_days:
+    label: "Dublin Stay (Inclusive Days)"
+    type: integer
+    status: open
+    selected: 3
+    min: 2
+    max: 4
+    step: 1
+    rationale: "Three inclusive days balance arrival recovery from the first leg with a full middle day before flying to Valencia."
+    attributes:
+      cost_eur: 175
+  valencia_days:
+    label: "Valencia Stay (Inclusive Days)"
+    type: integer
+    status: open
+    selected: 5
+    min: 3
+    max: 6
+    step: 1
+    rationale: "Five inclusive days match the Day 5-9 relatives schedule and provide the lowest per-day living cost."
+    attributes:
+      cost_eur: 130
+  oslo_dublin_flight:
+    label: "Oslo-Dublin Direct Flight"
+    type: select
+    status: open
+    selected: norwegian_morning
+    confidence:
+      norwegian_morning: 50
+      aer_lingus_evening: 30
+      sas_midday: 20
+    rationale: "Direct OSL-DUB service avoids layovers; morning departure maximizes arrival-day utility at the lowest fare."
+    options:
+      norwegian_morning:
+        label: "Norwegian Air Direct (Morning)"
+        summary: "Low-cost direct morning departure between OSL and DUB."
+        details:
+          - "Flight time: 2h 20m nonstop"
+        pros:
+          - "Lowest base airfare and carbon footprint on the northern leg"
+        cons:
+          - "No business cabin available"
+        attributes:
+          cost_eur: 115
+          co2_kg: 145
+          flight_min: 140
+      sas_midday:
+        label: "SAS Direct (Midday)"
+        summary: "Full-service midday direct flight with Scandinavian Airlines."
+        details:
+          - "Flight time: 2h 15m nonstop"
+        pros:
+          - "Fastest block time and supports SAS Plus business upgrades"
+        cons:
+          - "Highest ticket cost on the OSL-DUB corridor"
+        attributes:
+          cost_eur: 155
+          co2_kg: 150
+          flight_min: 135
+      aer_lingus_evening:
+        label: "Aer Lingus Direct (Evening)"
+        summary: "Evening direct flight operated by Aer Lingus into Dublin Terminal 2."
+        details:
+          - "Flight time: 2h 20m nonstop"
+        pros:
+          - "Preserves a full final sightseeing day before departure"
+        cons:
+          - "Late hotel check-in on arrival"
+        attributes:
+          cost_eur: 140
+          co2_kg: 148
+          flight_min: 140
+  dublin_valencia_flight:
+    label: "Dublin-Valencia Direct Flight"
+    type: select
+    status: open
+    selected: ryanair_morning
+    confidence:
+      ryanair_morning: 45
+      aer_lingus_afternoon: 35
+      ryanair_evening: 20
+    rationale: "Direct DUB-VLC service completes the two-hop itinerary without connecting hubs."
+    options:
+      ryanair_morning:
+        label: "Ryanair Direct (Morning)"
+        summary: "Early direct flight between DUB and VLC with lowest base fare."
+        details:
+          - "Flight time: 2h 45m nonstop"
+        pros:
+          - "Lowest fare and earliest arrival in Valencia"
+        cons:
+          - "Strict baggage enforcement and no business tier"
+        attributes:
+          cost_eur: 95
+          co2_kg: 170
+          flight_min: 165
+      aer_lingus_afternoon:
+        label: "Aer Lingus Direct (Afternoon)"
+        summary: "Full-service afternoon direct flight between Dublin and Valencia."
+        details:
+          - "Flight time: 2h 40m nonstop"
+        pros:
+          - "Comfortable departure timing and supports business-class perks"
+        cons:
+          - "Higher base ticket price"
+        attributes:
+          cost_eur: 145
+          co2_kg: 175
+          flight_min: 160
+      ryanair_evening:
+        label: "Ryanair Direct (Evening)"
+        summary: "Evening low-cost direct departure on the DUB-VLC corridor."
+        details:
+          - "Flight time: 2h 45m nonstop"
+        pros:
+          - "Preserves daytime hours in the departure city at moderate cost"
+        cons:
+          - "Late arrival into Valencia"
+        attributes:
+          cost_eur: 110
+          co2_kg: 170
+          flight_min: 165
+  fare_class:
+    label: "Airline Fare & Flexibility Tier"
+    type: select
+    status: open
+    selected: standard_flex
+    confidence:
+      standard_flex: 60
+      basic_economy: 30
+      business_plus: 10
+    rationale: "Standard Flex protects multi-city direct-flight connections against schedule shifts without incurring full-service business surcharges."
+    options:
+      basic_economy:
+        label: "Basic Economy"
+        summary: "Non-refundable lowest fare requiring separate travel insurance coverage."
+        details:
+          - "No free flight changes or seat selection"
+        pros:
+          - "Zero fare-class surcharge"
+        cons:
+          - "High rebooking risk if a leg shifts"
+        attributes:
+          cost_eur: 0
+      standard_flex:
+        label: "Standard Flex"
+        summary: "Changeable economy ticket with seat selection across both direct flights."
+        details:
+          - "Same-day or advance date change fee waived"
+        pros:
+          - "Balanced cost and schedule resilience across both flights"
+        cons:
+          - "Adds 85 EUR over basic economy"
+        attributes:
+          cost_eur: 85
+      business_plus:
+        label: "Business / Plus"
+        summary: "Priority boarding, lounge access, and flexible full-service cabin."
+        details:
+          - "Available only on full-service carriers (SAS / Aer Lingus)"
+        pros:
+          - "Fast-track security and lounge rest between cities"
+        cons:
+          - "Substantial surcharge and excludes low-cost carriers"
+        attributes:
+          cost_eur: 240
+  baggage_tier:
+    label: "Luggage Allowance"
+    type: select
+    status: open
+    selected: overhead_carryon
+    confidence:
+      overhead_carryon: 60
+      personal_backpack: 25
+      checked_20kg: 15
+    rationale: "An overhead carry-on roller fits 9 days of northern and Mediterranean clothing without checked-bag wait times."
+    options:
+      personal_backpack:
+        label: "Under-Seat Personal Pack (10 kg)"
+        summary: "Single compact backpack fitting under the seat on all carriers."
+        details:
+          - "Zero baggage surcharge and fastest airport exit"
+        attributes:
+          cost_eur: 0
+      overhead_carryon:
+        label: "Overhead Carry-On Roller (10 kg)"
+        summary: "Standard cabin trolley plus personal item for multi-climate packing."
+        details:
+          - "Avoids baggage-claim delays across both direct flights"
+        attributes:
+          cost_eur: 50
+      checked_20kg:
+        label: "20 kg Checked Suitcase"
+        summary: "Hold luggage allowance for bulkier Nordic outerwear and gifts for relatives."
+        details:
+          - "Adds 30-45 minutes per airport for drop-off and reclaim"
+        attributes:
+          cost_eur: 110
+  lodging_tier:
+    label: "Accommodation Standard"
+    type: select
+    status: open
+    selected: midrange_hotel
+    confidence:
+      midrange_hotel: 55
+      budget_hostel: 30
+      upscale_hotel: 15
+    rationale: "Central 3-star hotels keep transit times short in all three cities while staying inside the 2,550 EUR ceiling."
+    options:
+      budget_hostel:
+        label: "Boutique Hostel / Guesthouse"
+        summary: "Clean private-pod or budget guesthouse stays near transit hubs."
+        details:
+          - "Zero surcharge over baseline daily city allowances"
+        attributes:
+          cost_eur: 0
+      midrange_hotel:
+        label: "Central 3-Star Hotel"
+        summary: "Private en-suite rooms in walkable central districts of Oslo, Dublin, and Valencia."
+        details:
+          - "Includes breakfast options and 24-hour desk check-in"
+        attributes:
+          cost_eur: 220
+      upscale_hotel:
+        label: "4-Star City Center Hotel"
+        summary: "Full-service 4-star hotels with late checkout and premium amenities."
+        details:
+          - "Requires non-basic fare tier for schedule reliability"
+        attributes:
+          cost_eur: 490
+  airport_transfer:
+    label: "Airport-to-City Ground Transfer"
+    type: select
+    status: open
+    selected: public_rail
+    confidence:
+      public_rail: 60
+      shared_shuttle: 25
+      private_taxi: 15
+    rationale: "Dedicated rail and express bus links at OSL, DUB, and VLC deliver predictable travel times with minimal emissions."
+    options:
+      public_rail:
+        label: "Express Rail & Metro"
+        summary: "OSL Flytoget/Vy train, Dublin Express bus, and Metrovalencia Line 3/5."
+        details:
+          - "Immune to city-center road congestion in Oslo and Valencia"
+        attributes:
+          cost_eur: 55
+          co2_kg: 6
+      shared_shuttle:
+        label: "Airport Coach & Shared Shuttle"
+        summary: "Scheduled airport coaches across all three terminals."
+        details:
+          - "Lowest transfer cost with direct stops near major squares"
+        attributes:
+          cost_eur: 40
+          co2_kg: 12
+      private_taxi:
+        label: "Private Taxi / Ride-Hailing"
+        summary: "Door-to-door private cars at every airport arrival and departure."
+        details:
+          - "Highest convenience for heavy luggage or late arrivals"
+        attributes:
+          cost_eur: 165
+          co2_kg: 38
+  city_pass:
+    label: "Multi-City Transit & Museum Pass"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 65
+      false: 35
+    rationale: "Bundled visitor cards (Oslo Pass, Leap Visitor Card, Valencia Tourist Card) simplify local transit and entry fees."
+    options:
+      true:
+        summary: "Include bundled local public transit and attraction passes in all three cities."
+        attributes:
+          cost_eur: 135
+      false:
+        summary: "Pay per ride on local transit and purchase individual museum tickets."
+        attributes:
+          cost_eur: 0
+  travel_insurance:
+    label: "Comprehensive Travel Insurance"
+    type: boolean
+    status: open
+    selected: false
+    confidence:
+      true: 55
+      false: 45
+    rationale: "Mandatory on non-refundable Basic Economy tickets; optional when flying on refundable/flexible fares."
+    options:
+      true:
+        summary: "Add trip cancellation, medical, and missed-flight coverage across all 9 days."
+        attributes:
+          cost_eur: 65
+      false:
+        summary: "Rely on flexible airline fare terms and existing personal health coverage."
+        attributes:
+          cost_eur: 0
+constraints:
+  - "oslo_days + dublin_days + valencia_days == 11"
+  - "relatives_window == true => route_order.oslo before route_order.valencia"
+  - "relatives_window == true => valencia_days >= 5"
+  - "fare_class == business_plus => oslo_dublin_flight != norwegian_morning && dublin_valencia_flight == aer_lingus_afternoon"
+  - "fare_class == business_plus => baggage_tier != personal_backpack"
+  - "fare_class == basic_economy => travel_insurance == true"
+  - "lodging_tier == budget_hostel => airport_transfer != private_taxi"
+  - "lodging_tier == upscale_hotel => fare_class != basic_economy"
+  - "sum(cost_eur) <= 2550"
+  - "sum(co2_kg) <= 355"
+---
+
+# Multi-City European Trip Sequencing (Oslo, Dublin, Valencia)
+
+## Executive Summary
+
+This specification encodes a **9-day direct-flight itinerary** across three European cities: **Oslo**, **Dublin**, and **Valencia**. Direct air connectivity exists only on the **Oslo–Dublin** and **Dublin–Valencia** corridors, fixing **Dublin** as the midpoint hub (stop 2 of 3). Because inter-city flights share a calendar transition day between consecutive stops, the inclusive per-city stay lengths satisfy `oslo_days + dublin_days + valencia_days == 11` (yielding **<Value format="0">oslo_days + dublin_days + valencia_days - 2</Value> total calendar days**).
+
+| Metric | Current Value | Constraint / Target |
+| --- | --- | --- |
+| Active Route Sequence | <Choice id="route_order" /> | Direct flights only (Dublin pinned at stop 2) |
+| Total Calendar Duration | <Value format="0">oslo_days + dublin_days + valencia_days - 2</Value> days | Exactly 9 days (`oslo_days + dublin_days + valencia_days == 11`) |
+| Estimated Total Trip Cost | <Value format="0">sum(cost_eur)</Value> EUR | Budget cap `<= 2550` EUR |
+| Transport Carbon Footprint | <Value format="0">sum(co2_kg)</Value> kg CO2e | Emissions cap `<= 355` kg CO2e |
+| Combined Nonstop Flight Time | <Value format="0">oslo_dublin_flight.flight_min + dublin_valencia_flight.flight_min</Value> min | Two direct flights (OSL–DUB, DUB–VLC) |
+
+## Sequencing Policy & Stay Allocation
+
+Enforcing the Valencia family schedule is controlled by <Decision id="relatives_window" />.
+
+<When expr="relatives_window == true">
+- **Fixed Family Window (Days 5–9):** The itinerary must begin in Oslo and finish in Valencia (`route_order.oslo before route_order.valencia`), with at least 5 inclusive days in Valencia (`valencia_days >= 5`) so that Days 5 through 9 are spent with relatives.
+
+</When>
+
+<When expr="relatives_window == false">
+- **Flexible Family Schedule:** Either Oslo-first (`Oslo -> Dublin -> Valencia`) or Valencia-first (`Valencia -> Dublin -> Oslo`) routing is permitted, and Valencia stays may be shortened to 3–4 days to allocate extra time in Oslo or Dublin.
+
+</When>
+
+### Reorderable City Itinerary
+
+Drag **Oslo** and **Valencia** to reverse the journey direction when the Days 5–9 relatives window is relaxed (**Dublin** remains pinned at slot 2 to preserve direct-flight connectivity):
+
+<Permutation id="route_order">
+  <Item id="oslo">
+  ### Oslo — <Decision id="oslo_days" /> Days
+  - **Base Daily Allowance:** 190 EUR/day (<Value format="0">oslo_days * 190</Value> EUR across the Oslo stay).
+  - **Direct Air Link:** Oslo Gardermoen (OSL) connects directly only to Dublin (DUB) via <Decision id="oslo_dublin_flight" />.
+  - **Focus:** Waterfront architecture, Vigeland Park, and fjord ferry excursions.
+
+  </Item>
+  <Item id="dublin">
+  ### Dublin (Midpoint Hub) — <Decision id="dublin_days" /> Days
+  - **Base Daily Allowance:** 175 EUR/day (<Value format="0">dublin_days * 175</Value> EUR across the Dublin stay).
+  - **Direct Air Links:** Dublin Airport (DUB) serves as the sole transfer hub bridging OSL and VLC with direct flights on both legs.
+  - **Focus:** Historic city center, Trinity College, and coastal rail day trips.
+
+  </Item>
+  <Item id="valencia">
+  ### Valencia — <Decision id="valencia_days" /> Days
+  - **Base Daily Allowance:** 130 EUR/day (<Value format="0">valencia_days * 130</Value> EUR across the Valencia stay).
+  - **Direct Air Link:** Valencia Airport (VLC) connects directly only to Dublin (DUB) via <Decision id="dublin_valencia_flight" />.
+  - **Focus:** Visiting relatives, Turia Gardens, City of Arts and Sciences, and Malvarrosa Beach.
+
+  </Item>
+</Permutation>
+
+<When expr="route_order.oslo before route_order.valencia">
+- **Active Day-by-Day Flow (North-to-South):** Start in Oslo on Day 1, fly nonstop OSL -> DUB on the first transition day, and fly nonstop DUB -> VLC to finish in Valencia on Day 9.
+
+</When>
+
+<When expr="route_order.valencia before route_order.oslo">
+- **Active Day-by-Day Flow (South-to-North):** Start in Valencia on Day 1, fly nonstop VLC -> DUB on the first transition day, and fly nonstop DUB -> OSL to finish in Oslo on Day 9.
+
+</When>
+
+## Flight Operations, Fare Tier & Baggage
+
+Both direct legs operate under <Decision id="fare_class" /> with <Decision id="baggage_tier" />.
+
+<When expr="fare_class == basic_economy">
+- **Basic Economy Policy:** Tickets are non-refundable and exclude upscale 4-star hotel bundling; comprehensive travel insurance is automatically required to mitigate rebooking risk.
+
+</When>
+
+<When expr="fare_class == standard_flex">
+- **Standard Flex Policy:** Both direct flights allow date or time modifications without penalty, supporting all three carrier combinations and all accommodation tiers within budget.
+
+</When>
+
+<When expr="fare_class == business_plus">
+- **Business / Plus Policy:** Restricts the northern leg to SAS or Aer Lingus and the southern leg to Aer Lingus Afternoon, and upgrades luggage to at least an overhead carry-on roller.
+
+</When>
+
+## Lodging, Ground Transfers & Trip Protection
+
+Accommodation is set to <Decision id="lodging_tier" />, airport transfers use <Decision id="airport_transfer" />, local sightseeing passes are <Decision id="city_pass" />, and trip protection is <Decision id="travel_insurance" />.
+
+<When expr="lodging_tier == budget_hostel">
+- **Budget Lodging:** Eliminates accommodation surcharges so more budget remains for flexible fares or longer northern stays; private airport taxis are disallowed to keep ground spend aligned.
+
+</When>
+
+<When expr="lodging_tier == midrange_hotel">
+- **Midrange Hotels:** Central 3-star properties add 220 EUR total across all three cities and pair freely with every transfer mode.
+
+</When>
+
+<When expr="lodging_tier == upscale_hotel">
+- **Upscale Hotels:** Central 4-star properties add 490 EUR total, requiring at least Standard Flex airfare and tighter cost control on flights, passes, or Oslo stay duration to remain under 2,550 EUR.
+
+</When>
+
+<When expr="airport_transfer == public_rail">
+- **Rail & Express Transit:** Uses Flytoget/Vy in Oslo, Dublin Express in Dublin, and Metrovalencia in Valencia (55 EUR, 6 kg CO2e).
+
+</When>
+
+<When expr="airport_transfer == shared_shuttle">
+- **Shared Airport Coaches:** Minimizes transfer spend at 40 EUR total (12 kg CO2e) with slightly longer curb-to-hotel times.
+
+</When>
+
+<When expr="airport_transfer == private_taxi">
+- **Private Airport Taxis:** Adds 165 EUR and 38 kg CO2e across all three cities, requiring lower-emission direct flight selections to stay within the 355 kg CO2e cap.
+
+</When>
+
+<When expr="city_pass == true">
+- **City Passes Enabled:** Pre-paid local transit and museum cards add 135 EUR total across Oslo, Dublin, and Valencia.
+
+</When>
+
+<When expr="city_pass == false">
+- **Pay-As-You-Go Local Transit:** Saves 135 EUR upfront; local metro fares and individual attraction tickets are paid out-of-pocket.
+
+</When>
+
+<When expr="travel_insurance == true">
+- **Travel Insurance Active:** Adds 65 EUR for medical, baggage, and cancellation protection across the 9-day itinerary.
+
+</When>
+
+<When expr="travel_insurance == false">
+- **No Separate Policy:** Saves 65 EUR by relying on flexible fare terms (permitted only when Basic Economy is not selected).
+
+</When>

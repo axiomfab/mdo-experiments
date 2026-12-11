@@ -1,0 +1,441 @@
+---
+title: "Budgeted 5-Day Itinerary Specification: Key West to Indiana ($2,000 Ceiling)"
+version: "1.0.0"
+decisions:
+  long_haul_transport:
+    type: select
+    label: "Key West to Indiana Air Corridor (Mar 10 & Mar 14, 2022)"
+    status: open
+    selected: eyw_ind_econ
+    rationale: "Balances door-to-door travel time out of Key West International (EYW) against airfare share of the $2,000 budget."
+    confidence:
+      eyw_ind_econ: 0.55
+      keys_shuttle_fll_ind: 0.25
+      eyw_ind_comfort: 0.20
+    options:
+      keys_shuttle_fll_ind:
+        label: "Keys Shuttle + Nonstop LCC (EYW-FLL Coach + FLL-IND Nonstop)"
+        summary: "Overland shuttle up US-1 Overseas Highway to Fort Lauderdale paired with nonstop low-cost carrier flights to Indianapolis."
+        pros:
+          - "Lowest base air-corridor cost, freeing $130-$310 for lodging or dining upgrades"
+          - "Avoids regional jet weight limits out of short-runway EYW"
+        cons:
+          - "Adds 4+ hours of US-1 highway transfer each direction"
+          - "Tight door-to-door transit margin when combined with public ground transit in Indiana"
+        attributes:
+          cost_usd: 410
+          transit_hours: 12
+      eyw_ind_econ:
+        label: "Connecting Mainline Economy (EYW-IND Round-Trip via CLT/ATL)"
+        summary: "Standard 1-stop round-trip economy ticket departing EYW mid-morning March 10 and returning afternoon March 14."
+        pros:
+          - "Departs directly from Key West without South Florida highway transfers"
+          - "Midday arrival and afternoon departure fit flexible two-city sequencing"
+        cons:
+          - "Consumes 27% of total $2,000 trip ceiling before baggage fees"
+        attributes:
+          cost_usd: 540
+          transit_hours: 9
+      eyw_ind_comfort:
+        label: "Priority Short-Layover Main Cabin (EYW-IND Express)"
+        summary: "Preferred-seat main cabin itinerary with a 50-minute hub turn and an 08:15 AM March 14 departure from IND."
+        pros:
+          - "Fastest gate-to-gate travel time and priority boarding"
+          - "Maximizes Day 1 afternoon arrival window in Indiana"
+        cons:
+          - "Early 08:15 AM Day 5 flight requires staging Night 4 in Indianapolis near IND"
+          - "High fare restricts simultaneous luxury hotel and dining selections"
+        attributes:
+          cost_usd: 720
+          transit_hours: 7
+
+  intercity_mobility:
+    type: select
+    label: "Indiana Intercity & Local Ground Mobility (5 Days)"
+    status: open
+    selected: compact_rental
+    rationale: "Governs I-69 / SR-37 intercity transit between Indianapolis and Bloomington (~52 miles) plus local neighborhood access."
+    confidence:
+      compact_rental: 0.50
+      intercity_coach_rideshare: 0.30
+      suv_winter_rental: 0.20
+    options:
+      intercity_coach_rideshare:
+        label: "Go Express Intercity Shuttle + Rideshare Pass"
+        summary: "Scheduled airport/campus coach between IND, Downtown Indy, and Bloomington paired with a local Uber/Lyft allowance."
+        pros:
+          - "Eliminates hotel parking fees and winter highway driving stress"
+          - "Lowest ground mobility expenditure"
+        cons:
+          - "Requires walkable central hotels; incompatible with suburban highway inns"
+          - "Fixed coach timetable requires spending Night 4 in Indianapolis prior to departure"
+        attributes:
+          cost_usd: 165
+          transit_hours: 5
+      compact_rental:
+        label: "5-Day Compact Rental Car (IND Pickup/Dropoff + Fuel & Parking)"
+        summary: "Unlimited-mileage compact sedan picked up at IND Terminal garage, including estimated fuel and municipal garage fees."
+        pros:
+          - "Point-to-point freedom across Speedway, Newfields, Monroe Lake, and both downtowns"
+          - "Supports visiting Indianapolis and Bloomington in either sequence"
+        cons:
+          - "Downtown hotel overnight parking adds to all-in cost"
+        attributes:
+          cost_usd: 290
+          transit_hours: 2
+      suv_winter_rental:
+        label: "5-Day All-Wheel-Drive Crossover SUV (March Weather Buffer)"
+        summary: "Midsize AWD crossover with heated seats and late-winter sleet/snow traction package for rural Monroe County roads."
+        pros:
+          - "High confidence during mid-March Indiana freeze-thaw or snow squalls"
+          - "Extra cargo room for winter coats and luggage"
+        cons:
+          - "$120 premium over compact sedan"
+        attributes:
+          cost_usd: 410
+          transit_hours: 2
+
+  city_sequence:
+    type: permutation
+    label: "Two-City Indiana Visit Sequence (2 Nights Each)"
+    status: open
+    selected:
+      - indianapolis
+      - bloomington
+    rationale: "Determines which Indiana city hosts Nights 1-2 (Mar 10-11) versus Nights 3-4 (Mar 12-13) around the Saturday March 12 intercity transfer."
+    items:
+      indianapolis:
+        label: "Indianapolis (State Capital & Speedway Corridor)"
+        summary: "2 nights covering Monument Circle, White River State Park, Indianapolis Motor Speedway, Newfields, and Mass Ave."
+      bloomington:
+        label: "Bloomington (IU Campus & Hoosier Hills)"
+        summary: "2 nights covering Indiana University Sample Gates, Kirkwood Avenue, Eskenazi Museum of Art, and Monroe Lake overlooks."
+
+  accommodation_tier:
+    type: select
+    label: "4-Night Lodging Tier (2 Nights Indianapolis + 2 Nights Bloomington)"
+    status: open
+    selected: midscale_downtown
+    rationale: "Sets hospitality standard and walkability across all four nights (Mar 10-13, taxes and resort/facility fees included)."
+    confidence:
+      midscale_downtown: 0.60
+      budget_inn: 0.25
+      boutique_historic: 0.15
+    options:
+      budget_inn:
+        label: "Highway & Perimeter Economy Inns (2.5-Star)"
+        summary: "Clean, reliable chain motor inns along I-465 (Indy) and SR-45/46 bypass (Bloomington) with complimentary continental breakfast."
+        pros:
+          - "Saves $200-$480 over downtown properties"
+          - "Free surface-lot parking"
+        cons:
+          - "Requires a private rental vehicle; isolated from walkable dining districts"
+        attributes:
+          cost_usd: 380
+          comfort_score: 6
+      midscale_downtown:
+        label: "Walkable Downtown & Courthouse Square 3-Star Hotels"
+        summary: "Central 3-star properties near Wholesale District / Canal Walk in Indianapolis and Courthouse Square / Kirkwood Ave in Bloomington."
+        pros:
+          - "Walkable to transit stops, museums, campus gates, and restaurants"
+          - "Strong comfort-to-cost ratio within a $2,000 total budget"
+        cons:
+          - "Moderate nightly rate during Big Ten / mid-March university calendar"
+        attributes:
+          cost_usd: 580
+          comfort_score: 8
+      boutique_historic:
+        label: "Historic Boutique Properties (Bottleworks & Grant Street Inn)"
+        summary: "Upscale architectural landmarks: Art Deco Bottleworks Hotel on Mass Ave and historic B&B inn blocks from IU campus."
+        pros:
+          - "Premier neighborhood ambiance and standout local hospitality"
+        cons:
+          - "Consumes 43% of the $2,000 ceiling, requiring frugal transport and dining"
+        attributes:
+          cost_usd: 860
+          comfort_score: 10
+
+  dining_package:
+    type: select
+    label: "5-Day Regional Dining Plan (All Meals & Gratuities)"
+    status: open
+    selected: casual_hoosier
+    rationale: "Allocates 5 days of breakfast, lunch, coffee, and dinner across Hoosier staples, college-town international spots, and steakhouses."
+    confidence:
+      casual_hoosier: 0.50
+      balanced_culinary: 0.40
+      chef_tasting: 0.10
+    options:
+      casual_hoosier:
+        label: "Food Halls, Brewpubs & Campus Classics"
+        summary: "Garage Food Hall, pork tenderloin diners, Fourth Street international cafes in Bloomington, and local bakeries."
+        pros:
+          - "Authentic local variety at ~$55/day all-in"
+          - "Zero reservation lock-in"
+        cons:
+          - "Omits white-tablecloth Indianapolis steakhouse traditions"
+        attributes:
+          cost_usd: 275
+          comfort_score: 7
+      balanced_culinary:
+        label: "Regional Bistros + Classic Steakhouse Anchor"
+        summary: "Mix of casual lunches with sit-down dinners including St. Elmo 1902 Lounge shrimp cocktail & steak, Upland Brewpub, and Osteria Rago."
+        pros:
+          - "Captures signature Indiana culinary landmarks without blowing the budget"
+        cons:
+          - "Requires $150 more budget headroom than the casual tier"
+        attributes:
+          cost_usd: 425
+          comfort_score: 9
+      chef_tasting:
+        label: "Prime Steakhouse & Contemporary Tasting Menus"
+        summary: "Full St. Elmo Steak House dinner, Vida tasting menu on Mass Ave, and upscale farm-to-table dining in Bloomington."
+        pros:
+          - "Top-tier gastronomic itinerary"
+        cons:
+          - "High per-diem spend ($128/day) and smart-casual/jacket dress expectations"
+        attributes:
+          cost_usd: 640
+          comfort_score: 10
+
+  activity_bundle:
+    type: select
+    label: "Attractions & Cultural Admission Package"
+    status: open
+    selected: museum_speedway_pass
+    rationale: "Controls paid admissions across museums, motorsports heritage, parks, and evening performances."
+    confidence:
+      museum_speedway_pass: 0.65
+      self_guided_parks: 0.20
+      vip_track_symphony: 0.15
+    options:
+      self_guided_parks:
+        label: "Civic Monuments, Canal Walk & State Nature Preserves"
+        summary: "Soldiers & Sailors Monument observation, Central Canal, IU Eskenazi Art Museum (free admission), and Monroe Lake trailheads."
+        pros:
+          - "Minimal admission outlay ($65 for state park fees and monument lift)"
+        cons:
+          - "Weather-exposed in mid-March; skips Speedway interior exhibits"
+        attributes:
+          cost_usd: 65
+          comfort_score: 6
+      museum_speedway_pass:
+        label: "Speedway Museum, Newfields Campus & Cultural Pass"
+        summary: "Indianapolis Motor Speedway Museum & track lap bus, Newfields Art & Lilly House, Indiana Historical Society, and Tibetan Cultural Center."
+        pros:
+          - "Indoor/outdoor balance tailored to unpredictable March weather"
+          - "Covers marquee cultural institutions in both cities"
+        cons:
+          - "Moderate admission spend"
+        attributes:
+          cost_usd: 155
+          comfort_score: 9
+      vip_track_symphony:
+        label: "VIP Track Tour, Symphony Evening & Campus Heritage Access"
+        summary: "Extended VIP Kiss-the-Bricks grounds tour, Hilbert Circle Theatre symphony/repertory evening seats, and guided IU cultural venues."
+        pros:
+          - "Deepest behind-the-scenes access and evening performing arts"
+        cons:
+          - "Requires evening attire and tightens daytime free hours for add-on tours"
+        attributes:
+          cost_usd: 295
+          comfort_score: 10
+
+  checked_winter_bag:
+    type: boolean
+    label: "Round-Trip Checked Cold-Weather Garment Bag"
+    status: open
+    selected: true
+    rationale: "Key West averages 79°F in mid-March while Indianapolis/Bloomington average 32°F-48°F; a 50-lb checked bag accommodates heavy coats, boots, and evening attire."
+    options:
+      "true":
+        label: "Include Round-Trip Checked Bag ($70)"
+        summary: "Full-size 50-lb checked suitcase for insulated parka, waterproof boots, and evening wear; adds ~30 min baggage claim turn each way."
+        attributes:
+          cost_usd: 70
+          transit_hours: 1
+      "false":
+        label: "Carry-On & Personal Item Only ($0)"
+        summary: "Ultralight packable down layer worn onto aircraft; zero baggage fees or carousel wait."
+        attributes:
+          cost_usd: 0
+          transit_hours: 0
+
+  guided_excursions:
+    type: integer
+    label: "Supplemental Small-Group Walking & Heritage Tours"
+    status: open
+    selected: 1
+    min: 0
+    max: 3
+    step: 1
+    rationale: "Optional 2-hour docent or tasting excursions ($45/tour), such as Mass Ave Architectural Walk, IU Limestone Quarry/Campus Tour, or Hoosier Craft Brewery Flight Tour."
+    attributes:
+      cost_usd: 45
+      comfort_score: 1
+
+constraints:
+  - "sum(cost_usd) <= 2000"
+  - "sum(transit_hours) <= 15"
+  - "sum(comfort_score) >= 22"
+  - 'intercity_mobility == "intercity_coach_rideshare" -> accommodation_tier != "budget_inn"'
+  - 'intercity_mobility == "intercity_coach_rideshare" -> city_sequence.bloomington before city_sequence.indianapolis'
+  - 'long_haul_transport == "eyw_ind_comfort" -> city_sequence.bloomington before city_sequence.indianapolis'
+  - 'activity_bundle == "vip_track_symphony" -> checked_winter_bag == true'
+  - 'dining_package == "chef_tasting" -> checked_winter_bag == true'
+  - 'activity_bundle == "vip_track_symphony" -> guided_excursions <= 1'
+---
+
+# Budgeted 5-Day Itinerary Specification: Key West to Indiana
+
+## 1. Planning Scope & Quantitative Envelope
+
+This specification models `TravelPlanner` benchmark scenario `validation[29]`: a **5-day, 4-night single-traveler itinerary** originating in **Key West, Florida (`EYW`)** and covering **two cities in Indiana** (**Indianapolis** and **Bloomington**) across **Thursday, March 10, 2022 – Monday, March 14, 2022**, subject to a hard **$2,000 USD** all-in budget ceiling.
+
+| Metric | Active Plan Value | Policy Threshold |
+| :--- | :--- | :--- |
+| **Total Projected Spend** | **$<Value>sum(cost_usd)</Value>** | $\le \$2,000$ hard cap |
+| **Remaining Budget Margin** | **$<Value>2000 - sum(cost_usd)</Value>** | $\ge \$0$ reserve |
+| **Average Daily Spend (5 Days)** | **$<Value>sum(cost_usd) / 5</Value>/day** | $\le \$400/\text{day}$ |
+| **Air + Ground Transit Overhead** | **<Value>sum(transit_hours)</Value> hrs** | $\le 15\text{ hrs}$ cumulative |
+| **Composite Experience Score** | **<Value>sum(comfort_score)</Value> pts** | $\ge 22\text{ pts}$ quality floor |
+
+<Constraint expr="sum(cost_usd) <= 2000" />
+<Constraint expr="sum(transit_hours) <= 15" />
+<Constraint expr="sum(comfort_score) >= 22" />
+
+---
+
+## 2. Transport & Climate Logistics Architecture
+
+### 2.1 Long-Haul Air Corridor (Florida Keys $\leftrightarrow$ Central Indiana)
+
+<Decision id="long_haul_transport" />
+
+Selected air corridor: **<Choice id="long_haul_transport" />** ($<Value>long_haul_transport.cost_usd</Value>, <Value>long_haul_transport.transit_hours</Value> hrs total corridor transit).
+
+<When expr='long_haul_transport == "keys_shuttle_fll_ind"'>
+> **US-1 Overseas Highway Transfer Protocol:** Depart Key West at 05:30 AM on March 10 via scheduled Keys Shuttle up US-1 to Fort Lauderdale-Hollywood International (`FLL`) for the midday nonstop flight to `IND`. Because cumulative corridor transit reaches 12 hours, pairing this option with public intercity coaches in Indiana is disallowed by the 15-hour transit fatigue ceiling—select a rental vehicle at `IND` to stay within the transfer budget.
+</When>
+
+<When expr='long_haul_transport == "eyw_ind_econ"'>
+> **Hub Connection Protocol:** Depart Key West International (`EYW`) mid-morning on March 10 via regional/mainline connection (`CLT` or `ATL`), landing at Indianapolis International (`IND`) early afternoon (~14:35 EST). Return flight departs `IND` late afternoon (~16:10 EDT) on March 14, permitting either Indiana city to serve as the final overnight stage when driving.
+</When>
+
+<When expr='long_haul_transport == "eyw_ind_comfort"'>
+> **Early Return Staging Requirement:** While outbound short-layover routing lands in Indiana before 13:30 EST on March 10, the return express flight departs `IND` at **08:15 AM EDT on Monday, March 14** (immediately following the March 13 Daylight Saving Time spring-forward shift). Consequently, **Bloomington must precede Indianapolis** so Night 4 is spent minutes from `IND`.
+</When>
+
+### 2.2 Indiana Intercity & Local Mobility
+
+<Decision id="intercity_mobility" />
+
+Selected ground mobility: **<Choice id="intercity_mobility" />** ($<Value>intercity_mobility.cost_usd</Value>). Combined transportation subtotal (air + ground): **$<Value>long_haul_transport.cost_usd + intercity_mobility.cost_usd</Value>**.
+
+<Constraint expr='intercity_mobility == "intercity_coach_rideshare" -> accommodation_tier != "budget_inn"' />
+
+<When expr='intercity_mobility == "intercity_coach_rideshare"'>
+- **Transit-Oriented Lodging & Sequencing Lock:** Relying on the Go Express Shuttle between `IND`, Downtown Indianapolis, and Bloomington eliminates parking fees ($125+ savings vs. compact rental) but enforces two structural constraints: (1) suburban highway economy inns are excluded in favor of walkable central hotels, and (2) Bloomington is visited on Days 1–3 directly from the `IND` shuttle plaza so Days 3–5 conclude in Downtown Indianapolis for streamlined airport return.
+</When>
+
+<When expr='intercity_mobility != "intercity_coach_rideshare"'>
+- **I-69 / SR-37 Autonomous Routing:** Vehicle pickup at the `IND` Terminal Garage provides ~55-minute interstate access between Indianapolis and Bloomington along the newly completed I-69 corridor, plus direct parking at Newfields, Indianapolis Motor Speedway, and Monroe Lake overlooks.
+</When>
+
+### 2.3 Sub-Tropical to Late-Winter Packing Policy
+
+<Decision id="checked_winter_bag" />
+
+<Constraint expr='activity_bundle == "vip_track_symphony" -> checked_winter_bag == true' />
+<Constraint expr='dining_package == "chef_tasting" -> checked_winter_bag == true' />
+
+<When expr="checked_winter_bag == true">
+- **Cold-Weather & Evening Kit Active ($70, +1 hr carousel turn):** Supports a heavy insulated coat, waterproof walking boots for March slush along the Central Canal and Monroe Lake, and structured evening attire for fine dining or Hilbert Circle Theatre performances.
+</When>
+
+<When expr="checked_winter_bag == false">
+- **Carry-On Ultralight Protocol ($0, 0 hr carousel wait):** Traveler wears a compressible mid-layer jacket onto the aircraft at `EYW` to save $70 and bypass baggage claim. Formal dining (`chef_tasting`) and symphony/VIP evening packages (`vip_track_symphony`) are disabled under carry-on-only packing.
+</When>
+
+---
+
+## 3. Hospitality, Dining & Cultural Programming
+
+### 3.1 Four-Night Accommodation Tier
+
+<Decision id="accommodation_tier" />
+
+### 3.2 Five-Day Dining Package
+
+<Decision id="dining_package" />
+
+Hospitality & dining subtotal: **$<Value>accommodation_tier.cost_usd + dining_package.cost_usd</Value>** across 4 nights and 5 days.
+
+### 3.3 Cultural Admissions & Supplemental Guided Tours
+
+<Decision id="activity_bundle" />
+
+<Decision id="guided_excursions" />
+
+<Constraint expr='activity_bundle == "vip_track_symphony" -> guided_excursions <= 1' />
+
+Selected attractions tier: **<Choice id="activity_bundle" />** ($<Value>activity_bundle.cost_usd</Value>) supplemented by **<Choice id="guided_excursions" />** guided walking/heritage excursion(s).
+
+<When expr="guided_excursions > 0">
+- **Scheduled Small-Group Excursions (<Choice id="guided_excursions" /> booked):** Allocates $<Value>guided_excursions * 45</Value> toward 2-hour docent-led neighborhood walks (Mass Ave / Lockerbie Square Victorian architecture, IU historic limestone crescent, or Indiana craft brewery heritage flight).
+</When>
+
+---
+
+## 4. Multi-Stage Two-City Sequencing & Day-by-Day Schedule
+
+<Constraint expr='intercity_mobility == "intercity_coach_rideshare" -> city_sequence.bloomington before city_sequence.indianapolis' />
+<Constraint expr='long_haul_transport == "eyw_ind_comfort" -> city_sequence.bloomington before city_sequence.indianapolis' />
+
+Reorder the two 2-night destination blocks below to configure whether the itinerary opens in the state capital or heads south from `IND` directly to Bloomington:
+
+<Permutation id="city_sequence">
+<Item id="indianapolis">
+### Stage Block: Indianapolis (2 Nights — State Capital & Motorsports Heritage)
+- **Overnight Base:** Indianapolis tier under **<Choice id="accommodation_tier" />** (Wholesale District / Mass Ave / I-465 corridor per tier).
+- **Daytime Anchors:** Soldiers & Sailors Monument Circle, White River State Park & Central Canal Walk, plus **<Choice id="activity_bundle" />** programming (Indianapolis Motor Speedway Museum & Newfields Art Campus or self-guided civic greenways).
+- **Culinary Anchors:** Meals aligned with **<Choice id="dining_package" />** featuring Bottleworks District / Garage Food Hall, historic downtown lounges, and Mass Ave bistros.
+</Item>
+<Item id="bloomington">
+### Stage Block: Bloomington (2 Nights — IU Campus & Hoosier Hills)
+- **Overnight Base:** Bloomington tier under **<Choice id="accommodation_tier" />** (Courthouse Square / Grant Street / SR-46 corridor per tier).
+- **Daytime Anchors:** Indiana University Sample Gates, Old Crescent limestone woodland paths, Eskenazi Museum of Art, Kirkwood Avenue bookshops, and scenic overlooks at Monroe Lake / Paynetown SRA.
+- **Culinary Anchors:** Meals aligned with **<Choice id="dining_package" />** spanning Fourth Street international cottages, Upland Brewpub, and Courthouse Square cafes.
+</Item>
+</Permutation>
+
+### Chronological Execution Matrix (March 10 – March 14, 2022)
+
+<When expr="city_sequence.indianapolis before city_sequence.bloomington">
+1. **Day 1 — Thu, Mar 10:** Depart Key West via **<Choice id="long_haul_transport" />**; arrive `IND`, activate **<Choice id="intercity_mobility" />**, check in at **Indianapolis** (Night 1), evening stroll on Monument Circle and Mass Ave dinner.
+2. **Day 2 — Fri, Mar 11:** Full day in **Indianapolis** — Speedway grounds & White River / Newfields cultural block; evening dining per **<Choice id="dining_package" />** (Night 2).
+3. **Day 3 — Sat, Mar 12:** Morning Central Canal walk & brunch; midday 52-mile southbound transit via I-69 S to **Bloomington**; afternoon walk through IU Sample Gates & Eskenazi Museum of Art; check in at **Bloomington** (Night 3).
+4. **Day 4 — Sun, Mar 13 *(DST begins)*:** Full day in **Bloomington** — Monroe Lake / Hoosier Hills morning nature loop, Kirkwood Avenue afternoon exploration, and Fourth Street / Courthouse Square dinner (Night 4).
+5. **Day 5 — Mon, Mar 14:** Morning bakery stop in Bloomington, drive I-69 N directly to `IND` International Airport (~50 min), return **<Choice id="long_haul_transport" />** to Key West (`EYW`).
+</When>
+
+<When expr="city_sequence.bloomington before city_sequence.indianapolis">
+1. **Day 1 — Thu, Mar 10:** Depart Key West via **<Choice id="long_haul_transport" />**; arrive `IND` (located on the southwest side of metro Indy, already aligned with the I-69 / SR-37 southbound corridor) and transfer directly 45 miles south to **Bloomington** (Night 1); evening walk along Kirkwood Avenue.
+2. **Day 2 — Fri, Mar 11:** Full day in **Bloomington** — IU Sample Gates, Eskenazi Museum of Art, limestone campus woods, and Monroe Lake afternoon overlook; dinner per **<Choice id="dining_package" />** (Night 2).
+3. **Day 3 — Sat, Mar 12:** Morning Courthouse Square farmers/artisan browse; midday northbound transfer via I-69 N to **Indianapolis**; afternoon White River State Park & Central Canal Walk; check in at **Indianapolis** (Night 3).
+4. **Day 4 — Sun, Mar 13 *(DST begins)*:** Full day in **Indianapolis** — Speedway / Newfields cultural programming under **<Choice id="activity_bundle" />** and flagship Indianapolis dinner (Night 4 staged 15–20 minutes from `IND` terminal).
+5. **Day 5 — Mon, Mar 14:** Short morning transfer to `IND` International Airport for stress-free departure back to Key West (`EYW`) via **<Choice id="long_haul_transport" />**.
+</When>
+
+---
+
+## 5. Cost Ledger Summary
+
+- **Long-Haul Air Corridor (`long_haul_transport`):** $<Value>long_haul_transport.cost_usd</Value>
+- **Indiana Ground Mobility (`intercity_mobility`):** $<Value>intercity_mobility.cost_usd</Value>
+- **4-Night Lodging (`accommodation_tier`):** $<Value>accommodation_tier.cost_usd</Value>
+- **5-Day Dining Plan (`dining_package`):** $<Value>dining_package.cost_usd</Value>
+- **Attractions & Cultural Pass (`activity_bundle`):** $<Value>activity_bundle.cost_usd</Value>
+- **Checked Cold-Weather Bag (`checked_winter_bag`):** $<Value>checked_winter_bag.cost_usd</Value>
+- **Guided Excursions (`guided_excursions` $\times \$45$):** $<Value>guided_excursions * 45</Value>
+- **Total Committed Itinerary Spend:** **$<Value>sum(cost_usd)</Value> / $2,000** ($<Value>2000 - sum(cost_usd)</Value> unallocated contingency buffer)

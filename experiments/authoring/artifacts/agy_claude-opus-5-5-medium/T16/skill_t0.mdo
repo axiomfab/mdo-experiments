@@ -1,0 +1,412 @@
+---
+title: "Equipment-Free Home Hypertrophy & Strength Program (6 Days/Week)"
+version: "0.1.0"
+decisions:
+  split:
+    label: "Weekly Training Split"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      upper_lower: 50
+      ppl: 35
+      full_body: 15
+    rationale: "All three splits train every muscle at least twice per week across 6 sessions. Upper/Lower trains each muscle three times a week with moderate per-session volume, which suits bodyweight loading, where each session's stimulus is limited by how hard the exercise variations are."
+    options:
+      upper_lower:
+        label: "Upper / Lower ×3"
+        summary: "Alternating upper-body and lower-body days, three of each per week."
+        details:
+          - "Each muscle trained 3× per week"
+          - "About 6–7 exercises per session"
+        pros:
+          - "High frequency suits bodyweight work, where volume per session is limited"
+          - "Legs get three dedicated sessions, which helps compensate for no external load"
+        cons:
+          - "Upper days must fit chest, back, shoulders, and arms into one session"
+        attributes:
+          weekly_hits: 3
+          base_minutes: 60
+          exercises_per_session: 7
+      ppl:
+        label: "Push / Pull / Legs ×2"
+        summary: "Classic bodybuilding rotation run twice per week."
+        details:
+          - "Each muscle trained 2× per week"
+          - "About 6 exercises per session, focused on one movement family"
+        pros:
+          - "Highest per-muscle volume in each session, with deep local fatigue"
+          - "Clear session identity makes progression easy to track"
+        cons:
+          - "Exactly meets the minimum of 2× per week, with no margin for missed days"
+          - "Pull days are the hardest to load without a bar or equipment"
+        attributes:
+          weekly_hits: 2
+          base_minutes: 60
+          exercises_per_session: 6
+      full_body:
+        label: "Full Body ×6 (Heavy/Medium/Light Waves)"
+        summary: "Every session trains every muscle, with rotating intensity emphasis."
+        details:
+          - "Each muscle trained 6× per week at lower per-session volume"
+          - "About 8 exercises per session"
+        pros:
+          - "Maximum frequency and practice for hard skill-based progressions"
+        cons:
+          - "Longest sessions; recovery management is critical"
+          - "Low per-muscle volume in each session can limit local hypertrophy"
+        attributes:
+          weekly_hits: 6
+          base_minutes: 75
+          exercises_per_session: 8
+  rest_day:
+    label: "Rest Day Placement"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      end_of_week: 60
+      mid_week: 40
+    options:
+      end_of_week:
+        label: "Days 1–6 On, Day 7 Off"
+        summary: "Six consecutive training days followed by a single full rest day."
+        pros:
+          - "Simple to schedule around a weekly calendar"
+        cons:
+          - "Fatigue accumulates over six straight days"
+      mid_week:
+        label: "Days 1–3 On, Day 4 Off, Days 5–7 On"
+        summary: "Rest day splits the week into two three-day blocks."
+        pros:
+          - "Resets fatigue halfway through the week, so session quality stays higher"
+        cons:
+          - "Rest day may clash with a weekend-based schedule"
+  progression_model:
+    label: "Primary Progression Model"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mechanical_drop: 45
+      rep_ladder: 35
+      tempo_tut: 20
+    rationale: "Without external load, overload must come from harder leverage, more reps, or longer time under tension."
+    options:
+      mechanical_drop:
+        label: "Leverage Progressions + Mechanical Drop Sets"
+        summary: "Climb a ladder of harder variations, e.g. incline push-up → push-up → deficit → archer → pseudo-planche."
+        details:
+          - "Keep working sets in the 6–15 rep range by moving up a variation once you hit 15 reps"
+          - "Final set: drop to an easier variation immediately and continue to failure"
+        pros:
+          - "Closest bodyweight equivalent to adding load, so it drives strength best"
+        cons:
+          - "Requires learning several progression ladders"
+        attributes:
+          extra_minutes: 5
+          strength_bias: 3
+      rep_ladder:
+        label: "Double Progression (Reps → Variation)"
+        summary: "Add reps each week within 8–20, then move to the next variation."
+        details:
+          - "Track reps per set; take every set to 0–2 reps in reserve (RIR)"
+        pros:
+          - "Simplest to run and track"
+        cons:
+          - "High-rep sets get fatiguing on the cardiovascular system before the muscle fails"
+        attributes:
+          extra_minutes: 0
+          strength_bias: 2
+      tempo_tut:
+        label: "Tempo & Time-Under-Tension Overload"
+        summary: "Slow 4-second eccentrics, 1–2 second paused stretch, and 1.5-rep (1¼) patterns."
+        details:
+          - "Target 40–70 seconds of time under tension per set"
+        pros:
+          - "Makes easy variations very hard; excellent hypertrophy stimulus"
+        cons:
+          - "Slower sessions; less transfer to maximal strength"
+        attributes:
+          extra_minutes: 15
+          strength_bias: 1
+  back_row_method:
+    label: "Horizontal Pull Method (No Bar)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      table_row: 55
+      towel_door_row: 30
+      floor_pulls: 15
+    rationale: "Back, rear delts, and biceps are the hardest muscles to load without a pull-up bar."
+    options:
+      table_row:
+        label: "Inverted Rows Under a Sturdy Table"
+        summary: "Lie under a solid dining table, grip the edge, and row your chest to it."
+        details:
+          - "Elevate your feet on a chair to progress; use an underhand grip to bias the biceps"
+        pros:
+          - "True loaded horizontal pull, scalable to near bodyweight"
+        cons:
+          - "Requires a heavy, stable table; check it will not tip"
+        attributes:
+          back_stimulus: 3
+      towel_door_row:
+        label: "Towel Door Rows"
+        summary: "Loop a towel around both handles of a closed, latched door and lean back to row."
+        details:
+          - "Walk your feet closer to the door to increase difficulty"
+        pros:
+          - "Needs only a towel and a solid door"
+        cons:
+          - "Load is capped by how far you can lean; grip can limit sets"
+        attributes:
+          back_stimulus: 2
+      floor_pulls:
+        label: "Prone Floor Pulls & Isometric Rows"
+        summary: "Prone Y-T-W raises, sliding floor pulls on a towel, and maximal self-resisted isometric rows."
+        pros:
+          - "Zero setup; can be done anywhere"
+        cons:
+          - "Weakest lat stimulus; relies on isometric intent"
+        attributes:
+          back_stimulus: 1
+  hamstring_method:
+    label: "Hamstring Curl Method"
+    type: select
+    status: open
+    selected: null
+    options:
+      nordic_curl:
+        label: "Nordic Curls (Feet Anchored Under a Couch)"
+        summary: "Eccentric-focused knee flexion with your heels anchored under a sofa or bed."
+        pros:
+          - "One of the strongest hamstring hypertrophy stimuli available"
+        cons:
+          - "Very hard; start with eccentric-only reps and a hand push-off"
+        attributes:
+          difficulty: 3
+      sliding_leg_curl:
+        label: "Towel Sliding Leg Curls"
+        summary: "Bridge position with heels on towels on a smooth floor, curling heels toward glutes."
+        pros:
+          - "Scalable from two legs to single-leg"
+        attributes:
+          difficulty: 2
+      single_leg_rdl:
+        label: "Single-Leg RDLs + Hamstring Bridges"
+        summary: "Hip-hinge emphasis with long-lever, heel-elevated bridges."
+        cons:
+          - "Weaker knee-flexion stimulus"
+        attributes:
+          difficulty: 1
+  include_isometrics:
+    label: "Add Loaded Isometric Holds"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      "true":
+        summary: "Add one 30–45 second maximal-intent hold per muscle group at the hardest joint angle."
+      "false":
+        summary: "Dynamic reps only."
+  session_minutes:
+    label: "Session Length (minutes)"
+    type: integer
+    status: open
+    selected: null
+    min: 45
+    max: 90
+    step: 15
+  sets_per_exercise:
+    label: "Working Sets per Exercise"
+    type: integer
+    status: open
+    selected: null
+    values: [3, 4, 5]
+  block_order:
+    label: "Session Block Order"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [main_compound, secondary, isolation, core]
+        weight: 70
+      - order: [core, main_compound, secondary, isolation]
+        weight: 30
+    items:
+      main_compound:
+        label: "Main Compound Progression"
+        summary: "Hardest variation of the day, done fresh (e.g. archer push-up, pistol progression)."
+      secondary:
+        label: "Secondary Compound"
+        summary: "Second multi-joint movement for the same or a complementary muscle group."
+      isolation:
+        label: "Isolation & Small Muscles"
+        summary: "Arms, lateral and rear delts, calves, tibialis, forearms."
+      core:
+        label: "Abs & Core Block"
+        summary: "Daily ab and core training, 2–3 exercises."
+constraints:
+  - "split.base_minutes + progression_model.extra_minutes <= session_minutes"
+  - "sets_per_exercise * 15 <= session_minutes"
+  - "split.weekly_hits >= 2"
+  - "block_order.main_compound before block_order.isolation"
+  - "block_order.secondary before block_order.isolation"
+  - "progression_model == tempo_tut => include_isometrics == false"
+  - "split == full_body => sets_per_exercise <= 4"
+  - "split == ppl => back_row_method != floor_pulls"
+---
+
+# Equipment-Free Home Hypertrophy & Strength Program
+
+**Goal:** maximum muscle gain and strength. You train **6 days per week with 1 rest day**, using no equipment, no pull-up bar, and **no cardio**. Abs and core are trained **in every session**. Every muscle is trained **at least twice per week**.
+
+## 1. Program Architecture
+
+- **Split:** <Decision id="split" />. Each muscle is trained <Value expr="split.weekly_hits" /> times per week.
+- **Rest day:** <Decision id="rest_day" />
+- **Progression model:** <Decision id="progression_model" />
+- **Horizontal pull (back):** <Decision id="back_row_method" />
+- **Hamstring curl:** <Decision id="hamstring_method" />
+- **Loaded isometric holds:** <Decision id="include_isometrics" />
+- **Session length:** <Decision id="session_minutes" /> minutes. The split and progression model need at least <Value expr="split.base_minutes + progression_model.extra_minutes" /> minutes.
+- **Working sets per exercise:** <Decision id="sets_per_exercise" />. At about 15 minutes per exercise slot, this takes <Value expr="sets_per_exercise * 15" /> minutes.
+- **Exercises per session:** about <Value expr="split.exercises_per_session" />
+
+<Constraint expr="split.base_minutes + progression_model.extra_minutes <= session_minutes" />
+
+### Universal Hypertrophy Rules
+
+1. **Effort:** take every working set to 0–2 reps in reserve (RIR). The final set of each exercise goes to technical failure.
+2. **Rep range:** 6–20 reps. If you can do more than 20 reps cleanly, the variation is too easy, so progress it.
+3. **Rest between sets:** 90–150 seconds for compounds and 60–90 seconds for isolation work. Short rests are *not* used as cardio.
+4. **Tempo baseline:** 2–3 second lowering phase, a 1-second pause in the stretched position, and a controlled lift.
+5. **Logging:** record the variation, reps, and RIR for every set. Beat last week's log in at least one variable.
+
+## 2. Session Structure
+
+Every session runs its blocks in this order:
+
+<Decision id="block_order" />
+
+<Constraint expr="block_order.main_compound before block_order.isolation" />
+
+<When expr="block_order.core.pos == 1">
+**Core first:** use it as a heavy priority block, not a light warm-up. Do 3 sets of hard anti-extension work (ab wheel substitute: towel rollouts). Keep it to about 8 minutes so you are not pre-fatigued for the compounds.
+</When>
+
+<When expr="block_order.core.pos == 2 || block_order.core.pos == 3">
+**Core in the middle:** use the core block as an active rest between the compound and isolation blocks.
+</When>
+
+<When expr="block_order.core.pos == 4">
+**Core as finisher:** finish every session with 2–3 ab and core exercises, 2–3 sets each, taken close to failure.
+</When>
+
+**Warm-up (5 minutes, not cardio):** joint circles, 2 easy ramp-up sets of the first compound, and scapular push-ups.
+
+## 3. Weekly Schedule
+
+<When expr="rest_day == end_of_week">
+**Calendar:** Days 1–6 are training days and Day 7 is the full rest day.
+</When>
+
+<When expr="rest_day == mid_week">
+**Calendar:** Days 1–3 are training days, Day 4 is the rest day, and Days 5–7 are training days. In the tables below, "Day 4–6" shift to calendar days 5–7.
+</When>
+
+<When expr="split == upper_lower">
+### Upper / Lower ×3
+
+| Session | Focus | Main Compound | Secondary | Isolation |
+|---|---|---|---|---|
+| Day 1 | Upper A (horizontal) | Deficit / archer push-ups | Horizontal row (see method) | Pike lateral leans, towel biceps curls, bench dips |
+| Day 2 | Lower A (quad) | Bulgarian split squats (rear foot on couch) | Shrimp squat or pistol progression | Sissy squats, single-leg calf raises, tib raises |
+| Day 3 | Upper B (vertical) | Pike → elevated pike → wall handstand push-ups | Floor/towel pulls + reverse snow angels | Diamond push-ups, prone Y-T-W, towel wringing (forearms) |
+| Day 4 | Lower B (hinge) | Hamstring curl (see method) | Single-leg hip thrusts (shoulders on couch) | Copenhagen planks, side-lying abductions, calf raises |
+| Day 5 | Upper C (mixed) | Pseudo-planche push-ups | Horizontal row, underhand grip | Overhead triceps extensions on a wall, isometric curls, neck isometrics |
+| Day 6 | Lower C (mixed) | Skater squats | Single-leg RDL + glute bridge | Reverse Nordics, seated tib raises, calf raises |
+</When>
+
+<When expr="split == ppl">
+### Push / Pull / Legs ×2
+
+| Session | Main Compound | Secondary | Isolation |
+|---|---|---|---|
+| Push A / Push B | Archer push-ups / elevated pike push-ups | Chair dips / pseudo-planche push-ups | Diamond push-ups, lateral raise isometrics against a wall, triceps wall extensions |
+| Pull A / Pull B | Horizontal row (see method), overhand / underhand grip | Reverse snow angels, prone Y-T-W | Towel biceps curls, rear-delt towel pull-aparts, fingertip holds, neck isometrics |
+| Legs A / Legs B | Bulgarian split squats / pistol progression | Hamstring curl (see method) / single-leg hip thrusts | Sissy squats, Copenhagen planks, calf raises, tib raises |
+
+Order: Push A, Pull A, Legs A, Push B, Pull B, Legs B.
+</When>
+
+<When expr="split == full_body">
+### Full Body ×6 (Wave Loading)
+
+Rotate the intensity: **Heavy** (Days 1 and 4: hardest variation, 6–10 reps), **Medium** (Days 2 and 5: 10–15 reps), **Light/Pump** (Days 3 and 6: 15–20 reps, tempo).
+
+Each session includes one push, one horizontal pull, one squat pattern, one hinge or curl, one arm superset, calves or tibialis, and the core block.
+</When>
+
+## 4. Branch-Specific Exercise Details
+
+<When expr="back_row_method == table_row">
+**Table rows:** progress from bent-knee rows → straight legs → feet elevated → single-arm assisted. Use an underhand grip on at least one session per week to load the biceps.
+</When>
+
+<When expr="back_row_method == towel_door_row">
+**Towel door rows:** make sure the door is closed and latched, and pull toward the hinge side. Add a 2-second squeeze at the top and do 1¼ reps to compensate for the load ceiling.
+</When>
+
+<When expr="back_row_method == floor_pulls">
+**Floor pulls:** do sliding towel pulls on a smooth floor and prone Y-T-W raises. Add 3 × 10-second maximal self-resisted isometric rows (pull a towel against your own feet).
+</When>
+
+<When expr="hamstring_method == nordic_curl">
+**Nordic curls:** do 3–5 eccentric-only reps, lowering over 5 seconds, and catch yourself with your hands. Add a concentric phase as you get stronger.
+</When>
+
+<When expr="hamstring_method == sliding_leg_curl">
+**Sliding leg curls:** progress from two legs → eccentric-only single-leg → full single-leg reps.
+</When>
+
+<When expr="hamstring_method == single_leg_rdl">
+**Single-leg RDLs:** use a 3-second lowering phase to the deepest hamstring stretch, then superset with heel-elevated single-leg bridges.
+</When>
+
+<When expr="include_isometrics == true">
+**Loaded isometrics:** finish each muscle group with one 30–45 second maximal hold at the hardest joint angle. Examples: bottom of a push-up, top of a row, split squat at 90°.
+</When>
+
+<When expr="progression_model == mechanical_drop">
+**Mechanical drop sets:** after the final set of each main compound, drop immediately to the next easier variation and go to failure (e.g. archer → standard → incline push-up).
+</When>
+
+<When expr="progression_model == rep_ladder">
+**Double progression:** once all sets reach the top of the rep range, move to the next harder variation and restart at the bottom of the range.
+</When>
+
+<When expr="progression_model == tempo_tut">
+**Tempo overload:** use a 4-1-1-1 tempo (4-second lowering, 1-second pause, 1-second lift, 1-second squeeze) on all compounds, with 1½-rep patterns on squats and push-ups.
+</When>
+
+## 5. Daily Core Menu (rotate 2–3 per session)
+
+- **Anti-extension:** towel rollouts, long-lever planks, body saws
+- **Flexion:** hollow-body rocks, reverse crunches, dragon flag negatives (holding a couch leg)
+- **Anti-rotation / obliques:** side planks with hip dips, Copenhagen side planks, slow bicycle crunches
+- **Lower back:** supermans, reverse hyperextensions off the bed edge
+
+## 6. Muscle Coverage Check (at least 2× per week)
+
+Chest, front, side, and rear delts, triceps, lats and upper back, biceps, forearms, neck, quads, hamstrings, glutes, adductors, abductors, calves, tibialis, abs, obliques, and spinal erectors. Each one appears in at least <Value expr="split.weekly_hits" /> sessions per week.
+
+<Constraint expr="split.weekly_hits >= 2" />
+
+## 7. Recovery
+
+- Eat 1.6–2.2 g of protein per kg of bodyweight daily, with a 200–300 kcal surplus.
+- Sleep 7–9 hours.
+- Every 6th week, deload: cut working sets by about 40% and stop 3 reps short of failure.

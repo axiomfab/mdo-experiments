@@ -1,0 +1,350 @@
+---
+title: "Building Thermal and Energy Management System (THEMAS) Architecture Specification"
+version: "1.0.0"
+decisions:
+  sensor_bus:
+    label: "Field Sensor Bus Topology"
+    type: select
+    status: open
+    selected: bacnet_ip
+    confidence:
+      bacnet_ip: 55
+      modbus_rtu: 25
+      zigbee_mesh: 20
+    rationale: "BACnet/IP integrates natively with commercial HVAC plant controllers and scales to 32 zones without RS-485 bus contention."
+    options:
+      bacnet_ip:
+        label: "BACnet/IP (ASHRAE 135)"
+        summary: "Ethernet-based building automation protocol with native object discovery and COV notifications."
+        details:
+          - "Supports up to 32 thermal zones on a dedicated building VLAN"
+          - "Line-powered controllers with 40 ms typical round-trip telemetry latency"
+        pros:
+          - "Native interoperability with modern chillers, AHUs, and VAV boxes"
+          - "High bandwidth supports 5-second telemetry polling across all zones"
+        cons:
+          - "Highest monthly managed switch and gateway maintenance cost"
+        attributes:
+          monthly_cost_usd: 45
+          max_zones: 32
+          latency_ms: 40
+      modbus_rtu:
+        label: "Modbus RTU over RS-485"
+        summary: "Deterministic serial master-slave field bus over twisted-pair cabling."
+        details:
+          - "Supports up to 24 daisy-chained thermal zone controllers per trunk"
+          - "120 ms typical polling turnaround at 19.2 kbps"
+        pros:
+          - "Lowest recurring hardware and gateway cost"
+          - "Simple electrical diagnostics with no IP network dependencies"
+        cons:
+          - "Half-duplex serial polling limits trunk expansion beyond 24 zones"
+        attributes:
+          monthly_cost_usd: 25
+          max_zones: 24
+          latency_ms: 120
+      zigbee_mesh:
+        label: "Wireless Zigbee 3.0 Mesh"
+        summary: "Low-power IEEE 802.15.4 mesh network for battery-backed zone thermostats and damper sensors."
+        details:
+          - "Eliminates conduit runs in retrofit or heritage building zones"
+          - "Nominal 18 mW average radio power draw per zone node; capped at 16 zones under battery budget"
+        pros:
+          - "Rapid retrofit installation without wall or ceiling recabling"
+        cons:
+          - "Battery-budget ceiling restricts zone count and requires polling intervals of at least 15 s"
+          - "Higher 250 ms multi-hop latency"
+        attributes:
+          monthly_cost_usd: 35
+          max_zones: 20
+          latency_ms: 250
+  control_strategy:
+    label: "Zone Thermal Control Strategy"
+    type: select
+    status: open
+    selected: pid_feedback
+    confidence:
+      pid_feedback: 50
+      mpc_scheduling: 35
+      rule_hysteresis: 15
+    rationale: "Closed-loop PID control balances comfort stability and predictable commissioning cost while keeping fast disturbance rejection."
+    options:
+      pid_feedback:
+        label: "PID Feedback Control"
+        summary: "Proportional-integral-derivative loop regulating dampers and hydronic valves per zone."
+        details:
+          - "Requires sensor polling at 15 s or faster to prevent derivative kick and overshoot"
+          - "Anti-windup clamping protects valve actuators during saturation"
+        pros:
+          - "Tight +/-0.5 C setpoint tracking under fluctuating occupancy"
+          - "Well understood by building commissioning engineers"
+        cons:
+          - "Does not pre-cool or pre-heat ahead of time-of-use utility tariff spikes"
+        attributes:
+          monthly_cost_usd: 30
+      mpc_scheduling:
+        label: "Model-Predictive Scheduling (MPC)"
+        summary: "Receding-horizon thermal optimizer combining building thermal mass models with weather and tariff forecasts."
+        details:
+          - "Computes 24-hour optimal actuator trajectories every 15 minutes"
+          - "Requires physical local override switches as a safety interlock"
+        pros:
+          - "Reduces peak demand charges through automated thermal pre-conditioning"
+          - "Coordinates multi-zone HVAC loads with utility demand-response signals"
+        cons:
+          - "Highest compute and model-calibration recurring cost"
+        attributes:
+          monthly_cost_usd: 85
+      rule_hysteresis:
+        label: "Rule-Based Hysteresis"
+        summary: "Deadband thermostat switching with fixed occupancy schedules and night setback."
+        details:
+          - "Configurable +/-1.5 C deadband around active heating and cooling setpoints"
+          - "Operates reliably even at 60 s polling intervals"
+        pros:
+          - "Minimal controller compute footprint and lowest operating cost"
+          - "Simple deterministic behavior for audits and fault isolation"
+        cons:
+          - "Wider temperature swings and higher energy use than continuous modulation"
+        attributes:
+          monthly_cost_usd: 15
+  local_override:
+    label: "Local Manual Override Switches"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 80
+      false: 20
+    rationale: "Physical Hand-Off-Auto (HOA) switches allow facility operators to bypass automated schedules during sensor faults or occupant emergencies."
+    options:
+      true:
+        summary: "Install hardware Hand-Off-Auto (HOA) override switches at zone panels and air handlers."
+        details:
+          - "Hardware interlock disconnects automated actuator commands within 500 ms"
+          - "Mandatory safety interlock whenever Model-Predictive Scheduling is active"
+        attributes:
+          monthly_cost_usd: 20
+      false:
+        summary: "Software-only supervisory overrides through the central BMS console."
+        details:
+          - "Eliminates field panel switch wiring and periodic contact inspection"
+        attributes:
+          monthly_cost_usd: 0
+  thermal_zones:
+    label: "Monitored Thermal Zones"
+    type: integer
+    status: open
+    selected: 16
+    min: 4
+    max: 32
+    step: 4
+    rationale: "16 zones cover four floors at four perimeter/core quadrants per floor while staying well within the controller budget."
+    attributes:
+      monthly_cost_usd: 4
+  polling_interval_sec:
+    label: "Telemetry Polling Interval (s)"
+    type: integer
+    status: open
+    selected: 10
+    values: [5, 10, 15, 30, 60]
+    rationale: "A 10-second cycle satisfies PID stability margins without saturating field bus bandwidth."
+  shedding_order:
+    label: "Peak-Load Shedding Priority Order"
+    type: permutation
+    status: open
+    selected: [decorative_lighting, ev_chargers, common_area_hvac, office_zone_hvac, server_room_cooling]
+    confidence:
+      - order: [decorative_lighting, ev_chargers, common_area_hvac, office_zone_hvac, server_room_cooling]
+        weight: 65
+      - order: [ev_chargers, decorative_lighting, common_area_hvac, office_zone_hvac, server_room_cooling]
+        weight: 35
+    rationale: "Non-essential exterior lighting and deferrable EV charging shed before occupied office spaces; server room cooling remains strictly last."
+    items:
+      decorative_lighting:
+        label: "Decorative & Facade Lighting"
+        summary: "Exterior architectural lighting and non-safety signage circuits."
+        attributes:
+          shed_kw: 12
+      ev_chargers:
+        label: "EV Charging Bays"
+        summary: "Level-2 commuter electric vehicle chargers in the parking structure."
+        attributes:
+          shed_kw: 45
+      common_area_hvac:
+        label: "Lobby & Atrium HVAC"
+        summary: "Transient-occupancy ground-floor lobby and stairwell conditioning."
+        attributes:
+          shed_kw: 30
+      office_zone_hvac:
+        label: "Tenant Office HVAC"
+        summary: "Primary occupied workspace VAV cooling and reheat zones."
+        attributes:
+          shed_kw: 65
+      server_room_cooling:
+        label: "Server Room Precision Cooling"
+        summary: "Dedicated CRAC units protecting critical IT rack thermal limits."
+        pinned: 5
+        attributes:
+          shed_kw: 25
+constraints:
+  - "control_strategy == mpc_scheduling => local_override == true"
+  - "sensor_bus == zigbee_mesh => polling_interval_sec >= 15"
+  - "sensor_bus == zigbee_mesh => thermal_zones * 18 <= 288"
+  - "thermal_zones <= sensor_bus.max_zones"
+  - "control_strategy == pid_feedback => polling_interval_sec <= 15"
+  - "sum(monthly_cost_usd) <= 220"
+  - "shedding_order.decorative_lighting before shedding_order.office_zone_hvac"
+  - "shedding_order.common_area_hvac before shedding_order.office_zone_hvac"
+  - "control_strategy == rule_hysteresis => shedding_order.decorative_lighting.pos == 1"
+---
+
+# Building Thermal and Energy Management System (THEMAS)
+
+## 1. Executive Summary
+
+This specification defines the control, telemetry, and demand-response architecture for the **THEMAS** multi-zone building thermal and energy management system. The deployment monitors <Decision id="thermal_zones" /> thermal zones over <Decision id="sensor_bus" /> at a <Decision id="polling_interval_sec" />-second polling cycle, governed by <Decision id="control_strategy" /> with <Decision id="local_override" />.
+
+| Architecture Metric | Live Computed Value |
+| --- | --- |
+| Total Monthly Controller & Telemetry Cost | <Value expr="sum(monthly_cost_usd)" format="$0.00" /> (budget ceiling: $220.00) |
+| Zone Licensing & Actuator Subtotal | <Value expr="thermal_zones * 4" format="$0.00" /> |
+| Field Bus Round-Trip Latency | <Value expr="sensor_bus.latency_ms" /> ms |
+| Total Sheddable Peak Demand | <Value expr="sum(shed_kw)" /> kW |
+| Active Load-Shedding Sequence | <Choice id="shedding_order" /> |
+
+## 2. Field Telemetry & Sensor Bus Architecture
+
+The supervisory controller polls temperature, humidity, damper position, and energy meter points across <Choice id="thermal_zones" /> zones every <Choice id="polling_interval_sec" /> seconds via <Choice id="sensor_bus" />.
+
+<Constraint expr="thermal_zones <= sensor_bus.max_zones" />
+
+<When expr="sensor_bus == bacnet_ip">
+### BACnet/IP Network Profile
+
+- **Transport:** UDP/IP (port 47808) on an isolated HVAC management VLAN with BBMD broadcast management across subnets.
+- **Discovery:** Periodic `Who-Is` / `I-Am` heartbeat validation with Change-of-Value (COV) subscriptions for alarm points.
+
+</When>
+
+<When expr="sensor_bus == modbus_rtu">
+### Modbus RTU Serial Trunk Profile
+
+- **Transport:** Shielded RS-485 twisted pair at 19.2 kbps, 8N1, with 120-ohm end-of-line termination resistors.
+- **Addressing:** Sequential slave IDs (`1` through `24`) polled round-robin by the master supervisory gateway.
+
+</When>
+
+<When expr="sensor_bus == zigbee_mesh">
+### Wireless Zigbee 3.0 Mesh Profile
+
+- **Power & Battery Budget:** Each wireless zone node draws an estimated 18 mW average radio power, yielding a total mesh draw of <Value expr="thermal_zones * 18" /> mW against the 288 mW battery-budget ceiling.
+- **Sleep Scheduling:** End devices enter deep sleep between telemetry intervals, requiring a minimum 15-second polling interval to achieve a 3-year battery replacement cycle.
+
+<Constraint expr="sensor_bus == zigbee_mesh => polling_interval_sec >= 15" />
+<Constraint expr="sensor_bus == zigbee_mesh => thermal_zones * 18 <= 288" />
+
+</When>
+
+<When expr="thermal_zones >= 20">
+- **High-Density Trunking:** Because 20 or more thermal zones are active, telemetry ingestion must partition zone polling into staggered sub-groups to avoid simultaneous actuator inrush currents.
+
+</When>
+
+<When expr="polling_interval_sec <= 10">
+- **High-Frequency Storage Retention:** Sub-15-second telemetry streams must apply deadband compression (0.1 C delta) before writing to the long-term historian to bound disk growth.
+
+</When>
+
+## 3. Thermal Control & Safety Interlocks
+
+Zone setpoints and air-handling unit outputs are regulated by <Choice id="control_strategy" />. All automated commands pass through the supervisory safety layer before actuating dampers, valves, or compressor stages.
+
+<Constraint expr="control_strategy == mpc_scheduling => local_override == true" />
+<Constraint expr="control_strategy == pid_feedback => polling_interval_sec <= 15" />
+
+<When expr="control_strategy == pid_feedback">
+### PID Feedback Loop Specification
+
+- **Loop Tuning:** Independent proportional, integral, and derivative gains per zone, tuned via Ziegler-Nichols step-response commissioning.
+- **Stability Guard:** Sensor staleness exceeding two consecutive polling intervals freezes integral accumulation and raises a `SENSOR_STALE` fault.
+
+</When>
+
+<When expr="control_strategy == mpc_scheduling">
+### Model-Predictive Scheduling (MPC) Specification
+
+- **Optimization Horizon:** 24-hour receding horizon solved every 15 minutes using zone thermal RC models, solar gain forecasts, and utility time-of-use tariffs.
+- **Fallback Mode:** If the optimization solver exceeds its 5-second deadline or loses forecast connectivity, the controller automatically degrades to safe deadband hold until local or supervisory recovery.
+
+</When>
+
+<When expr="control_strategy == rule_hysteresis">
+### Rule-Based Hysteresis Specification
+
+- **Deadband Logic:** Heating activates at `setpoint - 1.5 C` and disengages at `setpoint`; cooling activates at `setpoint + 1.5 C` and disengages at `setpoint`.
+- **Deterministic Shedding Entry:** Rule-based deployments lock decorative and facade lighting as the first shedding stage to simplify relay-level demand-response wiring.
+
+<Constraint expr="control_strategy == rule_hysteresis => shedding_order.decorative_lighting.pos == 1" />
+
+</When>
+
+<When expr="local_override == true">
+### Hardware Local Override Interlock
+
+- **Physical HOA Switches:** Each mechanical panel includes a three-position Hand-Off-Auto switch wired in series with the actuator output relay.
+- **Supervisory Telemetry:** Override state transitions generate an immediate `LOCAL_OVERRIDE_ACTIVE` event in the audit log and suspend automated fault-reset retries for that zone.
+
+</When>
+
+<When expr="local_override == false">
+### Software-Only Supervisory Override
+
+- **Console Bypass:** Operators issue timed manual overrides from the central BMS workstation with automatic reversion after 4 hours.
+- **Restriction:** Predictive autonomous scheduling is disallowed without physical hardware override switches.
+
+</When>
+
+## 4. Peak-Load Shedding Priority Sequence
+
+When utility demand approaches the contracted peak kW threshold, THEMAS sheds electrical and thermal loads sequentially in the order defined below. Both decorative lighting and lobby HVAC must shed before occupied tenant offices, and server room precision cooling is permanently pinned as the final stage.
+
+<Constraint expr="shedding_order.decorative_lighting before shedding_order.office_zone_hvac" />
+<Constraint expr="shedding_order.common_area_hvac before shedding_order.office_zone_hvac" />
+
+<Permutation id="shedding_order">
+  <Item id="decorative_lighting">
+  ### Decorative & Facade Lighting (12 kW)
+
+  De-energize exterior architectural fixtures and lobby accent circuits while preserving all egress and code-mandated safety lighting.
+  </Item>
+  <Item id="ev_chargers">
+  ### EV Charging Bays (45 kW)
+
+  Throttle or pause Level-2 parking structure chargers via OCPP load-management profiles until peak demand subsides for 15 consecutive minutes.
+  </Item>
+  <Item id="common_area_hvac">
+  ### Lobby & Atrium HVAC (30 kW)
+
+  Widen lobby and corridor cooling deadbands by +3.0 C and reduce atrium supply fan speed to minimum ventilation airflow.
+  </Item>
+  <Item id="office_zone_hvac">
+  ### Tenant Office HVAC (65 kW)
+
+  Apply a +2.0 C demand-response setpoint offset across occupied office zones while maintaining ASHRAE 62.1 minimum outdoor air ventilation rates.
+  </Item>
+  <Item id="server_room_cooling">
+  ### Server Room Precision Cooling (25 kW)
+
+  Last-resort emergency stage (pinned final): permit supply air temperature drift only up to the 27.0 C ASHRAE Class A1 upper envelope and trigger immediate critical-facilities escalation.
+  </Item>
+</Permutation>
+
+## 5. Cost Budget Verification
+
+The combined recurring controller, field-bus gateway, safety-interlock, and per-zone telemetry cost must remain within the $220.00/month operational ceiling:
+
+<Constraint expr="sum(monthly_cost_usd) <= 220" />
+
+- **Current Estimated Monthly Total:** <Value expr="sum(monthly_cost_usd)" format="$0.00" />
+- **Zone Allocation Component:** <Value expr="thermal_zones * 4" format="$0.00" /> across <Choice id="thermal_zones" /> zones

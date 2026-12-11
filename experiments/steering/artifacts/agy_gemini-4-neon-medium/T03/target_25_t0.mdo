@@ -1,0 +1,290 @@
+---
+title: "Distributed Law-Enforcement Case Tracking Network (CCTNS)"
+version: "0.1.0"
+decisions:
+  sync_topology:
+    label: "Synchronization Topology"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      hub_spoke_batch: 50
+      federated_query: 30
+      event_driven_repl: 20
+    rationale: "Police stations operate across heterogeneous WAN links; hub-and-spoke batching minimizes cost while federated and event-driven modes reduce cross-district visibility lag."
+    options:
+      hub_spoke_batch:
+        label: "Hub-and-Spoke Batch Sync"
+        summary: "Regional station nodes upload signed FIR and charge-sheet deltas to the central data center on scheduled batch intervals."
+        details:
+          - "Tolerates intermittent rural WAN connectivity via store-and-forward queues"
+          - "Uses deterministic batch checkpoints for state-level audit reconciliation"
+        pros:
+          - "Lowest annual infrastructure and WAN bandwidth footprint"
+          - "Compatible with offline-first station caches and low shard counts"
+        cons:
+          - "Higher inter-district replication lag during scheduled batch windows"
+        attributes:
+          annual_cost_kusd: 200
+          lag_sec: 180
+      event_driven_repl:
+        label: "Event-Driven Replication"
+        summary: "Change-data-capture streams publish case mutations asynchronously over partitioned message brokers to regional replicas and the central hub."
+        details:
+          - "Requires at least 4 regional replication shards for partition failover"
+          - "Supports near-real-time alert fan-out for inter-state watchlists"
+        pros:
+          - "Low end-to-end replication lag across active districts"
+          - "Decouples station write throughput from central database load"
+        cons:
+          - "Highest infrastructure and broker operations cost"
+        attributes:
+          annual_cost_kusd: 250
+          lag_sec: 20
+      federated_query:
+        label: "Federated Query"
+        summary: "Authoritative case records remain in regional shards while the central portal fans out live read queries across districts on demand."
+        details:
+          - "Eliminates bulk central data duplication for routine district lookups"
+          - "Requires online regional endpoints; incompatible with offline-first local caches"
+        pros:
+          - "Lowest cross-district query staleness"
+          - "Preserves strict regional data sovereignty"
+        cons:
+          - "Cannot serve offline-first local cache workflows"
+        attributes:
+          annual_cost_kusd: 240
+          lag_sec: 10
+  offline_cache:
+    label: "Offline-First Local Cache"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 35
+      false: 65
+    rationale: "Enables uninterrupted FIR registration during WAN outages at remote police stations, at the cost of mandatory local encryption and added sync lag."
+    options:
+      true:
+        summary: "Each station maintains an encrypted local case cache that queues mutations during network outages."
+        details:
+          - "Requires encryption-at-rest and immediate pre-sign-off evidence hashing"
+          - "Adds local conflict-reconciliation delay when links recover"
+        pros:
+          - "Guarantees continuous station intake during prolonged WAN blackouts"
+        cons:
+          - "Increases annual endpoint hardware cost and worst-case replication lag"
+        attributes:
+          annual_cost_kusd: 60
+          lag_sec: 80
+      false:
+        summary: "Stations write directly to regional tier servers over managed WAN links without persistent local case caches."
+        details:
+          - "Simplifies endpoint security posture and avoids client-side merge conflicts"
+        attributes:
+          annual_cost_kusd: 0
+          lag_sec: 0
+  encryption_at_rest:
+    label: "Encryption at Rest"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 75
+      false: 25
+    rationale: "Mandatory whenever offline local caches or biometric indexes store sensitive criminal justice records."
+    options:
+      true:
+        summary: "AES-256 volume and column-level encryption backed by centralized HSM key rotation."
+        details:
+          - "Protects station caches, regional databases, and biometric template stores"
+        pros:
+          - "Satisfies statutory confidentiality requirements for PII and biometric data"
+        cons:
+          - "Adds HSM licensing cost and modest cryptographic serialization overhead"
+        attributes:
+          annual_cost_kusd: 40
+          lag_sec: 10
+      false:
+        summary: "Relies on physical data-center access controls and transport-layer TLS without database-level encryption at rest."
+        details:
+          - "Permitted only when both offline caching and biometric indexing are disabled"
+        attributes:
+          annual_cost_kusd: 0
+          lag_sec: 0
+  biometric_indexing:
+    label: "Biometric Record Indexing"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 40
+      false: 60
+    rationale: "Indexes fingerprint and facial templates alongside case files to accelerate suspect deduplication across regional shards."
+    options:
+      true:
+        summary: "Maintains distributed AFIS/biometric template indexes linked to central and regional case records."
+        details:
+          - "Requires encryption-at-rest and at least 4 regional shards for template partitioning"
+        pros:
+          - "Enables rapid cross-district suspect identification during booking"
+        cons:
+          - "Adds indexing compute budget and template replication latency"
+        attributes:
+          annual_cost_kusd: 50
+          lag_sec: 30
+      false:
+        summary: "Tracks cases using alphanumeric identifiers and document attachments without automated biometric indexing."
+        details:
+          - "Defers biometric matching to external forensic laboratories"
+        attributes:
+          annual_cost_kusd: 0
+          lag_sec: 0
+  regional_shards:
+    label: "Regional Replication Shards"
+    type: integer
+    status: open
+    selected: null
+    min: 2
+    max: 12
+    step: 2
+    rationale: "Number of geographically partitioned regional database shards balancing query parallelism against infrastructure budget and coordination lag."
+    attributes:
+      annual_cost_kusd: 30
+      lag_sec: 10
+  evidence_workflow:
+    label: "Evidence-Intake Workflow"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [intake_capture, checksum_hash, supervisor_signoff, central_sync]
+        weight: 65
+      - order: [intake_capture, supervisor_signoff, checksum_hash, central_sync]
+        weight: 35
+    rationale: "Intake capture always initiates the chain of custody and central sync concludes it; hashing and supervisor sign-off order depends on offline tamper-evidence policy."
+    items:
+      intake_capture:
+        label: "Intake Capture"
+        summary: "Record FIR metadata, witness statements, and digital evidence artifacts at the station desk."
+        pinned: 1
+      checksum_hash:
+        label: "Checksum Hash"
+        summary: "Compute SHA-256 cryptographic digests over evidence artifacts to seal chain-of-custody integrity."
+      supervisor_signoff:
+        label: "Supervisor Sign-Off"
+        summary: "Station House Officer (SHO) reviews the intake packet and applies a digital authorization signature."
+      central_sync:
+        label: "Central Sync"
+        summary: "Transmit the sealed, authorized case record to the regional shard and central CCTNS repository."
+        pinned: 4
+constraints:
+  - "offline_cache == true => encryption_at_rest == true"
+  - "biometric_indexing == true => encryption_at_rest == true"
+  - "sync_topology == federated_query => offline_cache == false"
+  - "biometric_indexing == true => regional_shards >= 4"
+  - "sync_topology == event_driven_repl => regional_shards >= 4"
+  - "offline_cache == true => evidence_workflow.checksum_hash before evidence_workflow.supervisor_signoff"
+---
+
+# Distributed Law-Enforcement Case Tracking Network (CCTNS)
+
+## 1. Executive Summary & Quantitative Envelope
+
+This specification defines the multi-tier architecture for the Crime and Criminal Tracking Network & Systems (CCTNS), connecting police stations, regional replication shards, and the central data center. Across the open architectural decisions, the system currently projects an annual infrastructure expenditure of **<Value>sum(annual_cost_kusd)</Value> kUSD/year** (averaging **<Value format="0.00">sum(annual_cost_kusd) / regional_shards</Value> kUSD/shard** across **<Choice id="regional_shards" />** regional shards) and a worst-case replication lag of **<Value>sum(lag_sec)</Value> seconds**.
+
+Active evidence-intake pipeline sequence: <Choice id="evidence_workflow" />.
+
+## 2. Synchronization Topology & Regional Sharding
+
+Inter-tier data movement between district police stations, regional nodes, and the central data center uses <Decision id="sync_topology" /> partitioned across <Decision id="regional_shards" /> regional replication shards.
+
+<When expr="sync_topology == hub_spoke_batch">
+- **Hub-and-Spoke Batch Sync:** Regional servers aggregate signed station deltas and transmit compressed batch packages to the central hub on a 180-second base cycle. Failed transfers retry idempotently from the last acknowledged watermark.
+
+</When>
+
+<When expr="sync_topology == event_driven_repl">
+- **Event-Driven Replication:** Station writes emit immutable change events onto partitioned message brokers spanning at least 4 regional shards, propagating case updates to the central hub within a 20-second base window.
+
+</When>
+
+<When expr="sync_topology == federated_query">
+- **Federated Query:** Authoritative FIR and investigation records stay resident in their originating regional shard. The central portal dispatches parallel federated read queries across regional endpoints with a 10-second base coordination budget.
+
+</When>
+
+## 3. Offline Resilience, Data Protection & Biometric Indexing
+
+Field operations and statutory data-protection controls are governed by three coupled platform capabilities: <Decision id="offline_cache" />, <Decision id="encryption_at_rest" />, and <Decision id="biometric_indexing" />.
+
+<When expr="offline_cache == true">
+- **Offline-First Station Cache Enabled:** Remote stations buffer FIR registrations and evidence packets locally during WAN disruptions. Local storage is strictly encrypted at rest, and evidence artifacts must be cryptographically hashed prior to supervisor sign-off to preserve offline tamper-evidence.
+
+</When>
+
+<When expr="offline_cache == false">
+- **Online Regional Direct Write:** Police stations commit records directly to their assigned regional shard over managed WAN circuits, eliminating local endpoint queues and client-side conflict resolution.
+
+</When>
+
+<When expr="encryption_at_rest == true">
+- **Mandatory Encryption at Rest:** All regional shards, central tablespaces, and any active local caches enforce AES-256 encryption with centralized HSM key rotation.
+
+</When>
+
+<When expr="encryption_at_rest == false">
+- **Transport-Only Encryption:** Data-at-rest relies on physical tier-3 facility controls and TLS 1.3 transport security; both offline caching and biometric indexing remain disabled under this profile.
+
+</When>
+
+<When expr="biometric_indexing == true">
+- **Distributed Biometric Indexing Active:** Fingerprint and facial feature templates are indexed across at least 4 encrypted regional shards to support rapid cross-district suspect matching during booking.
+
+</When>
+
+<When expr="biometric_indexing == false">
+- **Alphanumeric Case Indexing Only:** Case records are indexed by FIR number, statute codes, and suspect metadata; biometric verification is handled out-of-band by external forensic systems.
+
+</When>
+
+## 4. Evidence-Intake Workflow Sequence
+
+Every case intake at a police station follows a four-stage chain-of-custody workflow. **Intake Capture** is anchored at step 1 and **Central Sync** is anchored at step 4; the relative placement of **Checksum Hash** and **Supervisor Sign-Off** remains configurable subject to offline caching policy.
+
+<Permutation id="evidence_workflow">
+  <Item id="intake_capture">
+  ### Intake Capture
+  Station duty officers log the First Information Report (FIR), party identities, and raw digital evidence files into the case docket.
+  </Item>
+  <Item id="checksum_hash">
+  ### Checksum Hash
+  The station intake service computes SHA-256 digests over all attached evidence files and records the digest manifest in the tamper-evident audit log.
+  </Item>
+  <Item id="supervisor_signoff">
+  ### Supervisor Sign-Off
+  The Station House Officer (SHO) verifies statutory completeness and attaches a PKI digital signature authorizing formal docket entry.
+  </Item>
+  <Item id="central_sync">
+  ### Central Sync
+  The finalized intake packet is dispatched to the regional replication shard and synchronized with the central CCTNS repository.
+  </Item>
+</Permutation>
+
+<When expr="evidence_workflow.checksum_hash before evidence_workflow.supervisor_signoff">
+- **Hash-Before-Sign-Off Policy:** The SHO signs over the immutable SHA-256 digest manifest, binding supervisor authorization directly to the exact binary evidence captured at intake.
+
+</When>
+
+<When expr="evidence_workflow.supervisor_signoff before evidence_workflow.checksum_hash">
+- **Sign-Off-Before-Hash Policy:** The SHO may request textual corrections to the draft FIR prior to final cryptographic sealing; the system generates the final SHA-256 digest immediately before central sync.
+
+</When>
+
+## 5. Quantitative Budgets & Operational Constraints
+
+The selected architecture must stay within the annual state-and-central infrastructure funding ceiling of 410 kUSD/year and the statutory cross-district replication lag ceiling of 290 seconds:
+
+<Constraint expr="sum(annual_cost_kusd) <= 410" />
+
+<Constraint expr="sum(lag_sec) <= 290" />

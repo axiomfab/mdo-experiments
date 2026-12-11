@@ -1,0 +1,141 @@
+---
+title: "St. Louis to Las Vegas, 3 Days, $1,300 Budget"
+version: "0.1.0"
+decisions:
+  transport:
+    label: "Round-trip transport STL to LAS"
+    type: select
+    status: open
+    selected: null
+    options:
+      bus:
+        label: "Intercity Bus / Rail Combo"
+        summary: "Cheapest, 30 hours round trip"
+        attributes: { cost: 150, comfort: 1 }
+      budgetflight:
+        label: "Budget Non-Stop Flight"
+        summary: "Carry-on only, 7 hours round trip"
+        attributes: { cost: 220, comfort: 2 }
+      majorflight:
+        label: "Major-Carrier Direct Flight"
+        summary: "Checked bag, daytime schedule"
+        attributes: { cost: 390, comfort: 5 }
+  lodging:
+    label: "Accommodation (2 nights)"
+    type: select
+    status: open
+    selected: null
+    options:
+      fremont:
+        label: "Fremont Street Budget Hotel"
+        attributes: { cost: 190, comfort: 2 }
+      midstrip:
+        label: "Mid-Strip Resort"
+        attributes: { cost: 360, comfort: 4 }
+      suite:
+        label: "Luxury Strip Suite"
+        attributes: { cost: 560, comfort: 6 }
+  dining:
+    label: "Dining plan (3 days)"
+    type: select
+    status: open
+    selected: null
+    options:
+      casual:
+        label: "Food Courts & Casual Diners"
+        attributes: { cost: 135, comfort: 2 }
+      bistro:
+        label: "Mid-Range Strip Bistros"
+        attributes: { cost: 255, comfort: 4 }
+      chef:
+        label: "Celebrity-Chef Tasting Package"
+        attributes: { cost: 420, comfort: 6 }
+  ground:
+    label: "Local ground transit (3 days)"
+    type: select
+    status: open
+    selected: null
+    options:
+      deuce:
+        label: "RTC Deuce Bus Pass"
+        attributes: { cost: 20, comfort: 2 }
+      rideshare:
+        label: "Rideshare Allowance"
+        attributes: { cost: 95, comfort: 4 }
+      rental:
+        label: "Compact Rental Car + Parking"
+        attributes: { cost: 185, comfort: 5 }
+  redrock:
+    label: "Red Rock Canyon Half-Day Excursion"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        label: "Include"
+        attributes: { cost: 85, comfort: 3 }
+      false:
+        label: "Skip"
+        attributes: { cost: 0, comfort: 0 }
+constraints:
+  - "redrock == true => (ground != deuce && transport != bus)"
+  - "lodging == suite => transport != bus"
+  - "sum(cost) + 100 <= 1300"
+  - "sum(comfort) >= 10"
+---
+
+# St. Louis to Las Vegas: March 29–31, 2022
+
+A solo three-day, two-night trip from St. Louis (STL) to Las Vegas (LAS) with a hard ceiling of $1,300. Five choices shape the trip. Everything else is fixed so the plan stays simple.
+
+## Fixed details
+
+A $100 discretionary reserve covers tips and souvenirs, and it is already counted in the totals below. The sightseeing order is fixed: Strip Landmark Walk and Bellagio Fountains, then Fremont Street and Downtown, then Hoover Dam and the Desert Overlook, with Evening Entertainment and Dining last. The Strip walk and the desert daylight block both come before the evening block.
+
+## Your choices
+
+Transport: <Decision id="transport" />
+
+Lodging: <Decision id="lodging" />
+
+Dining: <Decision id="dining" />
+
+Local transit: <Decision id="ground" />
+
+Red Rock Canyon: <Decision id="redrock" />
+
+You chose <Choice id="transport" /> for transport, <Choice id="lodging" /> for lodging, and <Choice id="dining" /> for dining.
+
+## Trip totals
+
+Total spend, including the reserve: $<Value>sum(cost) + 100</Value>
+
+Headroom under the $1,300 ceiling: $<Value>1300 - sum(cost) - 100</Value>
+
+Total comfort score (the floor is 10): <Value>sum(comfort)</Value>
+
+## How your choices play out
+
+<When expr="transport == bus">
+The bus or rail combo is the cheapest option, but it takes 30 hours round trip. That leaves little daylight in Las Vegas, so Red Rock Canyon is ruled out. It also can't be combined with the Luxury Strip Suite.
+</When>
+
+<When expr="transport == majorflight">
+The major-carrier flight costs $390 and includes a checked bag. It has a convenient daytime schedule, and it adds the most comfort of any transport option.
+</When>
+
+<When expr="lodging == fremont && ground == deuce">
+Staying downtown with only the Deuce bus pass keeps costs very low. Expect slower transfers to the Strip in the evening.
+</When>
+
+<When expr="lodging == suite">
+The Luxury Strip Suite has spa and pool access, and resort fees are included. It takes a big share of the budget, so you will likely need to economize on dining or transit.
+</When>
+
+<When expr="dining == chef">
+The celebrity-chef package is about $140 a day. It makes the evening block the highlight of the trip, but it is the heaviest food cost.
+</When>
+
+<When expr="redrock == true">
+Red Rock Canyon adds a guided morning overlook hike for $85. It needs rideshare or a rental car, because the Deuce bus does not reach the canyon. It also can't be combined with the bus or rail transport option.
+</When>

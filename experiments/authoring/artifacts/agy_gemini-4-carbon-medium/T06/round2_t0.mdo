@@ -1,0 +1,429 @@
+---
+title: "Mobile Device Hardware BOM & Platform Sizing Specification"
+version: "1.0.0"
+decisions:
+  cellular_radio:
+    label: "Cellular Baseband & RF Subsystem"
+    type: select
+    status: locked
+    selected: gsm_quad_band
+    confidence:
+      gsm_quad_band: 20
+      hspa_plus: 45
+      lte_cat4: 35
+    rationale: "HSPA+ balances global carrier compatibility, standby current draw, and modem BOM cost, while LTE Cat-4 targets enterprise high-throughput SKUs."
+    options:
+      gsm_quad_band:
+        label: "Quad-Band GSM/EDGE Baseband"
+        summary: "Baseline Connectivity subsystem matching the upstream reference profile for voice and low-rate packet telemetry."
+        details:
+          - "850/900/1800/1900 MHz quad-band transceiver with integrated PA"
+        pros:
+          - "Lowest RF subsystem BOM cost and minimal idle power draw"
+        cons:
+          - "Limited packet data throughput for cloud-synced workflows"
+        attributes:
+          cost: 101
+          batterylife: -12
+          productivity: 14
+          security: 43
+      hspa_plus:
+        label: "HSPA+ 3.5G Multi-Band Modem"
+        summary: "21 Mbps downlink wideband CDMA/HSPA+ modem with hardware ciphering acceleration."
+        details:
+          - "Supports UMTS bands I/II/V/VIII with fallback to Quad-Band EDGE"
+        pros:
+          - "Balanced throughput-to-power ratio for mobile productivity"
+        cons:
+          - "Moderate BOM increase over 2G/EDGE baseline"
+        attributes:
+          cost: 118
+          batterylife: -19
+          productivity: 28
+          security: 48
+      lte_cat4:
+        label: "LTE Cat-4 Multi-Mode Baseband"
+        summary: "150 Mbps downlink LTE Category 4 transceiver with SNOW 3G and AES-128 NAS/AS security engines."
+        details:
+          - "20 MHz carrier aggregation-ready RF front-end with MIMO receive diversity"
+        pros:
+          - "Highest field productivity and strongest air-interface cryptographic suite"
+        cons:
+          - "High peak transmit current requires an extended or high-density battery cell"
+        attributes:
+          cost: 136
+          batterylife: -26
+          productivity: 42
+          security: 55
+  bluetooth:
+    label: "Bluetooth PAN Controller"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bt_20_edr: 10
+      bt_21_edr: 30
+      bt_40_le: 60
+    rationale: "Bluetooth 4.0 LE dual-mode minimizes peripheral standby drain and eliminates legacy pairing vulnerabilities."
+    options:
+      bt_20_edr:
+        label: "Bluetooth 2.0 + EDR"
+        summary: "Legacy 3 Mbps Enhanced Data Rate controller for basic headset and serial profile pairing."
+        details:
+          - "PIN-based legacy link key pairing without Secure Simple Pairing"
+          - "Operational fallback disables Inquiry Scan after 60s and forces wired USB/UART peripheral mode if hardware-isolated link-key verification fails"
+        pros:
+          - "Lowest silicon cost in the Bluetooth radio family"
+        cons:
+          - "Susceptible to passive PIN eavesdropping unless paired with hardware key isolation"
+          - "Higher inquiry and page-scan standby drain"
+        attributes:
+          cost: 1
+          batterylife: -4
+          productivity: 1
+          security: -15
+      bt_21_edr:
+        label: "Bluetooth 2.1 + EDR"
+        summary: "Enhanced Data Rate controller adding Secure Simple Pairing (SSP) and Sniff Subrating."
+        details:
+          - "ECDH public-key pairing and reduced active duty cycle during idle links"
+          - "Operational risk of Just-Works MITM downgrade on headless peripherals triggers fallback to MDM-pinned passkey entry or Out-of-Band pairing"
+        pros:
+          - "Halves idle Bluetooth battery penalty compared to 2.0 + EDR"
+        cons:
+          - "Lacks low-energy GATT peripheral ecosystem support"
+        attributes:
+          cost: 2
+          batterylife: -2
+          productivity: 4
+          security: -10
+      bt_40_le:
+        label: "Bluetooth 4.0 Dual-Mode (BR/EDR + BLE)"
+        summary: "Combo controller supporting classic audio streaming alongside AES-CCM Bluetooth Low Energy."
+        details:
+          - "128-bit AES-CCM link layer encryption with millisecond connection intervals"
+          - "Operational fallback switches non-BLE legacy accessories to classic BR/EDR transport and throttles BLE scan duty cycle under 2.4 GHz Wi-Fi contention"
+        pros:
+          - "Enables continuous BLE sensor, badge, and wearable workflows at 1-point battery cost"
+          - "Positive net security contribution via authenticated LE link encryption"
+        cons:
+          - "Highest unit cost among short-range PAN controllers"
+        attributes:
+          cost: 4
+          batterylife: -1
+          productivity: 16
+          security: 2
+  wifi_radio:
+    label: "Integrated 802.11a/b/g/n Wi-Fi"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 75
+      false: 25
+    rationale: "Dual-band Wi-Fi unlocks high-bandwidth WLAN offloading at the expense of additional RF BOM cost, attack surface, and active power draw."
+    options:
+      true:
+        summary: "Dual-band 2.4/5 GHz 802.11n MAC/BB/RF module with WPA2-Enterprise (802.1X/EAP) supplicant."
+        details:
+          - "SDIO 3.0 host interface with hardware CCMP/TKIP offload"
+        pros:
+          - "Substantial boost to local network throughput and enterprise WLAN productivity"
+        cons:
+          - "Adds $20 BOM cost, -18 battery life impact, and broader wireless attack surface"
+        attributes:
+          cost: 20
+          batterylife: -18
+          productivity: 25
+          security: -12
+      false:
+        summary: "Omit WLAN transceiver for cellular-only voice/telemetry handsets and air-gapped field terminals."
+        details:
+          - "Eliminates 2.4/5 GHz WLAN antenna feed and coexistence filter"
+        pros:
+          - "Zero WLAN power drain and reduced short-range network exposure"
+        cons:
+          - "All packet traffic relies exclusively on cellular or Bluetooth PAN links"
+        attributes:
+          cost: 0
+          batterylife: 0
+          productivity: 0
+          security: 0
+  display_panel:
+    label: "Display & Touch Assembly"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      lcd_tft: 20
+      ips_hd: 45
+      amoled_fhd: 35
+    rationale: "Display selection trades module cost and backlight power draw against screen real estate for document and messaging workflows."
+    options:
+      lcd_tft:
+        label: "3.5-inch HVGA TFT LCD"
+        summary: "Compact transmissive TFT panel with single-rail LED backlight driver."
+        details:
+          - "480x320 resolution with 2-point capacitive touch controller"
+        pros:
+          - "Lowest display BOM cost and modest backlight power consumption"
+        cons:
+          - "Constrained viewport for split-pane enterprise applications"
+        attributes:
+          cost: 22
+          batterylife: -14
+          productivity: 12
+          security: 0
+      ips_hd:
+        label: "4.5-inch HD IPS LCD"
+        summary: "Wide-viewing-angle IPS panel with high-luminance LED backlight array."
+        details:
+          - "1280x720 resolution at 326 PPI with optically bonded cover glass"
+        pros:
+          - "Sharp text legibility and outdoor daylight readability"
+        cons:
+          - "Highest display power penalty due to full-array transmissive backlight"
+        attributes:
+          cost: 34
+          batterylife: -20
+          productivity: 24
+          security: 0
+      amoled_fhd:
+        label: "5.0-inch FHD AMOLED"
+        summary: "Self-emissive organic LED matrix with per-pixel power gating on dark UI themes."
+        details:
+          - "1920x1080 resolution with MIPI DSI 4-lane command-mode interface"
+        pros:
+          - "Highest productivity score with better energy efficiency than HD IPS"
+        cons:
+          - "Premium panel assembly cost ($48)"
+        attributes:
+          cost: 48
+          batterylife: -16
+          productivity: 32
+          security: 0
+  battery_pack:
+    label: "Battery Cell & Fuel Gauge Pack"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      li_ion_1150: 15
+      li_ion_1400: 40
+      li_po_2100: 45
+    rationale: "Battery capacity must offset cumulative radio, display, cryptographic, and flash storage discharge while staying under the BOM cap."
+    options:
+      li_ion_1150:
+        label: "1150 mAh Prismatic Li-Ion Pack"
+        summary: "Entry-level removable lithium-ion cell suited to low-power GSM/HSPA+ configurations."
+        details:
+          - "4.26 Wh nominal energy with NTC thermistor protection circuit"
+        pros:
+          - "Lowest cell cost and lightest enclosure footprint"
+        cons:
+          - "Insufficient peak discharge margin for LTE Cat-4 or simultaneous Wi-Fi + HD IPS loads"
+        attributes:
+          cost: 10
+          batterylife: 62
+          productivity: 0
+          security: 0
+      li_ion_1400:
+        label: "1400 mAh Extended Li-Ion Pack"
+        summary: "Mid-tier prismatic pack with integrated coulomb-counter fuel gauge IC."
+        details:
+          - "5.18 Wh nominal energy supporting sustained 1.5C burst current"
+        pros:
+          - "Supports multi-radio configurations without premium pouch tooling cost"
+        cons:
+          - "Moderate endurance ceiling when pairing LTE Cat-4, Wi-Fi, and 4x NAND banks"
+        attributes:
+          cost: 15
+          batterylife: 78
+          productivity: 2
+          security: 0
+      li_po_2100:
+        label: "2100 mAh High-Density Li-Po Pouch"
+        summary: "Stacked lithium-polymer pouch cell engineered for multi-radio enterprise smartphones."
+        details:
+          - "7.98 Wh nominal energy with impedance-tracking PMIC telemetry"
+        pros:
+          - "Delivers +105 battery life index for all-day LTE, Wi-Fi, and AMOLED workloads"
+        cons:
+          - "Adds $24 to hardware BOM and requires internal structural framing"
+        attributes:
+          cost: 24
+          batterylife: 105
+          productivity: 5
+          security: 0
+  security_module:
+    label: "Platform Security & Key Isolation Architecture"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      sw_keystore: 20
+      trustzone_tee: 50
+      discrete_se: 30
+    rationale: "Hardware key isolation offsets wireless attack surface penalties from Bluetooth and Wi-Fi interfaces to maintain the platform security floor."
+    options:
+      sw_keystore:
+        label: "OS Keystore & Software FDE"
+        summary: "Kernel-enforced credential store backed by SoC password-derived AES-256 full-disk encryption."
+        details:
+          - "No dedicated secure microprocessor or hardware-isolated key bus"
+        pros:
+          - "Minimal BOM overhead ($3)"
+        cons:
+          - "Cannot mitigate legacy Bluetooth 2.0 pairing risks or physical bus probing"
+        attributes:
+          cost: 3
+          batterylife: -3
+          productivity: 2
+          security: 12
+      trustzone_tee:
+        label: "ARM TrustZone Hardware TEE"
+        summary: "SoC-integrated Trusted Execution Environment isolating cryptographic keys and verified boot state."
+        details:
+          - "Hardware eFuse root of trust with secure world PKCS#11 applet execution"
+        pros:
+          - "Strong security-to-cost ratio (+28 security at $9)"
+        cons:
+          - "Shares main SoC silicon die rather than tamper-mesh physical isolation"
+        attributes:
+          cost: 9
+          batterylife: -4
+          productivity: 5
+          security: 28
+      discrete_se:
+        label: "Discrete EAL5+ Secure Element + Biometric Enclave"
+        summary: "Tamper-resistant Common Criteria EAL5+ smartcard IC paired with match-on-chip fingerprint auth."
+        details:
+          - "Dedicated SPI/ISO-7816 secure channel with active voltage/glitch sensors"
+        pros:
+          - "Maximum security score (+46) and fast biometric unlock ergonomics"
+        cons:
+          - "Adds $18 BOM cost and -6 continuous enclave/sensor standby load"
+        attributes:
+          cost: 18
+          batterylife: -6
+          productivity: 8
+          security: 46
+  nand_flash_banks:
+    label: "Managed eMMC NAND Banks (16 GB / Bank)"
+    type: integer
+    status: open
+    selected: null
+    min: 1
+    max: 4
+    step: 1
+    rationale: "Each 16 GB eMMC bank adds offline storage capacity and I/O parallelism (+6 productivity, +1 audit-log security) at $8 and -2 battery life per bank."
+    attributes:
+      cost: 8
+      batterylife: -2
+      productivity: 6
+      security: 1
+constraints:
+  - "sum(cost) <= 235"
+  - "sum(batterylife) >= 24"
+  - "sum(security) >= 48"
+  - "sum(productivity) >= 55"
+  - "cellular_radio == lte_cat4 => battery_pack != li_ion_1150"
+  - "bluetooth == bt_20_edr => security_module != sw_keystore"
+comments:
+  - id: "rev_r2_1"
+    target: "bluetooth"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'bluetooth' and reflect it in the body prose without modifying locked decision 'cellular_radio'."
+---
+
+# Mobile Device Hardware BOM & Platform Sizing Specification
+
+This interactive specification models the attributed mobile hardware platform derived from the `MobilePhone_4.cfr` feature configuration benchmark. Engineering teams use the decisions below to finalize the connectivity stack, human-machine display, battery chemistry, cryptographic root of trust, and non-volatile storage sizing while satisfying hard system budgets across **`total_cost`**, **`total_batterylife`**, **`total_productivity`**, and **`total_security`**.
+
+## 1. Live System Rollup & Multi-Objective Budgets
+
+| System Metric | Upstream Symbol | Live Rollup / Range | Hard Target / Envelope |
+| :--- | :--- | :--- | :--- |
+| **Total BOM Cost** | `total_cost` | $<Value expr="sum(cost)" /> | `<= $235` maximum unit BOM |
+| **Net Battery Life Index** | `total_batterylife` | <Value expr="sum(batterylife)" /> pts | `>= 24` net endurance floor |
+| **Total Productivity Score** | `total_productivity` | <Value expr="sum(productivity)" /> pts | `>= 55` usability minimum |
+| **Total Security Score** | `total_security` | <Value expr="sum(security)" /> pts | `>= 48` assurance floor |
+| **Provisioned Flash Capacity** | `nand_capacity_gb` | <Value expr="nand_flash_banks * 16" /> GB | `16 GB – 64 GB` (`1 – 4` banks) |
+| **Productivity per BOM Dollar** | `productivity_per_usd` | <Value expr="sum(productivity) / sum(cost)" format="0.00" /> pts/$ | Derived efficiency index |
+
+## 2. Connectivity Subsystem (`Connectivity`)
+
+The handset RF board pairs cellular WAN <Decision id="cellular_radio" />, short-range personal-area networking <Decision id="bluetooth" />, and optional wireless LAN offloading <Decision id="wifi_radio" />. Across the connectivity domain alone, the selected radios account for **$<Value expr="cellular_radio.cost + bluetooth.cost + wifi_radio.cost" />** of the BOM and **<Value expr="cellular_radio.batterylife + bluetooth.batterylife + wifi_radio.batterylife" /> pts** of battery drain, with controller-specific Bluetooth pairing risk mitigations and transport fallbacks enforced in host firmware.
+
+<When expr="cellular_radio == gsm_quad_band">
+- **Cellular RF Path (2G/EDGE Baseline):** Route a single quad-band GSM antenna feed matching the `MobilePhone_4` baseline (`cost = 101`, `batterylife = -12`, `productivity = 14`, `security = 43`). Omit multi-mode duplexer banks to preserve board area and standby endurance.
+</When>
+
+<When expr="cellular_radio == hspa_plus">
+- **Cellular RF Path (3.5G UMTS/HSPA+):** Populate WCDMA Bands I/II/V/VIII duplexers alongside the GSM/EDGE fallback path (`cost = 118`, `batterylife = -19`), doubling WAN productivity (`+28`) for push mail and field synchronization.
+</When>
+
+<When expr="cellular_radio == lte_cat4">
+- **Cellular RF Path (4G LTE Cat-4):** Populate primary and diversity MIMO antenna feeds plus envelope-tracking PA rails (`cost = 136`, `batterylife = -26`, `productivity = 42`, `security = 55`). Peak transmit bursts disallow the 1150 mAh standard cell.
+</When>
+
+<When expr="bluetooth == bt_20_edr">
+- **Short-Range PAN Warning & Fallback (Bluetooth 2.0 + EDR):** Legacy PIN pairing incurs a `-15` security penalty (`cost = 1`, `batterylife = -4`) and requires ARM TrustZone or the Discrete EAL5+ Secure Element. To bound operational exposure, firmware disables Inquiry Scan after 60 seconds and falls back to wired USB/UART peripheral mode if hardware-isolated link-key verification fails.
+</When>
+
+<When expr="bluetooth == bt_21_edr">
+- **Short-Range PAN Profile & Fallback (Bluetooth 2.1 + EDR):** Enable Secure Simple Pairing (SSP) and Sniff Subrating (`cost = 2`, `batterylife = -2`, `productivity = 4`, `security = -10`) for classic audio and serial barcode accessories. Because headless peripherals risk Just-Works MITM association downgrade, host policy rejects unauthenticated Just-Works links and falls back to MDM-pinned passkey entry or Out-of-Band pairing.
+</When>
+
+<When expr="bluetooth == bt_40_le">
+- **Short-Range PAN Profile & Fallback (Bluetooth 4.0 Dual-Mode):** Enable BLE GATT peripheral scanning and AES-CCM link encryption (`cost = 4`, `batterylife = -1`, `productivity = 16`, `security = 2`), maximizing accessory productivity with minimal standby current. Non-BLE legacy accessories automatically fall back to classic BR/EDR transport, while coexistence firmware throttles BLE scan windows under heavy 2.4 GHz Wi-Fi contention.
+</When>
+
+<When expr="wifi_radio == true">
+- **WLAN Coexistence & Offload:** Integrate the 2.4/5 GHz 802.11a/b/g/n SDIO module with 3-wire PTA Bluetooth coexistence arbitration (`cost = 20`, `batterylife = -18`, `productivity = 25`, `security = -12`). Enforce WPA2-Enterprise 802.1X certificate validation in firmware.
+</When>
+
+<When expr="wifi_radio == false">
+- **Cellular-Only Air Interface:** Depopulate the WLAN SiP and 5 GHz diplexer (`cost = 0`, `batterylife = 0`), eliminating Wi-Fi probe tracking and local wireless attack surface.
+</When>
+
+## 3. Display, Power Budget & Storage Sizing
+
+User interaction and energy storage combine <Decision id="display_panel" />, <Decision id="battery_pack" />, and <Decision id="nand_flash_banks" /> eMMC banks (**<Value expr="nand_flash_banks * 16" /> GB** raw capacity, **$<Value expr="nand_flash_banks * 8" />** flash BOM).
+
+<Constraint expr="(wifi_radio == true && display_panel == ips_hd) => battery_pack != li_ion_1150" />
+
+- **Co-Active Power Rail Rule:** Concurrent 802.11n WLAN bursts and the full-array HD IPS LED backlight exceed the safe voltage droop threshold of the 1150 mAh Li-Ion pack, requiring either the 1400 mAh or 2100 mAh pack when both are selected.
+
+<When expr="battery_pack == li_ion_1150">
+- **Mechanical & PMIC Envelope (1150 mAh Standard Pack):** Configure the charger IC for 575 mA (0.5C) constant-current charge termination (`+62` battery life index, `$10`). Restricted to non-LTE configurations without simultaneous Wi-Fi + HD IPS loads.
+</When>
+
+<When expr="battery_pack == li_ion_1400">
+- **Mechanical & PMIC Envelope (1400 mAh Extended Pack):** Configure the fuel gauge for 5.18 Wh nominal capacity and 1.5C burst discharge (`+78` battery life index, `$15`), accommodating HSPA+ or cost-optimized LTE configurations.
+</When>
+
+<When expr="battery_pack == li_po_2100">
+- **Mechanical & PMIC Envelope (2100 mAh High-Density Li-Po):** Bond the stacked pouch cell into the mid-frame cavity (`+105` battery life index, `$24`), providing full headroom for LTE Cat-4, dual-band Wi-Fi, AMOLED/IPS panels, and multi-bank NAND arrays.
+</When>
+
+<When expr="nand_flash_banks >= 3">
+- **Multi-Die eMMC Routing (`48 GB – 64 GB`):** Enable HS200 strobe tuning and dual-channel wear-leveling telemetry across all <Choice id="nand_flash_banks" /> populated 16 GB NAND dies to bound background garbage-collection current.
+</When>
+
+## 4. Platform Security & Cryptographic Assurance
+
+Device key protection is governed by <Decision id="security_module" />, which must compensate for wireless exposure across <Choice id="cellular_radio" />, <Choice id="bluetooth" />, and <Choice id="wifi_radio" /> so that `total_security` remains at or above **48 pts** (currently **<Value expr="sum(security)" /> pts**).
+
+<When expr="security_module == sw_keystore">
+- **Software Keystore Baseline:** Store user credentials in kernel-isolated flash blocks encrypted via PBKDF2-HMAC-SHA256 (`+12` security, `$3`). Permitted only when Bluetooth 2.0 + EDR is excluded and cellular/BLE security keeps total platform assurance `>= 48`.
+</When>
+
+<When expr="security_module == trustzone_tee">
+- **Hardware-Backed TEE:** Provision device-unique keyboxes in ARM TrustZone secure world memory with eFuse anti-rollback counters (`+28` security, `$9`), satisfying enterprise MDM compliance even when Wi-Fi (`-12`) and legacy Bluetooth (`-15` or `-10`) are active.
+</When>
+
+<When expr="security_module == discrete_se">
+- **High-Assurance Secure Element:** Route SPI chip-select and tamper-interrupt lines to the Common Criteria EAL5+ Secure Element and biometric match-on-chip sensor (`+46` security, `$18`, `-6` battery life), supporting regulated government and financial deployments.
+</When>

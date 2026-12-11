@@ -1,0 +1,356 @@
+---
+title: "On-Premises Microsoft Unauthorized Access & Password Change Investigation Plan"
+version: "0.1.0"
+decisions:
+  log_collection_mode:
+    label: "Log Collection & Query Mode"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      central_siem: 60
+      native_collector: 25
+      direct_dc_query: 15
+    rationale: "Centralized aggregation accelerates cross-controller correlation, while direct inspection remains viable for smaller single-site environments."
+    options:
+      central_siem:
+        label: "Centralized SIEM"
+        summary: "Query normalized directory, authentication, and host telemetry from a central SIEM platform."
+        details:
+          - "Supports rapid cross-controller timeline reconstruction across long retention windows"
+        pros:
+          - "Fast correlation across multiple domain controllers and identity sources"
+        cons:
+          - "Depends on existing log forwarding pipelines and parser health"
+        attributes:
+          effort_hrs: 2
+          tool_cost: 3
+      native_collector:
+        label: "Windows Event Forwarding Collector"
+        summary: "Inspect forwarded security logs from a centralized Windows Event Collector server."
+        details:
+          - "Uses native Microsoft event subscriptions without third-party indexing overhead"
+        pros:
+          - "Preserves native event structure with minimal licensing cost"
+        cons:
+          - "Slower ad-hoc filtering compared to an indexed SIEM"
+        attributes:
+          effort_hrs: 4
+          tool_cost: 1
+      direct_dc_query:
+        label: "Direct Domain Controller Inspection"
+        summary: "Query security logs directly on domain controllers and target endpoints via native tools."
+        details:
+          - "Requires polling each domain controller individually to avoid missed authentication records"
+        pros:
+          - "Zero external infrastructure dependency"
+        cons:
+          - "Limited by local log wraparound and manual multi-host correlation"
+        attributes:
+          effort_hrs: 6
+          tool_cost: 0
+  scope_strategy:
+    label: "Investigation Scope"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      host_and_identity: 55
+      account_focused: 25
+      domain_wide_hunt: 20
+    rationale: "Pairing identity records with source-host telemetry balances speed and confidence before expanding to a domain-wide hunt."
+    options:
+      account_focused:
+        label: "Single-Account Triage"
+        summary: "Focus strictly on authentication, password management, and privilege events tied to the affected user."
+        details:
+          - "Fastest path to confirm whether the password change originated from an authorized administrator or self-service flow"
+        attributes:
+          effort_hrs: 2
+          tool_cost: 0
+      host_and_identity:
+        label: "Account & Source-Host Correlation"
+        summary: "Correlate directory events with endpoint activity on the user's workstation and the originating source host."
+        details:
+          - "Validates whether the password change coincided with suspicious workstation sessions or remote execution"
+        attributes:
+          effort_hrs: 4
+          tool_cost: 1
+      domain_wide_hunt:
+        label: "Domain-Wide Lateral Movement Sweep"
+        summary: "Expand analysis across peer accounts, service principals, and domain controllers to detect broader compromise."
+        details:
+          - "Appropriate when unauthorized privilege escalation or credential harvesting is suspected"
+        attributes:
+          effort_hrs: 7
+          tool_cost: 2
+  containment_posture:
+    label: "Containment Posture"
+    type: select
+    status: open
+    selected: null
+    rationale: "Containment aggressiveness trades off immediate risk reduction against preserving adversary activity for attribution."
+    options:
+      silent_monitor:
+        label: "Covert Observation"
+        summary: "Maintain account access briefly under heightened monitoring while preserving volatile evidence."
+        pros:
+          - "Avoids tipping off an active intruder before scope is understood"
+        cons:
+          - "Leaves the compromised account exposed during observation"
+        attributes:
+          effort_hrs: 2
+          tool_cost: 0
+      session_revoke:
+        label: "Credential Reset & Session Revocation"
+        summary: "Force a controlled password reset and invalidate active authentication tickets and sessions."
+        pros:
+          - "Interrupts unauthorized access with minimal disruption to the user's workstation"
+        cons:
+          - "Does not stop host-level persistence if the endpoint is compromised"
+        attributes:
+          effort_hrs: 3
+          tool_cost: 0
+      full_isolation:
+        label: "Account Disablement & Host Quarantine"
+        summary: "Disable the affected directory account and network-isolate associated endpoints."
+        pros:
+          - "Maximizes immediate containment against lateral movement"
+        cons:
+          - "Disrupts business workflows and may clear volatile network state"
+        attributes:
+          effort_hrs: 4
+          tool_cost: 1
+  forensic_preservation:
+    label: "Forensic Evidence Preservation"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Capturing immutable log snapshots and volatile state supports legal hold and post-incident root-cause analysis."
+    options:
+      true:
+        summary: "Export immutable log archives and capture volatile endpoint state before remediation."
+        details:
+          - "Maintains chain-of-custody hashes for exported security logs"
+        attributes:
+          effort_hrs: 3
+          tool_cost: 2
+      false:
+        summary: "Perform live triage and standard log export without full forensic imaging."
+        details:
+          - "Minimizes turnaround time when low-impact administrative error is likely"
+        attributes:
+          effort_hrs: 1
+          tool_cost: 0
+  cross_system_enrichment:
+    label: "Cross-System Telemetry Enrichment"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Correlating directory events with perimeter and collaboration logs helps distinguish remote intrusion from local misuse."
+    options:
+      true:
+        summary: "Enrich directory logs with VPN, remote access, mail, and endpoint detection telemetry."
+        details:
+          - "Links external ingress sessions to internal authentication and password-change timestamps"
+        attributes:
+          effort_hrs: 2
+          tool_cost: 1
+      false:
+        summary: "Limit analysis to core on-premises directory and Windows security logs."
+        details:
+          - "Reduces data-gathering overhead when activity appears strictly internal"
+        attributes:
+          effort_hrs: 1
+          tool_cost: 0
+  lookback_days:
+    label: "Log Lookback Window (Days)"
+    type: integer
+    status: open
+    selected: null
+    min: 3
+    max: 30
+    step: 3
+    rationale: "Longer lookback windows reveal initial access and reconnaissance preceding the password change."
+  analyst_count:
+    label: "Assigned Incident Responders"
+    type: integer
+    status: open
+    selected: null
+    min: 1
+    max: 4
+    step: 1
+    rationale: "Staffing determines how much investigation effort can be completed within a single response shift."
+  investigation_order:
+    label: "Investigation Phase Sequence"
+    type: permutation
+    status: open
+    selected: null
+    rationale: "Identity triage precedes lateral correlation, and verifying the password-change actor precedes final containment and recovery."
+    items:
+      - triage_identity
+      - verify_change_source
+      - correlate_lateral
+      - contain_and_recover
+constraints:
+  - "investigation_order.triage_identity before investigation_order.correlate_lateral"
+  - "investigation_order.verify_change_source before investigation_order.contain_and_recover"
+  - "scope_strategy == domain_wide_hunt => log_collection_mode != direct_dc_query"
+  - "scope_strategy == domain_wide_hunt => cross_system_enrichment == true"
+  - "containment_posture == silent_monitor => forensic_preservation == true"
+  - "log_collection_mode == direct_dc_query => lookback_days <= 15"
+  - "sum(effort_hrs) <= analyst_count * 8 + 2"
+---
+
+# On-Premises Microsoft Unauthorized Access & Password Change Investigation Plan
+
+This specification structures an incident response workflow for investigating suspected unauthorized access and an unapproved password change on an on-premises Microsoft Active Directory account.
+
+## Investigation Parameters & Capacity Summary
+
+Configure the operational parameters below to tailor the log sources, correlation scope, and containment actions:
+
+- **Log Collection Mode:** <Decision id="log_collection_mode" />
+- **Investigation Scope:** <Decision id="scope_strategy" />
+- **Containment Posture:** <Decision id="containment_posture" />
+- **Forensic Preservation:** <Decision id="forensic_preservation" />
+- **Cross-System Enrichment:** <Decision id="cross_system_enrichment" />
+- **Lookback Window:** <Decision id="lookback_days" /> days
+- **Assigned Responders:** <Decision id="analyst_count" />
+- **Planned Sequence:** <Choice id="investigation_order" />
+
+### Estimated Resource Profile
+
+| Metric | Live Estimate |
+| --- | --- |
+| Total Analyst Effort (Hours) | <Value>sum(effort_hrs)</Value> |
+| Estimated Wall-Clock Shift Load (Hours / Analyst) | <Value format="0.0">sum(effort_hrs) / analyst_count</Value> |
+| Tooling & Infrastructure Overhead Index | <Value>sum(tool_cost)</Value> |
+
+### Governing Operational Constraints
+
+- <Constraint expr="scope_strategy == domain_wide_hunt => log_collection_mode != direct_dc_query" />
+- <Constraint expr="scope_strategy == domain_wide_hunt => cross_system_enrichment == true" />
+- <Constraint expr="containment_posture == silent_monitor => forensic_preservation == true" />
+- <Constraint expr="log_collection_mode == direct_dc_query => lookback_days <= 15" />
+- <Constraint expr="sum(effort_hrs) <= analyst_count * 8 + 2" />
+
+## Step-by-Step Investigation Playbook
+
+<Permutation id="investigation_order">
+<Item id="triage_identity">
+### Identity & Authentication Log Triage
+
+Establish a baseline timeline of authentication attempts, account lockouts, and directory service ticket requests for the affected user over the last <Choice id="lookback_days" /> days.
+
+<When expr="log_collection_mode == central_siem">
+- **Tooling:** Run normalized queries in the central SIEM targeting directory authentication and account-management log categories across all domain controllers.
+- **Significance:** Central indexing immediately surfaces distributed login anomalies (such as impossible travel, off-hours logons, or bursts of failed authentications) without missing records split across domain controllers.
+
+</When>
+
+<When expr="log_collection_mode == native_collector">
+- **Tooling:** Review forwarded Security logs on the Windows Event Collector using Event Viewer filters or PowerShell log-query scripts scoped to the target username and security identifier.
+- **Significance:** Reviewing forwarded logs consolidates domain controller telemetry while keeping native event metadata intact for timeline reconstruction.
+
+</When>
+
+<When expr="log_collection_mode == direct_dc_query">
+- **Tooling:** Query the Security event log across each domain controller (prioritizing the Primary Domain Controller emulator where password updates are processed) using native administrative consoles or PowerShell.
+- **Significance:** Because authentication records are written locally to the validating controller, polling all controllers prevents blind spots when reconstructing initial access.
+
+</When>
+
+</Item>
+
+<Item id="verify_change_source">
+### Password Change Verification & Actor Attribution
+
+Locate the account-management audit entries recording the password change or administrative password reset, and distinguish between a user-initiated change and an administrative reset.
+
+- **Key Fields to Interpret:** Compare the **subject account** (who performed the action) against the **target account** (whose password changed), along with the timestamp, originating workstation or IP address, and authentication protocol.
+- **Authorized vs. Unauthorized Indicators:** Cross-check the subject account and timestamp against IT helpdesk tickets, self-service password reset logs, and expected user work hours. An unexpected administrative actor, unfamiliar source host, or reset immediately following failed logons indicates potential Credential Access or Defense Evasion activity.
+- **Significance:** Attributing the exact actor and origin host determines whether the incident stems from a compromised user credential, an abused privileged account, or a benign administrative action.
+
+</Item>
+
+<Item id="correlate_lateral">
+### Post-Change Activity & Lateral Movement Correlation
+
+Evaluate what occurred immediately before and after the password change to confirm or rule out unauthorized access to internal resources.
+
+<When expr="scope_strategy == account_focused">
+- **Focused Review:** Audit directory group membership changes, new service/network logons, and privilege assignments associated strictly with the affected account.
+- **Significance:** Confirms whether the changed credential was actively used to access resources or escalate privileges.
+
+</When>
+
+<When expr="scope_strategy == host_and_identity">
+- **Host & Identity Correlation:** Pair directory authentication logs with endpoint security and process-creation telemetry on both the user's primary workstation and the host that initiated the password change.
+- **Significance:** Identifies whether remote management tools, unauthorized scripts, or credential-dumping activity accompanied the account takeover.
+
+</When>
+
+<When expr="scope_strategy == domain_wide_hunt">
+- **Domain-Wide Sweep:** Pivot from the originating host and subject account across all domain controllers to check for parallel password resets, anomalous service ticket requests, and unauthorized privilege group modifications.
+- **Significance:** Rules out broader domain compromise or Lateral Movement targeting additional accounts and infrastructure.
+
+</When>
+
+<When expr="cross_system_enrichment == true">
+- **Perimeter & Service Enrichment:** Correlate directory timestamps with VPN/remote-access gateway logs, on-premises mail server access logs, and endpoint detection alerts to trace external entry points and data access.
+- **Significance:** Links internal directory events to external network sessions, clarifying how the attacker entered the environment and what data was exposed.
+
+</When>
+
+<When expr="cross_system_enrichment == false">
+- **Core Directory Boundary:** Restrict correlation to on-premises directory and Windows security logs unless anomalies warrant expanding to perimeter systems.
+- **Significance:** Keeps triage focused when preliminary evidence points to an internal misconfiguration or local workstation event.
+
+</When>
+
+</Item>
+
+<Item id="contain_and_recover">
+### Evidence Preservation, Containment & Recovery
+
+Execute evidence handling and containment actions aligned with the confirmed risk level, then verify account integrity before returning the user to normal operations.
+
+<When expr="forensic_preservation == true">
+- **Forensic Preservation:** Export relevant security logs to write-protected storage with cryptographic hashes, and capture volatile memory or triage packages from implicated endpoints prior to disruptive remediation.
+- **Significance:** Protects evidentiary integrity for root-cause analysis, regulatory reporting, and potential legal proceedings.
+
+</When>
+
+<When expr="forensic_preservation == false">
+- **Standard Export:** Archive filtered log extracts for incident documentation and proceed directly to remediation once unauthorized activity is confirmed.
+- **Significance:** Accelerates recovery when formal forensic chain-of-custody is not required.
+
+</When>
+
+<When expr="containment_posture == silent_monitor">
+- **Covert Observation:** Maintain temporary heightened alerting on the affected account and originating host while finalizing scope assessment, keeping emergency disablement ready.
+- **Significance:** Allows responders to observe persistence mechanisms without prematurely alerting an active threat actor.
+
+</When>
+
+<When expr="containment_posture == session_revoke">
+- **Credential Reset & Session Revocation:** Perform a verified out-of-band password reset, revoke active Kerberos tickets and remote sessions, and require re-authentication with strong multi-factor controls where available.
+- **Significance:** Terminates active unauthorized sessions while allowing the legitimate user to resume work quickly once verified.
+
+</When>
+
+<When expr="containment_posture == full_isolation">
+- **Account Disablement & Host Quarantine:** Immediately disable the directory account, isolate implicated endpoints from the corporate network, and audit for unauthorized persistence mechanisms before re-enabling access.
+- **Significance:** Halts ongoing compromise and prevents further lateral spread while deeper remediation is performed.
+
+</When>
+
+</Item>
+</Permutation>
+
+## Verification & Closure Criteria
+
+1. Confirm with the legitimate account owner and IT support via an out-of-band channel whether the password change and surrounding logons were authorized.
+2. Verify that no unauthorized directory group memberships, delegation settings, or secondary recovery methods remain attached to the account.
+3. Document findings, root cause, and defensive hardening improvements (such as tightened audit policies, centralized log retention, and stronger authentication controls) before closing the incident.

@@ -1,0 +1,304 @@
+---
+title: "Mobile Device Hardware BOM: Battery, Security, Productivity & Cost"
+version: "0.1.0"
+decisions:
+  bluetooth:
+    label: "Bluetooth Radio"
+    type: select
+    status: locked
+    selected: bt21_edr
+    rationale: "Bluetooth 2.1+EDR adds Secure Simple Pairing for only 2 more cost units than 2.0, and it can be used with every WiFi option."
+    options:
+      bt20_edr:
+        label: "Bluetooth 2.0 + EDR"
+        summary: "Legacy Enhanced Data Rate radio with PIN-based pairing."
+        details:
+          - "Up to 3 Mbit/s EDR throughput"
+          - "Upstream attributes: batterylife -4, productivity 1, security -15, cost 1"
+        pros:
+          - "Lowest BOM cost of any Bluetooth option"
+        cons:
+          - "Weak legacy PIN pairing lowers device security by 15 points"
+          - "Cannot be used with 802.11n because of 2.4 GHz coexistence limits"
+        attributes:
+          batterylife: -4
+          productivity: 1
+          security: -15
+          cost: 1
+      bt21_edr:
+        label: "Bluetooth 2.1 + EDR"
+        summary: "EDR radio with Secure Simple Pairing (SSP) and sniff subrating."
+        details:
+          - "Sniff subrating lowers idle power compared with 2.0"
+          - "Upstream attributes: batterylife -2, productivity 4"
+        pros:
+          - "Best battery life of any Bluetooth option"
+          - "SSP pairing improves security"
+        attributes:
+          batterylife: -2
+          productivity: 4
+          security: 8
+          cost: 3
+      bt30_hs:
+        label: "Bluetooth 3.0 + HS"
+        summary: "High-Speed mode that moves bulk transfers onto the 802.11 PHY."
+        details:
+          - "Up to 24 Mbit/s bulk transfer through AMP"
+        pros:
+          - "Highest productivity of any Bluetooth option"
+        cons:
+          - "Uses the most power of any Bluetooth option"
+        attributes:
+          batterylife: -6
+          productivity: 9
+          security: 12
+          cost: 7
+  wifi:
+    label: "WiFi Module"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      wifi_b: 10
+      wifi_g: 60
+      wifi_n: 30
+    rationale: "802.11g is the cheapest choice that meets the productivity and security floors."
+    options:
+      wifi_b:
+        label: "802.11b"
+        summary: "11 Mbit/s single-band radio with WEP-era security."
+        attributes:
+          batterylife: -8
+          productivity: 3
+          security: -10
+          cost: 4
+      wifi_g:
+        label: "802.11g"
+        summary: "54 Mbit/s radio with WPA2 support."
+        attributes:
+          batterylife: -10
+          productivity: 7
+          security: 5
+          cost: 6
+      wifi_n:
+        label: "802.11n"
+        summary: "MIMO radio supporting up to 150 Mbit/s with WPA2-Enterprise."
+        pros:
+          - "Highest throughput and security of the WiFi options"
+        cons:
+          - "Highest power draw and cost of the WiFi options"
+        attributes:
+          batterylife: -14
+          productivity: 12
+          security: 15
+          cost: 11
+  display:
+    label: "Display Panel"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      lcd_tft: 55
+      amoled: 45
+    options:
+      lcd_tft:
+        label: "TFT LCD"
+        summary: "Backlit TFT LCD panel."
+        details:
+          - "The backlight draws constant power whatever is on screen"
+        attributes:
+          batterylife: -20
+          productivity: 6
+          security: 0
+          cost: 18
+      amoled:
+        label: "AMOLED"
+        summary: "Self-emissive panel; dark UI themes reduce power draw."
+        pros:
+          - "Better readability and productivity, and lower average power than TFT LCD"
+        cons:
+          - "Costs almost twice as much as TFT LCD"
+          - "Higher peak current, so it cannot be paired with the smallest battery pack"
+        attributes:
+          batterylife: -12
+          productivity: 10
+          security: 0
+          cost: 34
+  battery:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      cell_1500: 15
+      cell_2200: 60
+      cell_3000: 25
+    options:
+      cell_1500:
+        label: "Li-ion 1500 mAh"
+        summary: "Compact, low-cost cell."
+        attributes:
+          batterylife: 75
+          productivity: 0
+          security: 0
+          cost: 9
+          capacity_mah: 1500
+      cell_2200:
+        label: "Li-ion 2200 mAh"
+        summary: "Mid-size cell that balances runtime and cost."
+        attributes:
+          batterylife: 100
+          productivity: 2
+          security: 0
+          cost: 15
+          capacity_mah: 2200
+      cell_3000:
+        label: "Li-Po 3000 mAh"
+        summary: "High-capacity polymer pack."
+        pros:
+          - "Longest runtime of the battery packs"
+        cons:
+          - "Highest BOM cost and mass of the battery packs"
+        attributes:
+          batterylife: 130
+          productivity: 3
+          security: 0
+          cost: 24
+          capacity_mah: 3000
+  security_module:
+    label: "Hardware Secure Element"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 65
+      false: 35
+    rationale: "A secure element stores keys in tamper-resistant hardware for payments and enterprise MDM."
+    options:
+      true:
+        summary: "Adds a dedicated secure element for key storage."
+        pros:
+          - "Adds 40 security points"
+        cons:
+          - "Costs 14 BOM units and slightly reduces battery life"
+        attributes:
+          batterylife: -5
+          productivity: -2
+          security: 40
+          cost: 14
+      false:
+        summary: "Stores keys in software only (TEE-less)."
+        attributes:
+          batterylife: 0
+          productivity: 0
+          security: 0
+          cost: 0
+  standby_target_hours:
+    label: "Standby Target (hours)"
+    type: integer
+    status: open
+    selected: null
+    min: 200
+    max: 500
+    step: 50
+    rationale: "The standby target given to firmware power tuning; the battery and display choices limit it."
+  validation_order:
+    label: "Hardware Validation Sequence"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      battery_safety:
+        label: "Battery Safety (UN38.3 / IEC 62133)"
+        summary: "Thermal, short-circuit and transport safety testing of the battery pack."
+      rf_cert:
+        label: "RF Certification (FCC / CE RED)"
+        summary: "Radiated emissions and Bluetooth/WiFi coexistence certification."
+      security_eval:
+        label: "Security Evaluation"
+        summary: "Penetration testing of pairing and key storage, plus secure element certification."
+constraints:
+  - "bluetooth.cost + wifi.cost + display.cost + battery.cost + security_module.cost <= 74"
+  - "bluetooth.batterylife + wifi.batterylife + display.batterylife + battery.batterylife + security_module.batterylife >= 35"
+  - "bluetooth.security + wifi.security + display.security + battery.security + security_module.security >= 7"
+  - "bluetooth.productivity + wifi.productivity + display.productivity + battery.productivity + security_module.productivity >= 14"
+  - "wifi == wifi_n => bluetooth != bt20_edr"
+  - "display == amoled => battery != cell_1500"
+  - "battery == cell_1500 => standby_target_hours <= 300"
+  - "display == amoled => standby_target_hours <= 450"
+  - "validation_order.battery_safety before validation_order.rf_cert"
+---
+
+# Mobile Device Hardware BOM
+
+This document models the attributed `MobilePhone_4` ClaferMoo configuration. The **Connectivity** subsystem is mandatory and always included, with fixed attributes: batterylife −12, productivity 14, security 43, cost 101. The remaining subsystems are open decisions, each with integer attributes.
+
+## Radio Stack
+
+- **Bluetooth:** <Decision id="bluetooth" />
+- **WiFi:** <Decision id="wifi" />
+
+<When expr="wifi == wifi_n">
+- **Coexistence:** 802.11n needs packet traffic arbitration (PTA) between the WiFi and Bluetooth radios. Bluetooth 2.0+EDR does not support it, so it is excluded with this WiFi option.
+</When>
+
+<When expr="wifi == wifi_b">
+- **Legacy WiFi:** 802.11b only supports WEP/WPA-TKIP, so it lowers the security score by 10 points. The security floor then usually needs either the secure element or a stronger Bluetooth stack.
+</When>
+
+<Constraint expr="wifi == wifi_n => bluetooth != bt20_edr" />
+
+## Display & Power
+
+- **Display:** <Decision id="display" />
+- **Battery pack:** <Decision id="battery" /> (<Value expr="battery.capacity_mah" /> mAh)
+- **Standby target:** <Decision id="standby_target_hours" /> hours
+
+<Constraint expr="display == amoled => battery != cell_1500" />
+
+<When expr="battery == cell_1500">
+- **Compact pack:** The 1500 mAh cell limits standby to 300 h or less. The other subsystems must stay low-power for the battery-life floor (variable contribution of at least 35) to hold.
+</When>
+
+<When expr="battery == cell_3000">
+- **High-capacity pack:** The 3000 mAh Li-Po pack needs a swelling-tolerant enclosure, with 0.3 mm of Z-height margin reserved.
+</When>
+
+<When expr="display == amoled">
+- **AMOLED tuning:** The firmware uses a dark system theme by default, and standby is capped at 450 h to account for always-on-display draw.
+</When>
+
+## Security
+
+- **Hardware secure element:** <Decision id="security_module" />
+
+<When expr="security_module == true">
+- **Secure Element Enabled:** Payment and MDM keys are stored in the secure element. The validation plan must include secure element certification during the Security Evaluation stage.
+</When>
+
+<When expr="security_module == false">
+- **Software Keystore:** Keys are stored in software. The security floor must then be met by the radio stack alone (Bluetooth plus WiFi security of at least 7).
+</When>
+
+## Validation Sequence
+
+<Decision id="validation_order" />
+
+<Constraint expr="validation_order.battery_safety before validation_order.rf_cert" />
+
+Battery safety testing has to come before RF certification, because RF test units must have a certified battery pack installed.
+
+## Derived Totals
+
+Each total below includes the fixed Connectivity contribution.
+
+| Metric | Total | Requirement |
+|---|---|---|
+| Total cost | <Value expr="101 + bluetooth.cost + wifi.cost + display.cost + battery.cost + security_module.cost" /> | ≤ 175 |
+| Total battery life | <Value expr="-12 + bluetooth.batterylife + wifi.batterylife + display.batterylife + battery.batterylife + security_module.batterylife" /> | ≥ 23 |
+| Total security | <Value expr="43 + bluetooth.security + wifi.security + display.security + battery.security + security_module.security" /> | ≥ 50 |
+| Total productivity | <Value expr="14 + bluetooth.productivity + wifi.productivity + display.productivity + battery.productivity + security_module.productivity" /> | ≥ 28 |
+
+<Constraint expr="bluetooth.cost + wifi.cost + display.cost + battery.cost + security_module.cost <= 74" />
+
+<Constraint expr="bluetooth.batterylife + wifi.batterylife + display.batterylife + battery.batterylife + security_module.batterylife >= 35" />

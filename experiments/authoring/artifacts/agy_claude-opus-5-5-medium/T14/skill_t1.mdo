@@ -1,0 +1,347 @@
+---
+title: "Unauthorized Password Change Investigation Runbook (On-Prem Active Directory)"
+version: "0.1.0"
+decisions:
+  timestamp_standard:
+    label: "Timeline Timestamp Standard"
+    type: select
+    status: locked
+    selected: utc
+    rationale: "DCs, member servers, and workstations may sit in different time zones. Converting every event to UTC prevents correlation mistakes."
+    options:
+      utc:
+        label: "UTC (ISO 8601)"
+        summary: "All exported events are converted to UTC before they go into the timeline."
+        details:
+          - "Get-WinEvent TimeCreated values are converted with .ToUniversalTime()"
+          - "Matches the UTC values in AD replication metadata (repadmin /showobjmeta)"
+      local_time:
+        label: "Local DC Time"
+        summary: "Events stay in each host's local time zone."
+        cons:
+          - "Daylight saving shifts and multiple site time zones make it hard to order events across hosts"
+  containment_strategy:
+    label: "Containment Strategy"
+    type: select
+    status: open
+    selected: null
+    rationale: "Balances shutting out the attacker quickly against learning how far the attacker got."
+    confidence:
+      reset_and_monitor: 55
+      immediate_disable: 35
+      covert_monitor: 10
+    options:
+      immediate_disable:
+        label: "Disable Account Immediately"
+        summary: "Disable the account and kill its sessions, then investigate."
+        attributes:
+          attacker_dwell_hours: 0
+          business_impact: "high"
+        pros:
+          - "Cuts off attacker access right away"
+        cons:
+          - "Alerts the attacker and locks out the legitimate user"
+      reset_and_monitor:
+        label: "Reset Password & Monitor"
+        summary: "Helpdesk confirms the user's identity out-of-band, resets the password twice, and watches for new authentication attempts."
+        attributes:
+          attacker_dwell_hours: 1
+          business_impact: "medium"
+        pros:
+          - "Gets the user working again, and any further attacker attempts show up clearly as failed logons (4625/4771)"
+        cons:
+          - "Does not remove persistence the attacker set up elsewhere"
+      covert_monitor:
+        label: "Covert Monitoring"
+        summary: "Leave the account active and watch it in real time to map the attacker's infrastructure and lateral movement."
+        attributes:
+          attacker_dwell_hours: 48
+          business_impact: "low"
+        pros:
+          - "Reveals the full scope (other accounts, hosts, C2) before eviction"
+        cons:
+          - "Needs real-time centralized logging plus sign-off from IR leadership and legal"
+          - "Gives the attacker more time"
+  log_collection:
+    label: "Log Collection Platform"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      wef_central: 45
+      siem_central: 40
+      native_event_viewer: 15
+    options:
+      native_event_viewer:
+        label: "Native Event Viewer / Get-WinEvent per DC"
+        summary: "Query each domain controller's local Security log directly."
+        attributes:
+          setup_hours: 1
+          retention_days: 7
+        details:
+          - "On busy DCs, the default Security log size (128 MB to 4 GB) usually rolls over within days"
+        cons:
+          - "Each DC must be queried one by one, and older events may already have been overwritten"
+      wef_central:
+        label: "Windows Event Forwarding Collector"
+        summary: "Subscriptions forward DC and endpoint Security logs to a central collector."
+        attributes:
+          setup_hours: 12
+          retention_days: 60
+        pros:
+          - "Built in and free, with one place to query (ForwardedEvents)"
+        cons:
+          - "Only collects events from after the subscription is created, unless you backfill from local logs"
+      siem_central:
+        label: "Existing SIEM (Splunk / Sentinel / Elastic)"
+        summary: "Use the SIEM already in place, with DC, endpoint, and Sysmon data already indexed."
+        attributes:
+          setup_hours: 24
+          retention_days: 90
+        pros:
+          - "Long retention, fast correlation queries, and alerting"
+        cons:
+          - "Takes time to confirm which sources are covered and to write field-mapped queries"
+  forensic_tooling:
+    label: "Endpoint Forensic Tooling"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      powershell_builtin: 40
+      sysinternals_suite: 35
+      kape_velociraptor: 25
+    options:
+      powershell_builtin:
+        label: "Built-in PowerShell (Get-WinEvent, Get-ADUser, repadmin)"
+        summary: "Use only native tools, so nothing new is installed on the hosts holding evidence."
+        attributes:
+          setup_hours: 2
+          triage_hours: 10
+      sysinternals_suite:
+        label: "Sysinternals (Autoruns, PsLoggedOn, TCPView) + PowerShell"
+        summary: "Adds persistence and session checks to the native tools."
+        attributes:
+          setup_hours: 4
+          triage_hours: 7
+      kape_velociraptor:
+        label: "KAPE / Velociraptor Collection"
+        summary: "Forensically sound, repeatable artifact collection across many hosts at once."
+        attributes:
+          setup_hours: 10
+          triage_hours: 4
+        pros:
+          - "Collects registry hives, prefetch, browser data, and event logs in one pass"
+        cons:
+          - "Needs an agent deployed or tools staged, and analysts trained to use it"
+  lookback_days:
+    label: "Log Lookback Window (days)"
+    type: integer
+    status: open
+    selected: null
+    values: [7, 14, 30, 60, 90]
+    rationale: "Must reach back before the first sign of compromise (for example password spraying or phishing), not just to the password change."
+  krbtgt_reset:
+    label: "Reset KRBTGT Twice (Domain-Wide)"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Only needed if evidence shows Domain Admin compromise, DCSync, or forged Kerberos tickets."
+    confidence:
+      false: 75
+      true: 25
+    options:
+      true:
+        summary: "Invalidate every Kerberos TGT by resetting KRBTGT twice, waiting one full replication interval between the resets."
+        cons:
+          - "Can briefly disrupt authentication and requires change control"
+      false:
+        summary: "Limit remediation to the affected account and hosts."
+  investigation_order:
+    label: "Investigation Phase Order"
+    type: permutation
+    status: open
+    selected: [evidence_preservation, dc_log_review, endpoint_review, correlation]
+    items: [evidence_preservation, dc_log_review, endpoint_review, correlation]
+constraints:
+  - "log_collection == native_event_viewer => lookback_days <= 14"
+  - "containment_strategy == covert_monitor => log_collection != native_event_viewer"
+  - "log_collection.setup_hours + forensic_tooling.setup_hours <= 30"
+  - "krbtgt_reset == true => containment_strategy != covert_monitor"
+  - "investigation_order.evidence_preservation.pos == 1"
+  - "investigation_order.dc_log_review before investigation_order.correlation"
+  - "investigation_order.endpoint_review before investigation_order.correlation"
+---
+
+# Investigating an Unauthorized Password Change (On-Prem Active Directory)
+
+**Scope:** A domain user reports, or IT detects, that someone changed the user's password without authorization. This runbook covers which logs and tools to use, which event IDs to look for and how to read them, how to confirm or rule out malicious activity, and why each step matters.
+
+## Investigation Parameters
+
+- **Containment:** <Decision id="containment_strategy" />
+- **Log platform:** <Decision id="log_collection" />
+- **Endpoint tooling:** <Decision id="forensic_tooling" />
+- **Lookback window:** <Decision id="lookback_days" /> days (about <Value expr="lookback_days * 3" format="0" /> GB of Security logs, assuming roughly 3 GB/day across DCs)
+- **KRBTGT reset:** <Decision id="krbtgt_reset" />
+- **Timestamps:** <Decision id="timestamp_standard" />
+- **Estimated tooling setup effort:** <Value expr="log_collection.setup_hours + forensic_tooling.setup_hours" format="0" /> hours (budget: 30 hours)
+- **Estimated per-host triage effort:** <Value expr="forensic_tooling.triage_hours" format="0" /> hours
+
+<Constraint expr="log_collection.setup_hours + forensic_tooling.setup_hours <= 30" />
+
+## Step 0 — Prerequisites: Confirm Auditing Exists
+
+Run `auditpol /get /category:*` on a domain controller, and check the **Default Domain Controllers Policy** under *Advanced Audit Policy Configuration*. The following subcategories must be set to *Success and Failure*:
+
+| Subcategory | Key Events | Why it matters |
+|---|---|---|
+| User Account Management | 4720, 4722, 4723, 4724, 4725, 4738, 4740, 4767 | Records the password change or reset itself, and who did it |
+| Credential Validation | 4774, 4776 | Shows NTLM authentication against the DC |
+| Kerberos Authentication Service | 4768, 4771 | Shows TGT requests and pre-authentication failures (password guessing) |
+| Kerberos Service Ticket Operations | 4769 | Shows which services the account accessed after the compromise |
+| Logon / Special Logon | 4624, 4625, 4648, 4672 | Shows where and how the account (or the attacker) logged on |
+| Security Group Management | 4728, 4732, 4756 | Shows privilege escalation through group membership |
+| Directory Service Changes | 5136 | Shows changes to individual attributes on AD objects |
+| Audit Policy Change / Log Clear | 4719, 1102 | Shows attempts to tamper with auditing or cover tracks |
+
+**Significance:** Events that were not being audited before the incident were never recorded. Write down any gaps right away. They limit what you can prove, and they tell you which secondary sources to lean on: endpoint logs, replication metadata, and firewall/VPN logs.
+
+## Containment Decision
+
+<When expr="containment_strategy == immediate_disable">
+**Immediate disable:** Run `Disable-ADAccount -Identity <user>`, then end the account's active RDP and SMB sessions (`query session` / `logoff`, `Get-SmbSession | Close-SmbSession`). Write down the exact UTC time so you can tell your own actions apart from the attacker's in the timeline. Do this after exporting volatile logs in the Evidence Preservation phase. Disabling the account adds a 4725 event, but it does not erase existing evidence.
+</When>
+<When expr="containment_strategy == reset_and_monitor">
+**Reset and monitor:** Confirm the user's identity out-of-band, for example by calling back on a phone number already on file. Then reset the password twice and set *User must change password at next logon*. After that, any 4625 or 4771 (failure code `0x18`) events for the account from unknown hosts are a strong sign the attacker is still active.
+</When>
+<When expr="containment_strategy == covert_monitor">
+**Covert monitoring:** Get written approval from IR leadership and legal. Set up real-time alerts in your central platform on every 4624, 4648, 4768, and 4769 event for this account. Agree on a hard stop condition in advance, such as any privileged group change (4728/4732/4756) or any access to Tier-0 assets, that triggers immediate eviction.
+</When>
+
+<Permutation id="investigation_order">
+<Item id="evidence_preservation">
+## Phase: Evidence Preservation
+
+1. **Export Security logs from every DC** before they roll over: `wevtutil epl Security C:\IR\<DC>-Security.evtx`. Also export `System`, `Directory Service`, and `Microsoft-Windows-PowerShell/Operational` if it exists.
+2. **Hash every export** (`Get-FileHash -Algorithm SHA256`) and record chain of custody.
+3. **Capture the account's AD state:** `Get-ADUser <user> -Properties PasswordLastSet,pwdLastSet,badPwdCount,badPasswordTime,LastLogonDate,lastLogonTimestamp,LockedOut,whenChanged,MemberOf,servicePrincipalName`.
+4. **Capture replication metadata:** `repadmin /showobjmeta <DC> "<user DN>"`. Find the `unicodePwd` and `pwdLastSet` rows. The *Originating DC* and *Originating time* columns tell you which DC processed the change, and therefore which DC's Security log contains the 4723 or 4724 event.
+
+**Significance:** On busy domains, DC Security logs often wrap within hours or days. Replication metadata survives log rollover, and a non-admin attacker cannot easily fake it.
+
+<When expr="log_collection == native_event_viewer">
+You are querying each DC locally, so the usable window is only what each DC still holds. That is why lookback is capped at 14 days in this mode. Export first.
+</When>
+<When expr="forensic_tooling == kape_velociraptor">
+Run the KAPE `!SANS_Triage` target, or the Velociraptor `Windows.KapeFiles.Targets` artifact, on the DCs and the user's workstation. This collects event logs, registry hives, and prefetch in one repeatable pass.
+</When>
+</Item>
+
+<Item id="dc_log_review">
+## Phase: Domain Controller Log Review
+
+Start with the originating DC identified from the replication metadata, but query every DC across the full lookback window.
+
+**1. Find the password event itself.**
+
+`Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4723,4724; StartTime=(Get-Date).AddDays(-30)} | Where-Object { $_.Properties[0].Value -eq '<user>' }`
+
+Change `-30` to match your chosen lookback window.
+
+- **4723, "An attempt was made to change an account's password":** The *Subject* and *Target* are the same account. Whoever made the change knew the old password. Either the old password was compromised, or the user is mistaken.
+- **4724, "An attempt was made to reset an account's password":** The *Subject* is a different account, such as a helpdesk tech, an admin, or a service account like SSPR or the ADSync connector. Check whether a legitimate helpdesk ticket exists, and whether that Subject account is itself compromised.
+- **4738, "A user account was changed":** Usually appears alongside the reset. Check *Password Last Set* and any other changed fields, especially `userAccountControl` flags such as *Password not required* or *Don't expire password*.
+- Write down the *Subject Logon ID*. You will use it to find the matching 4624 logon event.
+
+**Significance:** This event tells you who made the change, from which session, and when. Every later step builds on it.
+
+**2. Trace the Subject's logon session.**
+
+Find 4624 events whose *New Logon ID* matches the Subject Logon ID. Read these fields:
+
+- **Logon Type:** 2 = interactive; 3 = network (SMB, LDAP, or a password-reset web app); 10 = RemoteInteractive (RDP); 7 = unlock; 9 = NewCredentials (`runas /netonly`, a common attacker technique).
+- **Workstation Name / Source Network Address:** The host the attacker worked from. Compare it with the user's assigned machine and with known admin jump hosts.
+- **Authentication Package:** NTLM from a workstation that normally uses Kerberos can indicate pass-the-hash.
+
+**Significance:** This ties the password change to a specific host or network location and tells you which endpoint to examine next.
+
+**3. Look for how the credentials were obtained.**
+
+- **Bursts of 4625 or 4771** for the account before the change point to guessing or spraying. Code `0x18` means a bad password. Status `0xC000006A` means a bad password, and `0xC0000064` means the user does not exist. Many different accounts failing from one source IP means password spraying.
+- **4740 lockouts and 4767 unlocks:** Check who unlocked the account and whether a ticket exists for it.
+- **4776** with an unusual Workstation value suggests NTLM authentication from an unmanaged host.
+- **4768 with RC4 encryption (`0x17`)** on accounts that should use AES can indicate a downgrade attack or pass-the-ticket. **4769** service tickets requested right after the change show what the attacker went after.
+- **4648 (explicit credentials):** The attacker used the account's credentials from within another session.
+
+**Significance:** This tells you whether the attacker guessed, sprayed, phished, or reused the password. The answer decides whether remediation covers one account or the whole organization (for example, a global password reset and MFA rollout).
+
+**4. Check for persistence and privilege escalation.**
+
+- 4728 / 4732 / 4756: The account was added to a privileged group.
+- 4720: New accounts created by the same Subject around the same time.
+- 5136: Changes to `servicePrincipalName` (setting up Kerberoasting), `msDS-AllowedToDelegateTo`, or `adminCount`.
+- 4719 / 1102: Audit policy changed or logs cleared. **Treat any 1102 as malicious until proven otherwise.**
+
+<When expr="log_collection == wef_central">
+Run the same `-FilterHashtable` against the collector's `ForwardedEvents` log (`LogName='ForwardedEvents'`). For anything older than the subscription, use the local DC exports.
+</When>
+<When expr="log_collection == siem_central">
+Example SIEM query (Splunk syntax): `index=wineventlog (EventCode=4723 OR EventCode=4724 OR EventCode=4738) TargetUserName=<user> | table _time, EventCode, SubjectUserName, SubjectLogonId, ComputerName`. Then pivot on `SubjectLogonId` to find the matching `EventCode=4624`.
+</When>
+</Item>
+
+<Item id="endpoint_review">
+## Phase: Source Endpoint & Server Review
+
+Examine the host from the 4624 Source Network Address, and also the user's own workstation.
+
+1. **Local Security log:** 4624 and 4625 for the account. 4688 process creation, with command lines if that logging is enabled, showing commands or tools such as `net user <user> * /domain`, `Set-ADAccountPassword`, `mimikatz`, or `rubeus`.
+2. **RDP logs:** In `Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational`, event **1149** records the source IP of a successful RDP authentication. In `TerminalServices-LocalSessionManager/Operational`, events **21/24/25** record session logon, disconnect, and reconnect.
+3. **PowerShell:** Event **4104** (script block logging) in `Microsoft-Windows-PowerShell/Operational`. Look for `ActiveDirectory` module cmdlets and encoded commands.
+4. **Sysmon (if deployed):** Event 1 (process create), event 3 (network connections to a DC on ports 445/389/88), and event 10 (access to LSASS, which indicates credential dumping).
+5. **Persistence:** Scheduled tasks (4698), new services (7045 in the System log), and Run registry keys.
+6. **Other ways a password can be changed:** IIS logs for OWA/ECP (`/ecp/`, `/owa/auth/expiredpassword.aspx`), ADFS logs (event 411 and the Admin log), and logs from any self-service password reset portal. A change made through one of these shows up on the DC as a 4724 from a service account, or as a 4723 with logon type 3 coming from the web server.
+
+<When expr="forensic_tooling == powershell_builtin">
+Collect remotely with `Invoke-Command -ComputerName <host> { Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4624,4625,4688} }`. Expect about 10 analyst hours per host.
+</When>
+<When expr="forensic_tooling == sysinternals_suite">
+Run `autorunsc -a * -c -h -s` for persistence, `PsLoggedOn \\<host>` for current sessions, and TCPView for live connections. Expect about 7 analyst hours per host.
+</When>
+<When expr="forensic_tooling == kape_velociraptor">
+Parse the collected artifacts with EvtxECmd, RECmd, and PECmd, then review them in Timeline Explorer. Expect about 4 analyst hours per host.
+</When>
+
+**Significance:** DC logs show what happened in AD. Endpoint logs show how it was done: which tools ran, which process ran them, and whether credentials were dumped. This is how you tell a single stolen password apart from a wider host compromise.
+</Item>
+
+<Item id="correlation">
+## Phase: Correlation, Confirmation & Verdict
+
+1. **Build one UTC timeline** that combines DC events, endpoint events, replication metadata, VPN and firewall logs, and helpdesk tickets.
+2. **Interview the user and the helpdesk.** Did the user call in? Is there a ticket matching the 4724? Did the user recently enter credentials on a suspicious page (phishing)?
+3. **Rule out benign explanations:**
+   - Matching helpdesk ticket and verified caller: a legitimate reset. This is a process failure, not an intrusion.
+   - 4724 from the ADSync or SSPR service account with a matching SSPR audit entry: the user reset it themselves. Still check for MFA bypass.
+   - 4723 from the user's own workstation during business hours: the user changed it and forgot. Benign.
+4. **Treat as confirmed malicious** if you see any of the following: an unknown source host or IP, a change outside business hours with no ticket, spraying or guessing beforehand, a Subject account with no reason to reset passwords, cleared logs (1102), privileged group changes, or LSASS access or credential-theft tools on an endpoint.
+5. **Scope the blast radius:** Search for the attacker's source IP or host across all accounts (4624, 4625, 4768). Accounts showing the same pattern are likely compromised too.
+
+<When expr="krbtgt_reset == true">
+**Domain-wide remediation:** The evidence points to Tier-0 compromise. Reset KRBTGT twice, at least 10 hours apart (or one full replication plus the maximum ticket lifetime). Rotate all Domain Admin and service account credentials. Review the DCs for persistence such as DSRM changes, Skeleton Key, or AdminSDHolder modifications.
+</When>
+<When expr="krbtgt_reset == false">
+**Account-scoped remediation:** Reset the affected account and any Subject accounts involved, and revoke their sessions. Clean up persistence on the identified hosts. Enroll the user in MFA, and set up alerts for 4724 events from accounts outside the helpdesk.
+</When>
+
+**Significance:** Correlation turns separate events into a provable sequence: initial access, credential misuse, the password change, and what followed. That sequence supports the verdict (malicious or benign), sets how wide remediation must go, and records lessons learned such as audit policy or retention gaps.
+</Item>
+</Permutation>
+
+## Constraints Summary
+
+- <Constraint expr="log_collection == native_event_viewer => lookback_days <= 14" /> Local DC logs rarely keep more than about 14 days.
+- <Constraint expr="containment_strategy == covert_monitor => log_collection != native_event_viewer" /> Covert monitoring needs real-time centralized visibility.
+- <Constraint expr="krbtgt_reset == true => containment_strategy != covert_monitor" /> A KRBTGT reset evicts the attacker, so it cannot be combined with covert monitoring.
+- <Constraint expr="investigation_order.evidence_preservation.pos == 1" /> Volatile logs must be preserved before anything else.

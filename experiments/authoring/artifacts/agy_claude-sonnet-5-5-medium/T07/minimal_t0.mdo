@@ -1,0 +1,198 @@
+---
+title: "Attributed Bicycle Bill of Materials: Cost and Mass Sizing"
+version: "0.1.0"
+decisions:
+  frame:
+    label: "Frame"
+    status: open
+    selected: null
+    rationale: "Frame material drives the largest share of both cost and mass."
+    options:
+      steel:
+        label: "Steel frame"
+        summary: "Cheap and durable, but heavy."
+        pros: ["Lowest cost", "Easy to repair"]
+        cons: ["Highest mass"]
+        attributes: { cost: 120.00, weight: 2.60 }
+      aluminum:
+        label: "Aluminum frame"
+        summary: "Balanced cost and mass."
+        pros: ["Good stiffness-to-weight"]
+        cons: ["Harsher ride"]
+        attributes: { cost: 210.00, weight: 1.80 }
+      carbon:
+        label: "Carbon frame"
+        summary: "Lightest, most expensive."
+        pros: ["Lowest mass"]
+        cons: ["Highest cost", "Fragile in crashes"]
+        attributes: { cost: 480.00, weight: 1.05 }
+  drivetrain:
+    label: "Drivetrain"
+    status: open
+    selected: null
+    options:
+      single_speed:
+        label: "Single speed"
+        attributes: { cost: 45.00, weight: 1.10 }
+      geared_8:
+        label: "8-speed derailleur"
+        attributes: { cost: 95.50, weight: 1.60 }
+      geared_11:
+        label: "11-speed derailleur"
+        attributes: { cost: 210.00, weight: 1.45 }
+  wheelset:
+    label: "Wheelset"
+    status: open
+    selected: null
+    options:
+      steel_rims:
+        label: "Steel rims"
+        attributes: { cost: 60.00, weight: 3.20 }
+      alloy_rims:
+        label: "Alloy rims"
+        attributes: { cost: 130.00, weight: 2.40 }
+      carbon_rims:
+        label: "Carbon rims"
+        attributes: { cost: 390.00, weight: 1.70 }
+  brake:
+    label: "Brake"
+    status: open
+    selected: null
+    options:
+      rim:
+        label: "Rim brakes"
+        attributes: { cost: 35.00, weight: 0.45 }
+      disc_mech:
+        label: "Mechanical disc"
+        attributes: { cost: 80.00, weight: 0.80 }
+      disc_hyd:
+        label: "Hydraulic disc"
+        attributes: { cost: 160.00, weight: 0.75 }
+  light:
+    label: "Light (+19.99, 0.25 kg)"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true: { label: "Include", attributes: { cost: 19.99, weight: 0.25 } }
+      false: { label: "Omit", attributes: { cost: 0.00, weight: 0.00 } }
+  rack:
+    label: "Rack (+34.50, 1.20 kg)"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true: { label: "Include", attributes: { cost: 34.50, weight: 1.20 } }
+      false: { label: "Omit", attributes: { cost: 0.00, weight: 0.00 } }
+  bell:
+    label: "Bell (+4.75, 0.05 kg)"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true: { label: "Include", attributes: { cost: 4.75, weight: 0.05 } }
+      false: { label: "Omit", attributes: { cost: 0.00, weight: 0.00 } }
+  tire_width:
+    label: "Tire width (mm)"
+    type: integer
+    status: open
+    selected: null
+    min: 25
+    max: 45
+    step: 5
+    rationale: "Wider tires add comfort and mass; each 5 mm adds about 0.10 kg and 3.00 cost."
+    attributes: { cost: 0.60, weight: 0.02 }
+  assembly_order:
+    label: "Assembly sequence"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      frame_prep: { label: "Frame preparation" }
+      wheels: { label: "Mount wheels" }
+      drivetrain: { label: "Install drivetrain" }
+      brakes: { label: "Install brakes" }
+constraints:
+  - "sum(cost) <= 700.00"
+  - "sum(weight) <= 12.50"
+  - "frame == carbon implies wheelset != steel_rims"
+  - "drivetrain == geared_11 implies frame != steel"
+  - "brake == disc_hyd implies wheelset != steel_rims"
+  - "rack implies brake != rim or frame != carbon"
+  - "assembly_order.frame_prep before assembly_order.wheels"
+  - "assembly_order.wheels before assembly_order.brakes"
+  - "assembly_order.frame_prep before assembly_order.drivetrain"
+---
+
+# Bicycle Bill of Materials
+
+## Frame and Drivetrain
+
+<Decision id="frame" />
+
+Selected frame: <Choice id="frame" />.
+
+<Decision id="drivetrain" />
+
+Selected drivetrain: <Choice id="drivetrain" />.
+
+<When expr="frame == carbon">
+The carbon frame needs a compatible high-grade wheelset. Steel rims are excluded by constraint.
+</When>
+
+<When expr="frame == steel">
+The steel frame is the budget option, with a mass penalty. Check it against the weight limit.
+</When>
+
+<When expr="drivetrain == geared_11">
+The 11-speed drivetrain is excluded on steel frames.
+</When>
+
+## Wheels, Brakes and Tires
+
+<Decision id="wheelset" />
+
+<Decision id="brake" />
+
+<Decision id="tire_width" />
+
+Wheelset: <Choice id="wheelset" />. Brake: <Choice id="brake" />. Tires: <Choice id="tire_width" /> mm.
+
+<When expr="brake == disc_hyd">
+Hydraulic discs give the best modulation. They need a non-steel wheelset.
+</When>
+
+## Accessories
+
+<Decision id="light" />
+<Decision id="rack" />
+<Decision id="bell" />
+
+<When expr="rack">
+The rack adds 1.20 kg. Carbon frames cannot combine it with rim brakes.
+</When>
+
+## Assembly Sequence
+
+<Permutation id="assembly_order">
+<Item id="frame_prep">Prepare and inspect the frame.</Item>
+<Item id="wheels">Mount the wheelset and tires.</Item>
+<Item id="drivetrain">Install the drivetrain.</Item>
+<Item id="brakes">Install and bleed or adjust the brakes.</Item>
+</Permutation>
+
+## Budget Summary
+
+- Total cost: <Value>sum(cost)</Value> (limit 700.00)
+- Total weight: <Value>sum(weight)</Value> kg (limit 12.50 kg)
+
+<Constraint expr="sum(cost) <= 700.00" />
+<Constraint expr="sum(weight) <= 12.50" />
+
+<When expr="sum(cost) > 600.00">
+The cost is close to the budget cap. Consider a cheaper wheelset or drivetrain.
+</When>
+
+<When expr="sum(weight) > 11.00">
+The mass is close to the cap. Consider a lighter frame or wheelset.
+</When>

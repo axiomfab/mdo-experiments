@@ -1,0 +1,457 @@
+---
+title: "1 TB Laptop SSD Partitioning & Wear-Minimization Plan"
+version: "1.0.0"
+decisions:
+  ssd_class:
+    label: "SSD NAND & Cache Class"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      tlc_dram: 70
+      qlc_dramless: 30
+    rationale: "TLC drives with DRAM sustain heavier rewrite workloads; QLC or DRAM-less drives require stricter over-provisioning and minimal data relocation."
+    options:
+      tlc_dram:
+        label: "TLC NAND + DRAM Cache"
+        summary: "Mainstream performance NVMe SSD with higher endurance (~600 TBW per TB)."
+        details:
+          - "Dedicated DRAM mapping table keeps random write amplification low"
+          - "Tolerates occasional large partition shifts without severe wear"
+        pros:
+          - "Higher write endurance and consistent sustained write speeds"
+        cons:
+          - "Higher replacement cost per terabyte"
+        attributes:
+          endurance_tbw: 600
+          wear_score: 1
+      qlc_dramless:
+        label: "QLC / DRAM-less (HMB)"
+        summary: "Budget laptop OEM SSD with lower endurance (~300 TBW per TB) and dynamic SLC cache."
+        details:
+          - "Relies on Host Memory Buffer (HMB) and dynamic SLC caching"
+          - "Write amplification rises sharply once the drive exceeds 80% utilization"
+        pros:
+          - "Common in ultrabooks with low power draw"
+        cons:
+          - "Lower TBW rating; in-place partition moves consume disproportionate endurance"
+        attributes:
+          endurance_tbw: 300
+          wear_score: 4
+  workload_profile:
+    label: "Primary Windows Workload"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      office_general: 45
+      dev_workstation: 35
+      creative_gaming: 20
+    rationale: "Sizing the Windows (C:) partition accurately upfront is the single most effective way to avoid future partition resizing."
+    options:
+      office_general:
+        label: "Office & General Productivity"
+        summary: "Browser, Office suite, messaging, and light utilities."
+        details:
+          - "Typical Windows + apps footprint stays between 80 GiB and 140 GiB"
+          - "Minimum recommended C: allocation is 150 GiB"
+      dev_workstation:
+        label: "Software Development & VMs"
+        summary: "IDEs, SDKs, Docker/WSL2 images, and local build caches."
+        details:
+          - "Toolchains, WSL2 virtual disks, and package caches grow rapidly on C:"
+          - "Minimum recommended C: allocation is 250 GiB"
+      creative_gaming:
+        label: "Creative Media & Gaming"
+        summary: "Adobe/DaVinci suites, large scratch caches, and modern game installations."
+        details:
+          - "Large application binaries and shader caches require substantial C: headroom"
+          - "Minimum recommended C: allocation is 300 GiB"
+  os_size_gib:
+    label: "Windows OS Partition (C:) Size (GiB)"
+    type: integer
+    status: open
+    selected: 300
+    min: 150
+    max: 400
+    step: 50
+    rationale: "Allocating 250–300 GiB for C: absorbs Windows feature updates and app growth without forcing a resize later."
+  data_size_gib:
+    label: "User Files Partition (D:) Size (GiB)"
+    type: integer
+    status: open
+    selected: 500
+    min: 350
+    max: 700
+    step: 50
+    rationale: "Houses documents, media, archives, and redirected user libraries separately from OS reinstalls."
+  op_reserve_gib:
+    label: "Unallocated Over-Provisioning (GiB)"
+    type: integer
+    status: open
+    selected: 100
+    min: 0
+    max: 150
+    step: 50
+    rationale: "Leaving 50–100 GiB (~5%–11%) unallocated at the end of the SSD gives the controller spare blocks for wear leveling, garbage collection, and zero-rewrite rightward expansion."
+  partition_order:
+    label: "Physical Partition Layout"
+    type: permutation
+    status: open
+    selected: [efi_msr, windows_os, user_data, winre]
+    confidence:
+      - order: [efi_msr, windows_os, user_data, winre]
+        weight: 65
+      - order: [efi_msr, winre, windows_os, user_data]
+        weight: 20
+      - order: [efi_msr, windows_os, winre, user_data]
+        weight: 15
+    rationale: "SSD read/write speeds are uniform across LBAs; partition order matters solely to keep Windows Recovery from blocking future C:/D: resizing."
+    items:
+      efi_msr:
+        label: "EFI + MSR"
+        summary: "UEFI boot loader (~100 MiB) and Microsoft Reserved partition (~16 MiB)."
+        pinned: 1
+      windows_os:
+        label: "Windows OS (C:)"
+        summary: "Primary operating system, installed applications, and pagefile."
+      user_data:
+        label: "User Files (D:)"
+        summary: "Personal files, archives, media, and optional redirected user folders."
+      winre:
+        label: "Windows Recovery (WinRE)"
+        summary: "Recovery tools partition (~1 GiB) for BitLocker and startup repair."
+  resizing_strategy:
+    label: "Future Resizing Strategy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      native_disk_mgmt: 50
+      backup_repartition_restore: 35
+      offline_partition_tool: 15
+    rationale: "Expanding a partition rightward is a metadata-only operation; moving a partition's left boundary rewrites 100% of its data."
+    options:
+      native_disk_mgmt:
+        label: "Native Windows Disk Management"
+        summary: "Uses built-in shrink/extend into adjacent rightward unallocated space only."
+        details:
+          - "Cannot move the start boundary of an existing partition"
+          - "Expanding D: into trailing unallocated OP space writes almost zero data"
+        pros:
+          - "Lowest SSD wear and zero risk of mid-move power-loss corruption"
+        cons:
+          - "Expanding C: into D: requires emptying/recreating D: unless space is already free to the right of C:"
+        attributes:
+          resize_writes_gb: 5
+          wear_score: 1
+      backup_repartition_restore:
+        label: "Backup, Repartition & Restore"
+        summary: "Copy D: to an external drive, delete/recreate partitions at new boundaries, and restore sequentially."
+        details:
+          - "Performs a single clean sequential write instead of overlapping block shifts"
+          - "Allows changing both partition sizes and order safely"
+        pros:
+          - "Much lower write amplification than in-place shifting, with a built-in safety backup"
+        cons:
+          - "Requires an external drive large enough to hold the moved partition's used data"
+        attributes:
+          resize_writes_gb: 180
+          wear_score: 2
+      offline_partition_tool:
+        label: "Offline In-Place Partition Mover"
+        summary: "Bootable tool (e.g., GParted or Macrium) that shifts partition start boundaries in place."
+        details:
+          - "Reads and rewrites every occupied sector of the shifted partition"
+          - "High write amplification on nearly full SSDs"
+        pros:
+          - "No external drive required to shift boundaries"
+        cons:
+          - "Heavy rewrite cycle; power loss mid-move can corrupt the entire partition"
+        attributes:
+          resize_writes_gb: 350
+          wear_score: 5
+  data_filesystem:
+    label: "User Files (D:) Filesystem"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      ntfs_4k: 70
+      ntfs_64k: 20
+      exfat: 10
+    rationale: "NTFS (4 KB) provides full Windows feature support including TRIM, BitLocker, and folder redirection."
+    options:
+      ntfs_4k:
+        label: "NTFS (4 KB Clusters)"
+        summary: "Default Windows filesystem with balanced space efficiency and full feature support."
+        details:
+          - "Supports TRIM, NTFS permissions, BitLocker, Volume Shadow Copy, and junctions"
+        pros:
+          - "Minimal slack space for small documents and source code"
+        cons:
+          - "Slightly more metadata overhead than exFAT on very large media archives"
+      ntfs_64k:
+        label: "NTFS (64 KB Clusters)"
+        summary: "Large-cluster NTFS tuned for multi-gigabyte video, ISO, or VM image files."
+        details:
+          - "Reduces Master File Table (MFT) fragmentation for large sequential files"
+          - "Retains full BitLocker, TRIM, and junction compatibility"
+        pros:
+          - "Lower metadata write overhead for large media and backup archives"
+        cons:
+          - "Wastes up to 63 KB per tiny file; NTFS compression unavailable"
+      exfat:
+        label: "exFAT"
+        summary: "Lightweight non-journaled filesystem for cross-OS dual-boot access."
+        details:
+          - "Zero filesystem journaling writes"
+        pros:
+          - "Native read/write compatibility across Windows, macOS, and Linux"
+        cons:
+          - "No journaling crash protection, no fixed-drive BitLocker, and no NTFS folder redirection"
+  redirect_user_folders:
+    label: "Redirect User Libraries to D:"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Moving Documents, Downloads, Desktop, Pictures, and browser caches to D: prevents C: from filling up and eliminates most future resize events."
+    options:
+      true:
+        summary: "Windows Known Folders and large app libraries are pointed to D:."
+        details:
+          - "Keeps C: size stable over years of daily use"
+          - "Separates personal data from Windows resets and clean reinstalls"
+        attributes:
+          wear_score: 0
+      false:
+        summary: "Keep default C:\\Users profile layout and manually store archives on D:."
+        details:
+          - "Simpler initial setup with zero profile path customization"
+          - "Downloads and Desktop growth gradually consume C: free space"
+        attributes:
+          wear_score: 2
+  encryption_mode:
+    label: "Drive Encryption Policy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bitlocker_os_only: 50
+      bitlocker_full_drive: 30
+      none: 20
+    rationale: "Full-drive BitLocker protects stolen laptops but complicates offline partition moves unless decrypted or backed up first."
+    options:
+      none:
+        label: "No Full-Disk Encryption"
+        summary: "Unencrypted NTFS/exFAT volumes with zero encryption metadata overhead."
+        pros:
+          - "Fastest offline resizing and simplest recovery"
+        cons:
+          - "Data is readable if the laptop or SSD is lost or stolen"
+        attributes:
+          wear_score: 0
+      bitlocker_os_only:
+        label: "BitLocker on C: Only"
+        summary: "Encrypts Windows, credentials, and app data while leaving D: unencrypted."
+        pros:
+          - "Protects OS secrets while keeping D: easy to shrink, back up, or recreate"
+        cons:
+          - "Personal files on D: are not encrypted at rest"
+        attributes:
+          wear_score: 1
+      bitlocker_full_drive:
+        label: "BitLocker on Both C: and D:"
+        summary: "Full data-at-rest encryption across both logical partitions."
+        pros:
+          - "Complete protection if the laptop is lost or stolen"
+        cons:
+          - "Incompatible with in-place offline partition movers without full decryption"
+        attributes:
+          wear_score: 2
+constraints:
+  - "os_size_gib + data_size_gib + op_reserve_gib == 900"
+  - "workload_profile == dev_workstation => os_size_gib >= 250"
+  - "workload_profile == creative_gaming => os_size_gib >= 300"
+  - "ssd_class == qlc_dramless => op_reserve_gib >= 50"
+  - "ssd_class == qlc_dramless => resizing_strategy != offline_partition_tool"
+  - "resizing_strategy == native_disk_mgmt => (partition_order.windows_os before partition_order.user_data && partition_order.winre.pos != 3)"
+  - "encryption_mode == bitlocker_full_drive => resizing_strategy != offline_partition_tool"
+  - "encryption_mode == bitlocker_full_drive => data_filesystem != exfat"
+  - "redirect_user_folders == true => data_filesystem != exfat"
+  - "sum(wear_score) <= 8"
+---
+
+# 1 TB Laptop SSD Partitioning & Wear-Minimization Plan
+
+A nominal 1 TB SSD provides roughly **930 GiB** of usable binary capacity (after decimal-to-binary conversion). Reserving ~30 GiB for GPT/EFI/MSR, Windows Recovery (WinRE), and NTFS filesystem metadata leaves an allocatable pool of **900 GiB** across `C:`, `D:`, and unallocated over-provisioning space.
+
+## Executive Summary
+
+- **Active Partition Order:** <Choice id="partition_order" />
+- **Allocated Partition Capacity (`C:` + `D:`):** <Value>os_size_gib + data_size_gib</Value> GiB of <Value>os_size_gib + data_size_gib + op_reserve_gib</Value> GiB pool
+- **Unallocated Over-Provisioning:** <Value format="0.0">op_reserve_gib * 100 / 930</Value>% of usable SSD capacity
+- **Estimated SSD Endurance:** <Value>ssd_class.endurance_tbw</Value> TBW
+- **Worst-Case Resize Rewrite Volume:** <Value>resizing_strategy.resize_writes_gb</Value> GB
+- **Combined Wear & Rewrite-Risk Score:** <Value>sum(wear_score)</Value> / 8
+
+> **Core SSD Principle:** Unlike spinning hard drives, SSDs use a Flash Translation Layer (FTL) that spreads writes across all NAND blocks regardless of logical partition position. Partition order does **not** affect read/write speed—it matters strictly because **expanding a partition rightward is a zero-rewrite metadata change, whereas shifting a partition's start boundary rewrites 100% of its data**.
+
+---
+
+## 1. Hardware Endurance & Workload Profile
+
+Select your laptop's SSD class <Decision id="ssd_class" /> and primary workload <Decision id="workload_profile" /> to establish safe endurance margins and minimum `C:` sizing.
+
+<When expr="ssd_class == tlc_dram">
+- **TLC + DRAM Endurance:** With ~600 TBW endurance, your drive handles normal OS updates and occasional repartitioning comfortably, though avoiding unnecessary full-partition shifts still preserves long-term write speed.
+
+</When>
+
+<When expr="ssd_class == qlc_dramless">
+- **QLC / DRAM-less Protection:** Because QLC NAND has roughly half the endurance of TLC and slows down dramatically when nearly full, at least **50 GiB of unallocated over-provisioning** is enforced and in-place offline partition shifting is disabled to avoid exhausting the SLC cache and TBW budget.
+
+</When>
+
+<When expr="workload_profile == office_general">
+- **Office Workload Sizing:** A 150–250 GiB `C:` partition leaves ample room for Windows updates, Office, and browser profiles while maximizing `D:` capacity.
+
+</When>
+
+<When expr="workload_profile == dev_workstation">
+- **Developer Workload Sizing:** IDEs, SDKs, Docker layers, and WSL2 virtual disks grow quickly; `C:` is constrained to at least **250 GiB** so you do not have to resize `C:` after installing toolchains.
+
+</When>
+
+<When expr="workload_profile == creative_gaming">
+- **Creative & Gaming Sizing:** Modern creative suites, scratch caches, and game installs require at least **300 GiB** on `C:` (with large media archives or secondary game libraries placed on `D:`).
+
+</When>
+
+---
+
+## 2. Optimal Partition Sizes & Over-Provisioning
+
+Configure the exact capacity split across Windows (`C:`) <Decision id="os_size_gib" />, User Files (`D:`) <Decision id="data_size_gib" />, and Unallocated Over-Provisioning <Decision id="op_reserve_gib" /> within the 900 GiB usable pool:
+
+<Constraint expr="os_size_gib + data_size_gib + op_reserve_gib == 900" />
+
+- **Total Active Partitions (`C:` + `D:`):** <Value>os_size_gib + data_size_gib</Value> GiB
+- **Unallocated Over-Provisioning Reserve:** <Value>op_reserve_gib</Value> GiB (<Value format="0.0">op_reserve_gib * 100 / 930</Value>% of drive)
+
+<When expr="op_reserve_gib == 0">
+- **Zero Explicit Over-Provisioning:** You rely strictly on the SSD's factory ~7% hidden spare area. Keep at least 15% free space *inside* both `C:` and `D:` so TRIM and garbage collection remain effective.
+
+</When>
+
+<When expr="op_reserve_gib >= 50">
+- **Active Over-Provisioning Buffer:** Leaving <Value>op_reserve_gib</Value> GiB permanently unallocated at the end of the SSD lowers write amplification, extends NAND lifespan, and acts as an instant **zero-rewrite expansion buffer** for whichever partition sits immediately before it.
+
+</When>
+
+---
+
+## 3. Physical Partition Order (GPT / UEFI)
+
+Drag the unpinned regions below to inspect how partition ordering affects future resizing. The EFI + MSR boot region is pinned at slot 1 as required by UEFI/GPT standards; the unallocated over-provisioning space always sits at the trailing end of the disk.
+
+<Permutation id="partition_order">
+  <Item id="efi_msr">
+  ### EFI System & MSR (Slot 1 — Pinned)
+  - **Size:** ~116 MiB (100 MiB EFI System Partition + 16 MiB Microsoft Reserved).
+  - **Role:** Fixed UEFI boot anchor at the start of the GPT disk; never moved during resizing.
+
+  </Item>
+  <Item id="windows_os">
+  ### Windows OS (`C:`) — <Value>os_size_gib</Value> GiB
+  - **Role:** Houses Windows, Program Files, drivers, and system pagefile.
+  - **Wear Tip:** Over-allocating `C:` by 50–100 GiB upfront prevents the most expensive resize scenario (growing `C:` into `D:`).
+
+  </Item>
+  <Item id="user_data">
+  ### User Files (`D:`) — <Value>data_size_gib</Value> GiB
+  - **Role:** Houses documents, photos, archives, and long-term files independent of Windows reinstalls.
+  - **Resizing Note:** If `D:` sits immediately before the trailing unallocated OP space, `D:` can be extended rightward with **zero data rewriting**.
+
+  </Item>
+  <Item id="winre">
+  ### Windows Recovery (`WinRE`) — ~1 GiB
+  - **Role:** Hosts BitLocker recovery and Windows startup repair tools.
+  - **Placement Rule:** Windows Setup defaults to placing WinRE right after `C:`, which blocks extending `C:` into `D:`. Placing WinRE at the end of the disk (slot 4) removes this barrier.
+
+  </Item>
+</Permutation>
+
+<When expr="partition_order.winre.pos == 3">
+- **Warning — WinRE Roadblock:** Placing `WinRE` between `C:` and `D:` matches the default Windows installer layout, but prevents native Windows Disk Management from merging freed space between the two partitions without first deleting and recreating WinRE.
+
+</When>
+
+<When expr="partition_order.winre.pos == 4">
+- **Optimal Contiguous Layout:** Keeping `WinRE` at slot 4 (end of the allocated regions) leaves `C:` and `D:` directly adjacent, simplifying future boundary adjustments.
+
+</When>
+
+---
+
+## 4. Resizing Policy, Filesystem & Wear Reduction
+
+Choose how you plan to execute future resizes <Decision id="resizing_strategy" />, whether to redirect Windows user libraries <Decision id="redirect_user_folders" />, the filesystem for `D:` <Decision id="data_filesystem" />, and your encryption posture <Decision id="encryption_mode" />.
+
+All wear-inducing choices are bounded by a combined wear-risk budget:
+
+<Constraint expr="sum(wear_score) <= 8" />
+
+<When expr="resizing_strategy == native_disk_mgmt">
+- **Native Disk Management Workflow:** Always extend partitions rightward into adjacent unallocated space (metadata-only, near-zero writes). If `C:` ever outgrows its allocation, free space by deleting/recreating `D:` after copying its files off rather than shifting `D:` in place.
+
+</When>
+
+<When expr="resizing_strategy == backup_repartition_restore">
+- **Backup, Repartition & Restore Workflow:** Copy `D:` to an external drive, delete `D:`, resize `C:` cleanly, recreate `D:`, and copy files back in a single sequential pass. This avoids the double-write amplification of in-place block shifting and guarantees a verified backup.
+
+</When>
+
+<When expr="resizing_strategy == offline_partition_tool">
+- **Offline In-Place Mover Workflow:** Bootable tools can shift the start boundary of `D:` without an external drive, but they rewrite every occupied gigabyte on the moved partition. Ensure AC power is connected, run TRIM (`Optimize-Volume`) beforehand, and avoid repeating in-place shifts.
+
+</When>
+
+<When expr="redirect_user_folders == true">
+- **Folder Redirection Enabled:** Right-click `Desktop`, `Documents`, `Downloads`, `Pictures`, and `Videos` in File Explorer -> **Properties -> Location** and move them to `D:\Users\<name>\...`. This keeps `C:` nearly static across years of use so you rarely need to resize partitions at all.
+
+</When>
+
+<When expr="redirect_user_folders == false">
+- **Default User Profile on `C:`:** Because downloads and desktop files remain on `C:`, periodically archive large folders to `D:` manually so `C:` stays below 80% full.
+
+</When>
+
+<When expr="data_filesystem == ntfs_4k">
+- **NTFS (4 KB) on `D:`:** Best all-around choice for mixed documents, code, and media with full TRIM, ACL, BitLocker, and junction support.
+
+</When>
+
+<When expr="data_filesystem == ntfs_64k">
+- **NTFS (64 KB) on `D:`:** Format `D:` with 64 KB allocation units to reduce MFT fragmentation if `D:` primarily stores multi-gigabyte videos, backups, or VM disks.
+
+</When>
+
+<When expr="data_filesystem == exfat">
+- **exFAT on `D:`:** Eliminates filesystem journaling writes and allows effortless Linux/macOS dual-boot sharing, but disable Windows folder redirection and keep backups because exFAT lacks crash-recovery journaling.
+
+</When>
+
+<When expr="encryption_mode == bitlocker_full_drive">
+- **Full-Drive BitLocker:** Encrypts both `C:` and `D:`. Before any major repartitioning, back up your BitLocker recovery keys to a Microsoft account or offline USB drive; never use an offline third-party mover on an encrypted volume.
+
+</When>
+
+---
+
+## 5. SSD Longevity & Maintenance Checklist
+
+1. **Verify TRIM is Active:** Run `fsutil behavior query DisableDeleteNotify` in an elevated terminal and confirm `NTFS DisableDeleteNotify = 0` so deleted blocks are reclaimed promptly by the SSD controller.
+2. **Avoid Shrinking Nearly-Full Partitions:** Before any shrink or repartition operation, delete temporary files and run `Optimize-Volume -DriveLetter C -ReTrim -Verbose` (and for `D:`) so the SSD only tracks live data.
+3. **Control Hibernation Writes:** If you rarely use Hibernate, run `powercfg /h /type reduced` (Fast Startup only) or `powercfg /h off` to save 16–32 GiB on `C:` and eliminate daily full-RAM writes to `hiberfil.sys`.
+4. **Never Defragment the SSD:** Leave Windows Scheduled Optimization enabled—it automatically issues **TRIM** (not defragmentation) on SSDs.

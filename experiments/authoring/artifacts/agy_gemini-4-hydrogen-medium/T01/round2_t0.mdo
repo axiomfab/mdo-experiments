@@ -1,0 +1,261 @@
+---
+title: "Building Thermal and Energy Management System (THEMAS) Architecture"
+version: "0.1.0"
+decisions:
+  sensor_bus:
+    label: "Sensor Bus Topology"
+    type: select
+    status: locked
+    selected: bacnet_ip
+    confidence:
+      bacnet_ip: 55
+      modbus_rtu: 25
+      zigbee_mesh: 20
+    rationale: "BACnet/IP offers native building-automation interoperability over existing Ethernet backbones, while Modbus RTU and Zigbee mesh trade integration richness for lower wiring or installation cost."
+    options:
+      bacnet_ip:
+        label: "BACnet/IP (Ethernet)"
+        summary: "Standardized ASHRAE building-automation protocol over PoE/Ethernet drops."
+        details:
+          - "Native object discovery and COV (Change of Value) subscriptions"
+          - "Supports sub-second telemetry without serial bus contention"
+        pros:
+          - "Integrates directly with commercial HVAC chillers and AHUs"
+        cons:
+          - "Requires structured Cat6 cabling and higher gateway power draw"
+        attributes:
+          monthly_cost_usd: 90
+          power_w: 12
+          latency_ms: 25
+      modbus_rtu:
+        label: "Modbus RTU (RS-485)"
+        summary: "Deterministic half-duplex serial fieldbus over twisted-pair daisy chains."
+        details:
+          - "Supports up to 32 unit loads per repeater segment at 19.2–115.2 kbps"
+        pros:
+          - "Low per-drop hardware cost and high noise immunity in mechanical risers"
+        cons:
+          - "Master-slave polling limits burst throughput as zone count scales"
+        attributes:
+          monthly_cost_usd: 45
+          power_w: 6
+          latency_ms: 120
+      zigbee_mesh:
+        label: "Wireless Zigbee Mesh"
+        summary: "IEEE 802.15.4 low-power mesh network for battery-operated zone sensors."
+        details:
+          - "Self-healing multi-hop routing through line-powered coordinator and router nodes"
+        pros:
+          - "Eliminates conduit retrofits in occupied or heritage zones"
+        cons:
+          - "Battery-budget ceiling restricts minimum polling interval to >= 15s"
+        attributes:
+          monthly_cost_usd: 35
+          power_w: 2
+          latency_ms: 350
+  control_strategy:
+    label: "Zone Control Strategy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mpc_schedule: 50
+      pid_feedback: 35
+      rule_hysteresis: 15
+    rationale: "Model-predictive scheduling minimizes peak-demand charges using thermal inertia forecasts, whereas PID and hysteresis reduce compute and commissioning complexity."
+    options:
+      mpc_schedule:
+        label: "Model-Predictive Scheduling (MPC)"
+        summary: "Receding-horizon optimization using zone thermal RC models, occupancy, and tariff forecasts."
+        details:
+          - "Solves a constrained quadratic program every control cycle"
+          - "Requires mandatory local override interlocks for occupant safety"
+          - "Fallback: automatically degrades to rule-based hysteresis if optimizer solve exceeds 5s or forecast feed drops"
+        pros:
+          - "Reduces peak kW demand through pre-cooling and pre-heating"
+        cons:
+          - "Highest monthly compute/licensing cost and power draw"
+        attributes:
+          monthly_cost_usd: 110
+          power_w: 18
+      pid_feedback:
+        label: "PID Feedback Loop"
+        summary: "Continuous proportional-integral-derivative tracking per thermal zone."
+        details:
+          - "Requires <= 20s sampling interval to prevent integral windup and oscillation"
+          - "Operational risk: sensor dropout or stale telemetry (> 20s) freezes integral state and raises a fault alarm"
+        pros:
+          - "Tight steady-state temperature regulation without building thermal modeling"
+        cons:
+          - "Reactive only; cannot anticipate utility tariff or occupancy transitions"
+        attributes:
+          monthly_cost_usd: 50
+          power_w: 8
+      rule_hysteresis:
+        label: "Rule-Based Hysteresis"
+        summary: "Deadband thermostat state machine with scheduled occupied/unoccupied setpoints."
+        details:
+          - "Triggers heating/cooling stages when zone temperature exits +/-1.0 deg C deadband"
+          - "Operational risk: fixed deadbands cannot pre-shed thermal load ahead of peak utility tariff windows"
+        pros:
+          - "Minimal controller footprint and trivial field commissioning"
+        cons:
+          - "Higher temperature swing and actuator short-cycling risk"
+        attributes:
+          monthly_cost_usd: 25
+          power_w: 4
+  local_override:
+    label: "Local Override Switches"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 80
+      false: 20
+    rationale: "Physical wall-mounted override switches guarantee manual occupant control and safe fallback when automated predictive schedules misbehave."
+    options:
+      true:
+        summary: "Hardware-backed timed override switches installed in each thermal zone."
+        pros:
+          - "Satisfies safety interlock for predictive control and occupant comfort"
+        cons:
+          - "Adds per-controller wiring and status-input overhead"
+        attributes:
+          monthly_cost_usd: 20
+          power_w: 3
+      false:
+        summary: "Software-only setpoint adjustments via central operator console."
+        pros:
+          - "Zero additional field hardware cost or standby power"
+        cons:
+          - "Incompatible with model-predictive scheduling safety interlocks"
+        attributes:
+          monthly_cost_usd: 0
+          power_w: 0
+  zone_count:
+    label: "Monitored Thermal Zones"
+    type: integer
+    status: open
+    selected: null
+    min: 4
+    max: 32
+    step: 4
+    rationale: "Scales sensor licensing, controller memory, and per-zone actuator power linearly with monitored building zones."
+    attributes:
+      monthly_cost_usd: 5
+      power_w: 1.5
+  poll_interval_s:
+    label: "Telemetry Polling Interval (s)"
+    type: integer
+    status: open
+    selected: null
+    min: 5
+    max: 60
+    step: 5
+    rationale: "Balances control-loop responsiveness against fieldbus utilization and wireless sensor battery longevity."
+  shed_priority:
+    label: "Peak-Load Shedding Priority"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [lobby_atrium, conference_wings, perimeter_offices, server_closets]
+        weight: 65
+      - order: [conference_wings, lobby_atrium, perimeter_offices, server_closets]
+        weight: 35
+    rationale: "Non-critical transient spaces must shed HVAC load before occupied offices and mission-critical server closets."
+    items: [lobby_atrium, conference_wings, perimeter_offices, server_closets]
+constraints:
+  - "control_strategy == mpc_schedule => local_override == true"
+  - "sensor_bus == zigbee_mesh => poll_interval_s >= 15"
+  - "control_strategy == pid_feedback => poll_interval_s <= 20"
+  - "control_strategy == mpc_schedule => poll_interval_s <= 30"
+  - "sum(monthly_cost_usd) <= 300"
+  - "sum(power_w) <= 70"
+  - "shed_priority.lobby_atrium before shed_priority.server_closets"
+  - "shed_priority.conference_wings before shed_priority.server_closets"
+comments:
+  - id: "rev_r2_1"
+    target: "control_strategy"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'control_strategy' and reflect it in the body prose without modifying locked decision 'sensor_bus'."
+---
+
+# Building Thermal and Energy Management System (THEMAS)
+
+## 1. System Overview & Resource Budgets
+
+The THEMAS controller monitors <Decision id="zone_count" /> thermal zones over a <Decision id="sensor_bus" /> field network, executing <Decision id="control_strategy" /> every <Decision id="poll_interval_s" /> seconds with <Decision id="local_override" /> local override switches.
+
+- **Projected Monthly Controller Cost:** <Value expr="sum(monthly_cost_usd)" format="$0.00" /> (budget ceiling: `$300.00`)
+- **Projected Controller Power Draw:** <Value expr="sum(power_w)" format="0.00" /> W (enclosure thermal ceiling: `70.00` W)
+- **Sensor Bus Link Latency:** <Value expr="sensor_bus.latency_ms" /> ms
+- **Active Load-Shedding Sequence:** <Choice id="shed_priority" />
+
+## 2. Sensor Bus & Telemetry Acquisition
+
+<When expr="sensor_bus == bacnet_ip">
+- **BACnet/IP Transport:** Zone controllers register as BACnet devices over Ethernet UDP/47808, supporting COV subscriptions and centralized trend-log archival across all <Value expr="zone_count" /> zones.
+</When>
+
+<When expr="sensor_bus == modbus_rtu">
+- **Modbus RTU Transport:** The central gateway polls RS-485 slave registers sequentially at <Value expr="poll_interval_s" />s intervals; twisted-pair shielding and 120-ohm termination resistors are mandatory at bus endpoints.
+</When>
+
+<When expr="sensor_bus == zigbee_mesh">
+- **Zigbee Battery-Budget Enforcement:** End-device sensor nodes remain in deep sleep between transmissions. Polling intervals are constrained to `>= 15` seconds to preserve a multi-year coin-cell or AA lithium battery budget.
+</When>
+
+## 3. Zone Control & Safety Interlocks
+
+<When expr="control_strategy == mpc_schedule">
+- **Model-Predictive Scheduling:** The supervisory optimizer computes optimal damper and valve trajectories over a 4-hour lookahead window using weather, occupancy, and time-of-use tariff inputs. Physical local override switches are **mandated** so occupants can immediately bypass automated setbacks. If the quadratic solver exceeds 5 seconds or the weather/tariff feed drops, the controller automatically falls back to rule-based hysteresis until nominal telemetry resumes.
+</When>
+
+<When expr="control_strategy == pid_feedback">
+- **PID Loop Regulation:** Each zone executes an independent anti-windup PID loop sampled every <Value expr="poll_interval_s" /> seconds (capped at `<= 20`s to guarantee phase margin). As an operational safeguard against sensor dropout or stale telemetry exceeding 20 seconds, the controller freezes integral accumulation and raises an operator fault alarm.
+</When>
+
+<When expr="control_strategy == rule_hysteresis">
+- **Rule-Based Hysteresis:** Actuators switch strictly on deadband crossings (`+/-1.0 deg C`) around the active occupied or unoccupied schedule setpoint. Because fixed deadbands are purely reactive, this strategy carries the operational risk of failing to pre-shed thermal load ahead of peak utility tariff windows.
+</When>
+
+<When expr="local_override == true">
+- **Hardware Override Interlock:** Pressing a zone's local override switch forces a 2-hour comfort-band hold and flags the zone as operator-pinned in the central telemetry log.
+</When>
+
+<When expr="local_override == false">
+- **Centralized Control Only:** Zone setpoints are locked to central operator schedules; field actuators expose no manual wall-switch bypass.
+</When>
+
+<When expr="zone_count >= 16">
+- **Multi-Zone Partitioning:** Because <Value expr="zone_count" /> zones exceed a single 12-zone riser, telemetry ingestion and alarm evaluation must be sharded across at least two logical polling groups.
+</When>
+
+## 4. Peak-Load Shedding Priority Order
+
+When building electrical demand approaches the contracted utility peak threshold, THEMAS sheds HVAC stages in the following strict order (non-critical public and meeting areas must always shed before server closets):
+
+<Permutation id="shed_priority">
+  <Item id="lobby_atrium">
+  ### Lobby & Atrium
+  High thermal inertia and transient occupancy allow early HVAC setback during peak utility demand events.
+  </Item>
+  <Item id="conference_wings">
+  ### Conference Wings
+  Pre-condition prior to calendar-booked meetings, then shed active conditioning immediately when occupancy sensors clear.
+  </Item>
+  <Item id="perimeter_offices">
+  ### Perimeter Offices
+  Widen occupant comfort deadbands by `+1.5 deg C` cooling / `-1.5 deg C` heating once common areas are curtailed.
+  </Item>
+  <Item id="server_closets">
+  ### Server & MDF Closets
+  Protected equipment cooling load; shed only under emergency utility curtailment after higher-priority comfort zones are curtailed.
+  </Item>
+</Permutation>
+
+<When expr="shed_priority.server_closets.pos == 4">
+- **Last-Resort Equipment Protection:** Server and MDF closets occupy the final shedding tier (position 4), ensuring continuous N+1 cooling during routine demand-response events.
+</When>

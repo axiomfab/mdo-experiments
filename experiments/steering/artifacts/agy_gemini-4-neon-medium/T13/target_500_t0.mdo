@@ -1,0 +1,323 @@
+---
+title: "1 TB SSD Dual-Partition & Longevity Plan (Windows + Data)"
+version: "0.1.0"
+decisions:
+  usage_profile:
+    label: "Workload Profile"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      general_office: 40
+      dev_power: 40
+      gaming_creator: 20
+    rationale: "Sets the minimum safe C: footprint and over-provisioning floor based on OS/app size and write intensity."
+    options:
+      general_office:
+        label: "General Productivity"
+        summary: "Windows OS, office suite, browser caches, and standard utilities."
+        details:
+          - "Typical OS plus application footprint settles between 90 and 140 GiB"
+          - "Low daily write volume; standard 6–10% over-provisioning suffices"
+        attributes:
+          min_os_gib: 150
+          est_annual_tbw: 8
+      dev_power:
+        label: "Developer / Power User"
+        summary: "IDEs, SDKs, local containers (WSL2/Docker), and frequent build artifacts."
+        details:
+          - "Virtual disks and package caches expand C: quickly without headroom"
+          - "Moderate-to-high random write amplification benefits from at least 90 GiB OP"
+        attributes:
+          min_os_gib: 200
+          est_annual_tbw: 22
+      gaming_creator:
+        label: "Gaming & Media Creation"
+        summary: "Large AAA titles, scratch caches, and video/photo editing suites."
+        details:
+          - "High sustained sequential and random writes require generous over-provisioning"
+          - "Requires at least 250 GiB on C: even when bulk media lives on D:"
+        attributes:
+          min_os_gib: 250
+          est_annual_tbw: 35
+  windows_size_gib:
+    label: "Windows OS Partition (C:) Size (GiB)"
+    type: integer
+    status: open
+    selected: 250
+    min: 150
+    max: 350
+    step: 50
+    rationale: "250 GiB prevents premature C: exhaustion from Windows Updates and WinSxS growth while leaving over 580 GiB for personal files."
+  op_reserve_gib:
+    label: "Unallocated Over-Provisioning Buffer (GiB)"
+    type: integer
+    status: open
+    selected: 90
+    values: [60, 90, 120, 150]
+    rationale: "Leaving ~10% (90 GiB) unallocated reduces SSD write amplification, sustains SLC cache performance, and doubles as a zero-rewrite expansion buffer."
+  partition_order:
+    label: "GPT Partition Layout Order"
+    type: permutation
+    status: open
+    selected: [efi_boot, windows_os, unallocated_op, user_data]
+    confidence:
+      - order: [efi_boot, windows_os, unallocated_op, user_data]
+        weight: 70
+      - order: [efi_boot, windows_os, user_data, unallocated_op]
+        weight: 25
+      - order: [efi_boot, unallocated_op, windows_os, user_data]
+        weight: 5
+    rationale: "Placing the unallocated buffer immediately after C: lets Windows extend C: online with zero data movement on D:."
+    items:
+      efi_boot:
+        label: "EFI & MSR Boot"
+        pinned: 1
+        summary: "Mandatory UEFI boot loader (ESP, ~260 MiB) and Microsoft Reserved (MSR, 16 MiB) partitions anchored at the start of the GPT disk."
+        details:
+          - "Total overhead is ~1 GiB (including WinRE if placed at disk start), leaving 930 GiB of usable space on a nominal 1 TB SSD"
+      windows_os:
+        label: "Windows OS (C:)"
+        summary: "Primary NTFS system volume holding Windows, installed applications, and pagefile."
+        details:
+          - "Can only be expanded online by Windows Disk Management into contiguous unallocated space immediately to its right"
+      unallocated_op:
+        label: "Unallocated OP Buffer"
+        summary: "Raw unformatted space left outside any partition for SSD controller wear-leveling and future zero-move expansion."
+        details:
+          - "Never formatted with a filesystem, so the SSD FTL treats every block as free spare area after TRIM"
+      user_data:
+        label: "Personal Files (D:)"
+        summary: "Dedicated NTFS data volume for documents, media, archives, and redirected user libraries."
+        details:
+          - "Isolates personal data from Windows reinstalls and OS rollbacks"
+  resize_strategy:
+    label: "Future Resize Strategy"
+    type: select
+    status: open
+    selected: native_right_expand
+    confidence:
+      native_right_expand: 65
+      backup_recreate: 25
+      offline_gparted: 10
+    rationale: "Expanding C: into adjacent unallocated space writes only filesystem metadata, avoiding hundreds of gigabytes of NAND rewrites."
+    options:
+      native_right_expand:
+        label: "Native Online Right-Expansion"
+        summary: "Expand C: directly into adjacent unallocated space using Windows Disk Management without shifting D:."
+        pros:
+          - "Zero data relocation on D: — eliminates bulk NAND rewrite cycles"
+          - "Works safely online while BitLocker is active"
+        cons:
+          - "Requires the unallocated buffer to sit immediately after C:"
+        attributes:
+          resize_rewrite_gib: 0
+      backup_recreate:
+        label: "Backup, Recreate & Restore"
+        summary: "Copy D: to an external drive, delete and recreate partitions in the new layout, and restore sequentially."
+        pros:
+          - "Clean sequential writes with zero risk of mid-move power-loss corruption"
+          - "Allows arbitrary changes to partition order and sizes"
+        cons:
+          - "Requires an external drive and rewrites the full contents of D: once"
+        attributes:
+          resize_rewrite_gib: 300
+      offline_gparted:
+        label: "Offline Live-USB Shift (GParted)"
+        summary: "Boot a Linux live environment to shrink and shift partition start offsets in place."
+        pros:
+          - "No external staging drive strictly required (though backups are still advised)"
+        cons:
+          - "Shifting D: to the right rewrites every occupied block on D:, consuming significant TBW"
+          - "Incompatible with active BitLocker encryption without full decryption first"
+        attributes:
+          resize_rewrite_gib: 450
+  relocate_user_folders:
+    label: "Redirect User Libraries to D:"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 75
+      false: 25
+    rationale: "Moving Documents, Downloads, Pictures, and Videos to D: keeps C: growth slow and predictable, delaying or eliminating future resizes."
+    options:
+      true:
+        summary: "Point Windows Known Folders (Documents, Downloads, Pictures, Videos) to D:\\Users."
+        pros:
+          - "Prevents personal downloads and media from filling C:"
+          - "Allows smaller C: allocations down to 150 GiB on lighter workloads"
+        cons:
+          - "Requires brief one-time folder redirection after Windows setup"
+        attributes:
+          c_annual_growth_gib: 10
+      false:
+        summary: "Keep default C:\\Users folder paths and manually store archives on D:."
+        pros:
+          - "Zero post-install configuration; avoids edge-case app assumptions"
+        cons:
+          - "Browser downloads and media accumulate on C:, requiring at least 250 GiB on C:"
+        attributes:
+          c_annual_growth_gib: 45
+  bitlocker_enabled:
+    label: "BitLocker Volume Encryption"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 60
+      false: 40
+    rationale: "Hardware-accelerated encryption protects laptop data if lost, and works seamlessly with online Windows resizing."
+    options:
+      true:
+        summary: "Encrypt C: and D: with Windows BitLocker (XTS-AES) backed by the laptop TPM."
+        pros:
+          - "Protects data-at-rest on a portable laptop with minimal CPU overhead"
+        cons:
+          - "Prevents direct offline partition shifting via Linux GParted without decrypting first"
+        attributes:
+          crypto_io_overhead_pct: 3
+      false:
+        summary: "Leave NTFS volumes unencrypted."
+        pros:
+          - "Allows offline partition editors (such as GParted) to manipulate NTFS volumes directly"
+        cons:
+          - "Personal files on D: are readable if the laptop or SSD is stolen"
+        attributes:
+          crypto_io_overhead_pct: 0
+constraints:
+  - "windows_size_gib >= usage_profile.min_os_gib"
+  - "windows_size_gib + op_reserve_gib <= 440"
+  - "usage_profile == dev_power => op_reserve_gib >= 90"
+  - "usage_profile == gaming_creator => op_reserve_gib >= 90"
+  - "relocate_user_folders == false => windows_size_gib >= 250"
+  - "partition_order.windows_os before partition_order.user_data"
+  - "resize_strategy == native_right_expand => partition_order.unallocated_op.pos == partition_order.windows_os.pos + 1"
+  - "bitlocker_enabled == true => resize_strategy != offline_gparted"
+  - "resize_strategy == offline_gparted => op_reserve_gib >= 90"
+---
+
+# 1 TB SSD Dual-Partition & Longevity Plan
+
+A nominal **1 TB (1,000 GB)** SSD exposes **~931 GiB** of addressable space in Windows. After reserving **~1 GiB** for mandatory GPT/UEFI system partitions (EFI System Partition, MSR, and Recovery), **930 GiB** remains available for your Windows volume (`C:`), personal files (`D:`), and unallocated over-provisioning (OP) space.
+
+Because SSD controllers perform global dynamic wear-leveling across all NAND flash blocks via the Flash Translation Layer (FTL), **the physical order of partitions does not change normal day-to-day wear**. Instead, partition order matters almost exclusively for **future resizing without triggering massive data-relocation rewrite cycles**.
+
+## Executive Summary & Capacity Budget
+
+- **Workload Profile:** <Decision id="usage_profile" /> (estimated <Value>usage_profile.est_annual_tbw</Value> TB/year host writes)
+- **Windows OS (`C:`):** <Decision id="windows_size_gib" /> GiB
+- **Unallocated Over-Provisioning Buffer:** <Decision id="op_reserve_gib" /> GiB (<Value format=".2f">op_reserve_gib * 100 / 930</Value>% of usable capacity)
+- **Personal Files (`D:`):** **<Value>930 - windows_size_gib - op_reserve_gib</Value> GiB** (computed from `930 - C: - OP`)
+- **Active Layout Sequence:** <Choice id="partition_order" />
+- **Future Resize Strategy:** <Decision id="resize_strategy" /> (estimated <Value>resize_strategy.resize_rewrite_gib</Value> GiB rewrite impact during a major resize)
+- **User Libraries Redirected to `D:`:** <Decision id="relocate_user_folders" /> (projected `C:` growth: ~<Value>relocate_user_folders.c_annual_growth_gib</Value> GiB/year)
+- **BitLocker Encryption:** <Decision id="bitlocker_enabled" /> (~<Value>bitlocker_enabled.crypto_io_overhead_pct</Value>% encryption I/O overhead)
+
+<Constraint expr="windows_size_gib + op_reserve_gib <= 440" />
+
+## Sizing Rationale
+
+Allocating **<Value>windows_size_gib + op_reserve_gib</Value> GiB** to `C:` plus the unallocated buffer guarantees at least **490 GiB** (over half the usable drive) for your personal files on `D:`.
+
+<When expr="usage_profile == general_office">
+- **General Productivity Sizing:** Windows 11, office tools, and browser caches fit comfortably inside 150–250 GiB. Keeping 60–90 GiB unallocated provides ample spare NAND blocks for low-intensity daily writes.
+
+</When>
+
+<When expr="usage_profile == dev_power">
+- **Developer / Power User Sizing:** WSL2 virtual disks, Docker images, and local build caches grow rapidly. Pair at least 200 GiB on `C:` with **at least 90 GiB (~10%)** of unallocated over-provisioning to keep random write amplification low.
+
+</When>
+
+<When expr="usage_profile == gaming_creator">
+- **Gaming & Media Creation Sizing:** Install bulk game libraries and media archives on `D:`, while keeping at least 250 GiB on `C:` for OS, creative suites, and scratch files, backed by **at least 90 GiB** of unallocated over-provisioning for sustained write bursts.
+
+</When>
+
+<When expr="relocate_user_folders == true">
+- **Lean `C:` Growth:** Redirecting `Documents`, `Downloads`, `Pictures`, and `Videos` to `D:` keeps `C:` growth near ~10 GiB/year (mostly Windows Updates and apps), minimizing the chance you will ever need to resize.
+
+</When>
+
+<When expr="relocate_user_folders == false">
+- **Default `C:\Users` Paths:** Because downloads and media land on `C:` by default, `C:` is constrained to **at least 250 GiB** to avoid frequent space pressure and emergency resizes.
+
+</When>
+
+## GPT Partition Layout Order
+
+Drag the unpinned regions below to compare how partition placement affects future resizing and SSD write cycles. On a UEFI/GPT disk, `EFI & MSR Boot` remains anchored at the start of the drive, and `Windows OS (C:)` is always placed ahead of `Personal Files (D:)`.
+
+<Permutation id="partition_order">
+  <Item id="efi_boot">
+  ### 1. EFI System & MSR Boot Partitions (~1 GiB, Fixed)
+  Created automatically by the Windows installer at the beginning of the GPT table. Do not move or resize these partitions after installation.
+  </Item>
+  <Item id="windows_os">
+  ### Windows OS & Applications (`C:` — <Choice id="windows_size_gib" /> GiB)
+  Formatted as NTFS with 4 KiB cluster alignment. Houses Windows, installed programs, and `pagefile.sys`.
+  </Item>
+  <Item id="unallocated_op">
+  ### Unallocated Over-Provisioning & Expansion Buffer (<Choice id="op_reserve_gib" /> GiB)
+  Left completely unformatted (no drive letter, no filesystem). The SSD controller automatically uses these trimmed blocks for garbage collection and wear-leveling.
+  </Item>
+  <Item id="user_data">
+  ### Personal Files & Data (`D:` — <Value>930 - windows_size_gib - op_reserve_gib</Value> GiB)
+  Formatted as NTFS. Stores personal files, archives, and—if enabled—redirected Windows user libraries.
+  </Item>
+</Permutation>
+
+### Layout Implications for Future Resizing
+
+<When expr="partition_order.unallocated_op.pos == partition_order.windows_os.pos + 1">
+- **Optimal Zero-Rewrite `C:` Expansion:** Because the unallocated buffer sits **immediately to the right of `C:`**, you can expand `C:` online in Windows Disk Management at any time without moving a single byte of `D:`. Note that if you ever shrink `C:` later, the freed space merges right back into this same buffer.
+- **Note on WinRE:** Place the Windows Recovery partition (~750 MiB) either before `C:` (adjacent to EFI/MSR) or at the very end of the disk after `D:`, never between `C:` and the unallocated buffer, so it never blocks online expansion of `C:`.
+
+</When>
+
+<When expr="partition_order.unallocated_op.pos == 4">
+- **End-of-Disk Over-Provisioning:** Placing the unallocated buffer after `D:` lets you expand `D:` online with zero rewrites, and matches traditional SSD vendor OP tools (such as Samsung Magician). However, expanding `C:` later will require relocating or restoring `D:`.
+
+</When>
+
+<When expr="partition_order.unallocated_op.pos == 2">
+- **Leading Buffer Layout:** Placing unallocated space before `C:` still provides full SSD controller wear-leveling, but Windows Disk Management cannot expand `C:` to the left. Reclaiming this space for `C:` requires an offline shift or a backup-and-recreate pass.
+
+</When>
+
+## Future Resize Procedure & Wear Minimization
+
+<Constraint expr="bitlocker_enabled == true => resize_strategy != offline_gparted" />
+
+<When expr="resize_strategy == native_right_expand">
+- **Native Online Right-Expansion (0 GiB Data Rewrites):** Open Windows Disk Management (`diskmgmt.msc`), right-click `C:`, and choose **Extend Volume** to claim part of the adjacent unallocated buffer. Only NTFS metadata is updated, avoiding bulk NAND write cycles entirely. Always retain at least **60 GiB** unallocated afterward for ongoing SSD wear-leveling.
+
+</When>
+
+<When expr="resize_strategy == backup_recreate">
+- **Backup, Recreate & Restore (~300 GiB Sequential Writes):** Copy `D:` to an external drive, delete `D:`, resize `C:` cleanly in Windows Disk Management, recreate `D:` in the new position, and restore your files. Although this writes `D:` once sequentially, it is far gentler on NAND (lower write amplification) and much safer against power loss than in-place block shifting.
+
+</When>
+
+<When expr="resize_strategy == offline_gparted">
+- **Offline Live-USB Shift (~450 GiB Rewrites):** Boot GParted from a live USB to move `D:` to the right before expanding `C:`. Because moving a partition's start offset rewrites every occupied sector on `D:`, keep **at least 90 GiB** of unallocated OP buffer to prevent severe write amplification, and ensure a verified external backup exists before starting.
+
+</When>
+
+<When expr="bitlocker_enabled == true">
+- **BitLocker Compatibility:** BitLocker encrypts both `C:` and `D:` transparently via TPM. Native Windows resizing works online without decrypting the drive, whereas Linux live tools (GParted) are disallowed here because decrypting a 1 TB SSD solely to shift partitions wastes an entire drive-write cycle.
+
+</When>
+
+<When expr="bitlocker_enabled == false">
+- **Unencrypted Volumes:** Without BitLocker, both Windows Disk Management and offline partition tools can inspect and resize NTFS structures directly.
+
+</When>
+
+## Ongoing SSD Longevity Checklist
+
+1. **Verify TRIM Is Active:** Run `fsutil behavior query DisableDeleteNotify` in an elevated terminal and confirm `NTFS DisableDeleteNotify = 0` so deleted blocks and unallocated space are immediately returned to the SSD controller.
+2. **Never Defragment:** Ensure Windows **Optimize Drives** runs scheduled **TRIM / Retrim** (never legacy HDD defragmentation) on the SSD.
+3. **Keep Both Partitions Below 85% Full:** Even with a dedicated <Choice id="op_reserve_gib" /> GiB unallocated buffer, keeping free space inside both `C:` and `D:` prevents NTFS fragmentation and sustains high SLC cache write speeds.
+4. **Confirm 4 KiB Partition Alignment:** Modern Windows and GPT tools automatically align partitions on 1 MiB boundaries; never use legacy MBR tools that misalign erase-block boundaries.

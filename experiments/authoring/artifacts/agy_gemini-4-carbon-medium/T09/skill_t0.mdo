@@ -1,0 +1,339 @@
+---
+title: "Multi-City European Trip Sequencing: Oslo, Dublin & Valencia (9-Day Direct-Flight Plan)"
+version: "1.0.0"
+decisions:
+  city_order:
+    label: "European City Visit Sequence"
+    type: permutation
+    status: locked
+    selected: ["oslo", "dublin", "valencia"]
+    rationale: "Nonstop flights operate solely on Oslo-Dublin and Dublin-Valencia, requiring Dublin at Leg 2, while the Days 5-9 Valencia family visit fixes Oslo -> Dublin -> Valencia."
+    items:
+      oslo:
+        label: "Oslo (OSL)"
+        summary: "3-day Nordic capital leg (Days 1-3, 2 nights) connected exclusively via nonstop service to Dublin."
+        details:
+          - "Direct flight connectivity limited to Dublin (OSL-DUB); no nonstop route to Valencia"
+          - "Covers Days 1-3 with outbound morning or evening departure on Day 3"
+        attributes:
+          direct_routes: 1
+          daily_rate_eur: 145
+      dublin:
+        label: "Dublin (DUB)"
+        summary: "3-day Irish hub stay (Days 3-5, 2 nights) bridging northern and Mediterranean segments via nonstop flights."
+        details:
+          - "Articulation hub offering direct flights to both Oslo (DUB-OSL) and Valencia (DUB-VLC)"
+          - "Covers Days 3-5 across inbound Day 3 arrival and outbound Day 5 departure"
+        attributes:
+          direct_routes: 2
+          daily_rate_eur: 135
+      valencia:
+        label: "Valencia (VLC)"
+        summary: "5-day Mediterranean stay (Days 5-9, 4 nights) aligned with the Days 5-9 relatives visit window."
+        details:
+          - "Direct flight connectivity limited to Dublin (DUB-VLC); no nonstop route to Oslo"
+          - "Covers Days 5-9 inclusive to host scheduled family gatherings"
+        attributes:
+          direct_routes: 1
+          daily_rate_eur: 95
+  relatives_window:
+    label: "Valencia Relatives Visit Window"
+    type: select
+    status: locked
+    selected: days_5_to_9
+    rationale: "Relatives in Valencia are scheduled to host between Day 5 and Day 9 inclusive."
+    options:
+      days_5_to_9:
+        label: "Days 5-9 Fixed Family Window"
+        summary: "Arrive in Valencia on Day 5 from Dublin and remain through Day 9 (5 city-days, 4 nights)."
+        details:
+          - "Pins Valencia to Leg 3 after completing Oslo (Days 1-3) and Dublin (Days 3-5)"
+      days_1_to_5:
+        label: "Days 1-5 Early Contingency Window"
+        summary: "Contingency schedule opening in Valencia on Days 1-5 if family availability shifts to the start of the trip."
+        details:
+          - "Reverses traversal to Valencia -> Dublin -> Oslo while preserving nonstop flights"
+  oslo_days:
+    label: "Oslo Stay Duration (Days)"
+    type: integer
+    status: locked
+    selected: 3
+    min: 2
+    max: 4
+    step: 1
+    rationale: "Traveler brief specifies 3 days in Oslo (Days 1-3, comprising 2 overnight stays)."
+    attributes:
+      trip_eur: 145
+  dublin_days:
+    label: "Dublin Stay Duration (Days)"
+    type: integer
+    status: locked
+    selected: 3
+    min: 2
+    max: 4
+    step: 1
+    rationale: "Traveler brief specifies 3 days in Dublin (Days 3-5, comprising 2 overnight stays across both flight days)."
+    attributes:
+      trip_eur: 135
+  valencia_days:
+    label: "Valencia Stay Duration (Days)"
+    type: integer
+    status: locked
+    selected: 5
+    min: 4
+    max: 6
+    step: 1
+    rationale: "Traveler brief specifies 5 days in Valencia covering the full Days 5-9 family visit window (4 overnight stays)."
+    attributes:
+      trip_eur: 95
+  flight_bundle:
+    label: "Direct-Flight Fare & Baggage Tier"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      cabin_light: 25
+      standard_checked: 55
+      flex_priority: 20
+    rationale: "Standard 20 kg checked baggage accommodates multi-climate clothing (Oslo + Valencia) and family gifts without Flex fare premiums."
+    options:
+      cabin_light:
+        label: "Cabin-Only Light (10 kg)"
+        summary: "Personal item plus 10 kg cabin bag across both OSL-DUB and DUB-VLC nonstop segments."
+        pros:
+          - "Lowest total airfare across both European direct flights"
+          - "Bypasses baggage drop and carousel claim at Dublin and Valencia"
+        cons:
+          - "10 kg allowance cannot fit bulkier host gifts when staying with Valencia relatives"
+        attributes:
+          trip_eur: 210
+          baggage_kg: 10
+          airport_buffer_min: 75
+      standard_checked:
+        label: "Standard Checked (20 kg)"
+        summary: "One 20 kg checked bag plus standard reserved seating on both nonstop flights."
+        pros:
+          - "Handles cool Nordic outerwear, warm Mediterranean apparel, and family gifts"
+        cons:
+          - "Requires full bag-drop buffer on departure mornings unless fast-track or private car is used"
+        attributes:
+          trip_eur: 300
+          baggage_kg: 20
+          airport_buffer_min: 110
+      flex_priority:
+        label: "Flex Priority (23 kg + Fast-Track)"
+        summary: "23 kg checked bag, fast-track airport security, priority boarding, and same-day flight slot flexibility."
+        pros:
+          - "Shortens airport security queues at OSL and DUB and permits penalty-free flight rebooking"
+        cons:
+          - "Highest airfare outlay across the two direct legs"
+        attributes:
+          trip_eur: 430
+          baggage_kg: 23
+          airport_buffer_min: 90
+  flight_cadence:
+    label: "Transition-Day Flight Slot Policy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      morning_wave: 60
+      evening_wave: 40
+    rationale: "Morning nonstop departures on Day 3 and Day 5 maximize afternoon arrival hours in Dublin and Day 5 dinner time with Valencia relatives."
+    options:
+      morning_wave:
+        label: "Morning Nonstop Wave (08:30-12:30)"
+        summary: "Depart Oslo on Day 3 morning and Dublin on Day 5 morning for midday arrivals."
+        pros:
+          - "Secures Day 3 afternoon in Dublin and full Day 5 afternoon/evening with relatives in Valencia"
+        cons:
+          - "Requires early hotel checkout and morning airport transit on Days 3 and 5"
+        attributes:
+          trip_eur: 45
+          usable_arrival_hrs: 14
+      evening_wave:
+        label: "Evening Nonstop Wave (17:30-21:30)"
+        summary: "Depart Oslo on Day 3 evening and Dublin on Day 5 evening after full daytime sightseeing."
+        pros:
+          - "Uninterrupted final mornings in Oslo (Day 3) and Dublin (Day 5) without early alarms"
+        cons:
+          - "Late arrival into Valencia on Day 5 defers family activities to Day 6 morning"
+        attributes:
+          trip_eur: 0
+          usable_arrival_hrs: 5
+  valencia_lodging:
+    label: "Valencia Stay Accommodation Mode"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      relatives_hosted: 45
+      boutique_hotel: 55
+    rationale: "A nearby boutique hotel balances daily family gatherings with private rest hours, whereas hosted guest-room lodging substantially lowers total spend."
+    options:
+      relatives_hosted:
+        label: "Hosted at Relatives' Residence"
+        summary: "Stay 4 nights (Nights 5-8) with relatives in Valencia, budgeting for host gifts and shared family meals."
+        pros:
+          - "Saves commercial hotel charges across all 4 nights in Valencia"
+          - "Maximizes unhurried mornings and shared dinners with family"
+        cons:
+          - "Requires checked luggage capacity (>= 20 kg) for host gifts and multi-day wardrobe"
+        attributes:
+          trip_eur: 120
+          min_baggage_kg: 20
+      boutique_hotel:
+        label: "Nearby Boutique Hotel (4 Nights)"
+        summary: "Reserve a 4-night neighborhood hotel within walking distance of relatives for Nights 5-8."
+        pros:
+          - "Preserves independent downtime and allows cabin-only packing if desired"
+        cons:
+          - "Adds 4 nights of commercial accommodation cost requiring a budget cap above EUR 2,100"
+        attributes:
+          trip_eur: 520
+          min_baggage_kg: 10
+  private_airport_transfers:
+    label: "Pre-Booked Private Airport Transfers"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Express airport rail and coach links are economical, while pre-booked cars streamline early-morning checked-bag departures."
+    options:
+      "true":
+        summary: "Door-to-door pre-booked car service for OSL, DUB, and VLC airport transfers."
+        pros:
+          - "Eliminates walking to rail/coach stops with checked luggage or during early-morning departures"
+        cons:
+          - "Adds EUR 130 over dedicated public airport express transit"
+        attributes:
+          trip_eur: 195
+          transfer_time_min: 95
+      "false":
+        summary: "Dedicated public airport transit (Flytoget high-speed rail, Dublin Express 782, Valencia Metro)."
+        pros:
+          - "Low cost and predictable dedicated-lane or rail travel times"
+        cons:
+          - "Less convenient for early-morning non-priority checked-bag departures"
+        attributes:
+          trip_eur: 65
+          transfer_time_min: 145
+  budget_cap_eur:
+    label: "Total Trip Budget Ceiling (EUR)"
+    type: integer
+    status: open
+    selected: null
+    min: 1900
+    max: 2600
+    step: 100
+    rationale: "Governs total 9-day expenditure across city stays, nonstop airfare, airport transfers, and Valencia accommodation."
+constraints:
+  - "city_order.dublin.pos == 2"
+  - "relatives_window == days_5_to_9 => (city_order.valencia.pos == 3 && valencia_days >= 5)"
+  - "relatives_window == days_1_to_5 => city_order.valencia.pos == 1"
+  - "oslo_days + dublin_days + valencia_days == 11"
+  - "flight_bundle.baggage_kg >= valencia_lodging.min_baggage_kg"
+  - "sum(trip_eur) <= budget_cap_eur"
+---
+
+# Multi-City European Trip Specification (9-Day Direct-Flight Plan)
+
+## 1. Executive Resolution & Network Feasibility
+
+To visit **Oslo**, **Dublin**, and **Valencia** across **<Value expr="oslo_days + dublin_days + valencia_days - 2" /> calendar days** (**<Value expr="oslo_days + dublin_days + valencia_days - 3" /> nights**) using exclusively **nonstop flights**, the active route sequence resolves to **<Choice id="city_order" />**:
+
+1. **Direct-Flight Graph Articulation:** Nonstop routes exist only on **Oslo <-> Dublin** and **Dublin <-> Valencia** (no nonstop Oslo <-> Valencia service). Dublin has connectivity degree `2` while Oslo and Valencia have degree `1`, forcing **Dublin** into the central transfer slot (`pos == 2`).
+2. **Temporal Precedence Anchor:** <Decision id="relatives_window" /> locks Valencia to **Days 5–9**, which uniquely selects the north-to-south sequence **Oslo (Days 1–3) -> Dublin (Days 3–5) -> Valencia (Days 5–9)**.
+3. **Shared Transition-Day Accounting:** Allocating <Decision id="oslo_days" /> days in Oslo, <Decision id="dublin_days" /> days in Dublin, and <Decision id="valencia_days" /> days in Valencia yields `3 + 3 + 5 = 11` city-days across `2` shared nonstop flight transition days (**Day <Value expr="oslo_days" />** and **Day <Value expr="oslo_days + dublin_days - 1" />**), matching the exact **<Value expr="oslo_days + dublin_days + valencia_days - 2" />-day** horizon.
+
+| Metric | Resolved / Feasible Value | Governing Expression / Rule |
+| :--- | :--- | :--- |
+| **Resolved Route Sequence** | <Choice id="city_order" /> | Nonstop air graph + Valencia window |
+| **Total Calendar Horizon** | **<Value expr="oslo_days + dublin_days + valencia_days - 2" /> days** (**<Value expr="oslo_days + dublin_days + valencia_days - 3" /> nights**) | `oslo_days + dublin_days + valencia_days == 11` |
+| **Airfare + Slot Surcharge** | **EUR <Value expr="flight_bundle.trip_eur + flight_cadence.trip_eur" />** | <Choice id="flight_bundle" /> + <Choice id="flight_cadence" /> |
+| **Total 9-Day Trip Cost** | **EUR <Value expr="sum(trip_eur)" />** | Must remain `<=` <Decision id="budget_cap_eur" /> |
+| **Remaining Budget Margin** | **EUR <Value expr="budget_cap_eur - sum(trip_eur)" />** | Headroom below selected ceiling |
+| **Mean All-In Daily Spend** | **EUR <Value expr="sum(trip_eur) / 9" format="0.00" /> / day** | Amortized across 9 calendar days |
+| **Cumulative Airport & Transfer Buffer** | **<Value expr="flight_bundle.airport_buffer_min * 2 + private_airport_transfers.transfer_time_min" /> min** | Check-in/security (`2` flights) + ground legs |
+
+---
+
+## 2. Sequenced Day-by-Day Itinerary
+
+<Permutation id="city_order">
+<Item id="oslo">
+### Oslo Stay — <Decision id="oslo_days" /> Days (<Value expr="oslo_days - 1" /> Nights, Days 1–3)
+
+- **Schedule Window:** Arrive **Day 1** and stay through **Day <Value expr="oslo_days" />** (**2 overnight stays**: Nights 1–2) covering central Oslo, the Akershus waterfront, and museum peninsulas before departing direct to Dublin on **Day <Value expr="oslo_days" />**.
+- **Base Ground Allocation:** `EUR 145 / city-day` (**EUR <Value expr="oslo_days * 145" />** across Oslo hotels, dining, and local Ruter transit).
+</Item>
+
+> **Nonstop Flight Transition 1 (Day <Value expr="oslo_days" />):** Direct air segment connecting Leg 1 and **Dublin (DUB)** (~2h 15m flight block; zero layovers).
+
+<Item id="dublin">
+### Dublin Hub Stay — <Decision id="dublin_days" /> Days (<Value expr="dublin_days - 1" /> Nights, Days 3–5)
+
+- **Schedule Window:** Arrive **Day <Value expr="oslo_days" />** and depart **Day <Value expr="oslo_days + dublin_days - 1" />** (**2 overnight stays**: Nights 3–4). Serves as the mandatory nonstop hub bridging Oslo and Valencia while providing 3 calendar days in Dublin.
+- **Base Ground Allocation:** `EUR 135 / city-day` (**EUR <Value expr="dublin_days * 135" />** across central Dublin lodging, meals, and local Luas/DART mobility).
+</Item>
+
+> **Nonstop Flight Transition 2 (Day <Value expr="oslo_days + dublin_days - 1" />):** Direct air segment connecting **Dublin (DUB)** and Leg 3 (~2h 45m flight block; zero layovers).
+
+<Item id="valencia">
+### Valencia Stay & Relatives Visit — <Decision id="valencia_days" /> Days (<Value expr="valencia_days - 1" /> Nights, Days 5–9)
+
+- **Schedule Window:** Arrive **Day <Value expr="oslo_days + dublin_days - 1" />** and remain through **Day <Value expr="oslo_days + dublin_days + valencia_days - 2" />** (**4 overnight stays**: Nights 5–8), fulfilling the 5-day Valencia stay and the **Days 5–9** relatives visit window.
+- **Accommodation Policy:** <Decision id="valencia_lodging" /> (base city expenses **EUR <Value expr="valencia_days * 95" />** plus **EUR <Value expr="valencia_lodging.trip_eur" />** accommodation/host allocation).
+
+<When expr="valencia_lodging == relatives_hosted">
+- **Hosted Family Logistics:** Staying at relatives' residence across Nights 5–8 eliminates commercial hotel charges in Valencia (`EUR 120` allocated for host gifts and shared family dinners) and enforces checked baggage (`>= 20 kg`) via `flight_bundle.baggage_kg >= valencia_lodging.min_baggage_kg`.
+</When>
+<When expr="valencia_lodging == boutique_hotel">
+- **Neighborhood Hotel Logistics:** Booking a 4-night boutique hotel near relatives (`EUR 520` for Nights 5–8) keeps daily family gatherings within walking distance while preserving flexible luggage options (`>= 10 kg` cabin-only permitted) and private rest hours.
+</When>
+</Item>
+</Permutation>
+
+---
+
+## 3. Flight Operations, Ground Transit & Budget Policy
+
+### Airfare Tier, Departure Wave & Airport Ground Transfers
+
+Select the nonstop airfare bundle <Decision id="flight_bundle" />, transition-day departure wave <Decision id="flight_cadence" />, and airport transfer mode <Decision id="private_airport_transfers" />.
+
+<Constraint expr="(flight_cadence == morning_wave && flight_bundle == standard_checked) => private_airport_transfers == true" />
+
+<When expr="flight_cadence == morning_wave">
+- **Morning Nonstop Wave (Days 3 & 5):** Midday arrivals yield **<Value expr="flight_cadence.usable_arrival_hrs" /> usable arrival hours** across Dublin (Day 3 afternoon) and Valencia (Day 5 afternoon/evening dinner with relatives). Note that pairing Morning Wave with Standard Checked (`110 min` non-priority bag-drop buffer) requires pre-booked private airport transfers to protect early-morning check-in cutoffs.
+</When>
+<When expr="flight_cadence == evening_wave">
+- **Evening Nonstop Wave (Days 3 & 5):** Preserves unhurried final mornings in Oslo (Day 3) and Dublin (Day 5) with zero slot surcharge (`EUR 0`), arriving into Valencia on Day 5 evening (**<Value expr="flight_cadence.usable_arrival_hrs" /> usable arrival hours** across transition evenings) ahead of full family days on Days 6–9.
+</When>
+
+<When expr="flight_bundle == cabin_light">
+- **Cabin-Only Packing Profile (`10 kg`):** Minimizes airfare (`EUR 210` total across OSL–DUB and DUB–VLC) and trims airport curb-to-gate buffers to **75 min** per flight, compatible exclusively with hotel lodging in Valencia.
+</When>
+<When expr="flight_bundle == standard_checked">
+- **Standard Checked Profile (`20 kg`):** Provides **20 kg** checked hold capacity (`EUR 300` total airfare; **110 min** airport buffer per flight) suitable for multi-climate layers and Valencia family gifts.
+</When>
+<When expr="flight_bundle == flex_priority">
+- **Flex Priority Profile (`23 kg` + Fast-Track):** Combines **23 kg** luggage allowance with fast-track security (**90 min** airport buffer per flight) and same-day nonstop flight change protection (`EUR 430` total airfare).
+</When>
+
+<When expr="private_airport_transfers == true">
+- **Ground Transfer Mode (Pre-Booked Car):** Dedicated curb-to-hotel cars at Oslo Gardermoen (OSL), Dublin (DUB), and Valencia Manises (VLC) total **95 min** of ground transfer time (`EUR 195`).
+</When>
+<When expr="private_airport_transfers == false">
+- **Ground Transfer Mode (Express Rail & Metro):** Flytoget Airport Express (Oslo), Dublin Express Route 782, and Valencia Metro Line 3/5 total **145 min** of ground transfer time (`EUR 65`).
+</When>
+
+### Budget Envelope Governance
+
+Set the overall trip expenditure cap via <Decision id="budget_cap_eur" /> (`sum(trip_eur) <= budget_cap_eur`):
+
+<When expr="budget_cap_eur <= 2100">
+- **Lean Budget Envelope (`<= EUR 2,100`):** Constrains Valencia accommodation to **Hosted at Relatives' Residence** (total trip cost feasible down to `EUR 1,800`), reserving commercial hotels for Oslo (Nights 1–2) and Dublin (Nights 3–4).
+</When>
+<When expr="budget_cap_eur > 2100">
+- **Expanded Budget Envelope (`> EUR 2,100`):** Unlocks both **Hosted at Relatives' Residence** and **Nearby Boutique Hotel (4 Nights)** in Valencia alongside optional Flex Priority fares and pre-booked airport cars (up to `EUR 2,505` maximum configuration).
+</When>

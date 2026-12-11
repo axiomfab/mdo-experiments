@@ -1,0 +1,425 @@
+---
+title: "Budgeted 5-Day Itinerary: Key West to Indiana ($2,000)"
+version: "0.1.0"
+decisions:
+  outbound_transport:
+    label: "Key West–Indiana Airfare"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mia_shuttle_flight: 35
+      eyw_standard_flight: 45
+      eyw_comfort_flight: 20
+    rationale: "Balancing Key West departure convenience against the $2,000 total trip ceiling."
+    options:
+      mia_shuttle_flight:
+        label: "Keys Shuttle + MIA–IND Flight"
+        summary: "Shuttle from Key West to Miami International Airport with a round-trip economy flight to Indianapolis."
+        details:
+          - "Round-trip Keys Shuttle transfer plus nonstop MIA–IND economy fare"
+          - "Leaves the largest budget headroom for midscale or boutique lodging"
+        pros:
+          - "Lowest total airfare cost from the Florida Keys"
+        cons:
+          - "Adds roughly 4 hours of ground shuttle transit on travel days"
+        attributes:
+          cost_usd: 380
+          transit_hours: 9
+      eyw_standard_flight:
+        label: "EYW–IND Economy Connecting Flight"
+        summary: "Round-trip economy flight departing directly from Key West International Airport with one connection."
+        details:
+          - "Single-ticket itinerary from EYW to IND via Atlanta or Charlotte"
+          - "Balanced cost-to-convenience option for a 5-day window"
+        pros:
+          - "Avoids the Overseas Highway shuttle leg to Miami"
+        cons:
+          - "One-stop connection adds layover risk in March weather"
+        attributes:
+          cost_usd: 560
+          transit_hours: 6
+      eyw_comfort_flight:
+        label: "EYW–IND Main Cabin + Priority"
+        summary: "Round-trip Main Cabin fare from EYW with priority boarding, checked bag, and preferred seat selection."
+        details:
+          - "Includes one checked bag and early overhead bin access"
+          - "Requires non-budget lodging to match trip comfort profile"
+        pros:
+          - "Fastest door-to-door transit with bundled baggage allowance"
+        cons:
+          - "Consumes nearly 40% of the $2,000 budget ceiling"
+        attributes:
+          cost_usd: 780
+          transit_hours: 5
+  intercity_transit:
+    label: "Indiana Ground Transport"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      rental_car: 60
+      regional_shuttle: 40
+    rationale: "Connects Indianapolis and Bloomington (~50 miles along I-69) plus local sightseeing."
+    options:
+      regional_shuttle:
+        label: "Intercity Shuttle + Rideshare Pass"
+        summary: "Scheduled airport-to-Bloomington shuttle paired with local rideshare credits in both cities."
+        details:
+          - "Go Express Travel shuttle between Indianapolis and Bloomington"
+          - "Eliminates downtown parking fees and winter-transition driving"
+        pros:
+          - "Saves $110 over a 5-day rental and avoids parking charges"
+        cons:
+          - "Fixed departure windows limit spontaneous side trips and VIP guided schedules"
+        attributes:
+          cost_usd: 150
+          transit_hours: 4
+      rental_car:
+        label: "Compact Rental Car (5 Days)"
+        summary: "Five-day compact car rental picked up and returned at Indianapolis International Airport."
+        details:
+          - "Includes fuel estimate for I-69 round trip and local driving"
+          - "Required when booking private VIP guided tours across both cities"
+        pros:
+          - "Full schedule flexibility between Indianapolis, Speedway, and Bloomington"
+        cons:
+          - "Higher base cost plus downtown garage logistics"
+        attributes:
+          cost_usd: 260
+          transit_hours: 2
+  lodging_tier:
+    label: "4-Night Accommodation Tier"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      budget_inn: 25
+      midscale_hotel: 55
+      boutique_hotel: 20
+    rationale: "Covers four nights (March 10–14, 2022) split between Indianapolis and Bloomington."
+    options:
+      budget_inn:
+        label: "Budget Inn / Economy Stay (4 Nights)"
+        summary: "Clean economy motels or private hostel rooms near transit corridors (~$85/night)."
+        details:
+          - "Complimentary continental breakfast and free surface parking"
+          - "Best fit when prioritizing guided activities or saving margin"
+        pros:
+          - "Keeps lodging under 20% of the overall budget"
+        cons:
+          - "Located farther from walkable downtown dining districts"
+        attributes:
+          cost_usd: 340
+      midscale_hotel:
+        label: "Midscale Downtown Hotel (4 Nights)"
+        summary: "Standard 3-star downtown properties near Monument Circle and Kirkwood Avenue (~$140/night)."
+        details:
+          - "Walkable access to museums, restaurants, and campus sights"
+          - "Compatible with all flight, dining, and activity tiers subject to budget"
+        pros:
+          - "Strong central location without exhausting the $2,000 cap"
+        cons:
+          - "Mid-range nightly rate trims headroom for top-tier dining and VIP tours combined"
+        attributes:
+          cost_usd: 560
+      boutique_hotel:
+        label: "Boutique Heritage Hotel (4 Nights)"
+        summary: "Historic 4-star boutique stays in downtown Indianapolis and Bloomington (~$205/night)."
+        details:
+          - "Curated architectural properties with on-site lounges"
+          - "Pairs best with economy airfare and streamlined dining or civic activities"
+        pros:
+          - "Elevated comfort and prime historic-district locations"
+        cons:
+          - "Requires tighter spending on airfare, dining, or excursions to stay under $2,000"
+        attributes:
+          cost_usd: 820
+  dining_plan:
+    label: "5-Day Dining Package"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      casual_eats: 30
+      local_bistros: 50
+      chef_tasting: 20
+    rationale: "Allocates daily meal budgets across March 10–14, 2022."
+    options:
+      casual_eats:
+        label: "Casual Diners & Markets ($40/day)"
+        summary: "Classic Indiana diners, food halls such as The Garage, and local coffee shops."
+        details:
+          - "Covers three quick-service meals per day across 5 days"
+          - "Includes regional staples like breaded pork tenderloin sandwiches"
+        attributes:
+          cost_usd: 200
+      local_bistros:
+        label: "Neighborhood Bistros & Cafes ($70/day)"
+        summary: "Sit-down lunches and neighborhood dinners along Mass Ave and Fourth Street."
+        details:
+          - "Mix of casual breakfasts and full-service Hoosier bistro dinners"
+          - "Supports Bloomington's international dining corridor near IU"
+        attributes:
+          cost_usd: 350
+      chef_tasting:
+        label: "Signature Hoosier Dining ($104/day)"
+        summary: "Reserved multi-course dinners, steakhouse classics, and craft tasting menus."
+        details:
+          - "Includes flagship reservations such as St. Elmo Steak House"
+          - "Paired only with midscale or boutique downtown stays"
+        pros:
+          - "Highlights Indianapolis and Bloomington's premier culinary scene"
+        cons:
+          - "Adds $320 over casual dining and restricts simultaneous luxury upgrades"
+        attributes:
+          cost_usd: 520
+  activity_package:
+    label: "Sightseeing & Activity Package"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      free_civic: 25
+      museum_pass: 55
+      guided_vip: 20
+    rationale: "Defines paid admissions and guided excursions across both Indiana cities."
+    options:
+      free_civic:
+        label: "Parks, Trails & Civic Landmarks"
+        summary: "Self-guided walking routes across the Canal Walk, Monument Circle, IU campus, and Monroe Lake."
+        details:
+          - "Covers minor park entry fees, transit passes, and audio guides"
+          - "Maximizes budget flexibility for flights and accommodations"
+        attributes:
+          cost_usd: 40
+      museum_pass:
+        label: "Museum & Speedway All-Access Pass"
+        summary: "Bundled admission to the Indianapolis Motor Speedway Museum, Newfields, Eiteljorg, and Eskenazi Museum."
+        details:
+          - "Pre-booked timed entries for top indoor March attractions"
+          - "Ideal buffer against early-spring Midwest weather"
+        attributes:
+          cost_usd: 150
+      guided_vip:
+        label: "Private Guided Tours & VIP Access"
+        summary: "Curated architectural walking tours, Speedway track-lap experience, and private Bloomington winery tasting."
+        details:
+          - "Requires a rental car to meet multi-site tour start times"
+          - "Includes all admissions, guide gratuities, and tasting fees"
+        pros:
+          - "Deepest local storytelling and behind-the-scenes Speedway access"
+        cons:
+          - "Highest activity cost and requires rental-car transport"
+        attributes:
+          cost_usd: 310
+  travel_insurance:
+    label: "Trip Protection & Baggage Insurance"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 55
+      false: 45
+    rationale: "Covers flight-delay rebooking and baggage loss during March connections."
+    options:
+      true:
+        summary: "Comprehensive trip interruption, medical, and baggage coverage for all 5 days."
+        details:
+          - "Reimburses weather-related layover hotel stays and delayed luggage"
+        attributes:
+          cost_usd: 85
+      false:
+        summary: "Self-insure using standard credit card protections with zero upfront premium."
+        details:
+          - "Retains $85 of budget headroom for dining or lodging upgrades"
+        attributes:
+          cost_usd: 0
+  indy_nights:
+    label: "Indianapolis Nights (of 4 Total)"
+    type: integer
+    status: open
+    selected: null
+    min: 2
+    max: 3
+    step: 1
+    rationale: "Splits the 4 hotel nights between Indianapolis (2 or 3 nights) and Bloomington (2 or 1 night), with a $20/night downtown Indianapolis urban tax and parking surcharge."
+    attributes:
+      cost_usd: 20
+  visit_sequence:
+    label: "Core Mid-Trip Sequence (Days 2–4)"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [indy_downtown, speedway_museums, bloomington_daytrip]
+        weight: 60
+      - order: [indy_downtown, bloomington_daytrip, speedway_museums]
+        weight: 25
+      - order: [bloomington_daytrip, indy_downtown, speedway_museums]
+        weight: 15
+    rationale: "Orders the three core itinerary modules across March 11–13 while keeping Day 1 arrival and Day 5 departure anchored at Indianapolis International Airport."
+    items: [indy_downtown, speedway_museums, bloomington_daytrip]
+constraints:
+  - "sum(cost_usd) <= 2000"
+  - "activity_package == guided_vip => intercity_transit == rental_car"
+  - "outbound_transport == eyw_comfort_flight => lodging_tier != budget_inn"
+  - "dining_plan == chef_tasting => lodging_tier != budget_inn"
+  - "visit_sequence.indy_downtown before visit_sequence.speedway_museums"
+  - "indy_nights == 3 => visit_sequence.bloomington_daytrip.pos == 3"
+---
+
+# Budgeted 5-Day Itinerary: Key West to Indiana ($2,000)
+
+This specification models a 5-day, 4-night travel plan departing **Key West, Florida (EYW)** on **March 10, 2022** and returning on **March 14, 2022**, covering two Indiana cities—**Indianapolis** and **Bloomington**—under a strict **$2,000** budget ceiling.
+
+## Executive Summary & Budget Telemetry
+
+| Planning Dimension | Active Configuration |
+| :--- | :--- |
+| **Total Estimated Spend** | <Value format="$0.00">sum(cost_usd)</Value> (Budget Ceiling: **$2,000.00**) |
+| **Remaining Budget Margin** | <Value format="$0.00">2000 - sum(cost_usd)</Value> |
+| **Estimated Transit Hours** | <Value>sum(transit_hours)</Value> hrs (air + intercity transfer) |
+| **Indianapolis / Bloomington Split** | <Choice id="indy_nights" /> nights in Indianapolis (<When expr="indy_nights == 2">2 nights in Bloomington</When><When expr="indy_nights == 3">1 night in Bloomington</When>) |
+| **Mid-Trip Module Order (Days 2–4)** | <Choice id="visit_sequence" /> |
+
+Hard budget and policy invariants enforced across every configuration:
+- **Hard Spend Ceiling:** <Constraint expr="sum(cost_usd) <= 2000" />
+- **VIP Transport Coupling:** <Constraint expr="activity_package == guided_vip => intercity_transit == rental_car" />
+- **Comfort Alignment:** <Constraint expr="outbound_transport == eyw_comfort_flight => lodging_tier != budget_inn" /> and <Constraint expr="dining_plan == chef_tasting => lodging_tier != budget_inn" />
+- **Itinerary Precedence & Night Split:** <Constraint expr="visit_sequence.indy_downtown before visit_sequence.speedway_museums" /> and <Constraint expr="indy_nights == 3 => visit_sequence.bloomington_daytrip.pos == 3" />
+
+---
+
+## 1. Transport & Arrival Logistics (March 10 & March 14)
+
+Select airfare routing from Key West via <Decision id="outbound_transport" /> and local Indiana mobility via <Decision id="intercity_transit" />. Optional coverage is controlled by <Decision id="travel_insurance" />.
+
+<When expr="outbound_transport == mia_shuttle_flight">
+- **Day 1 & Day 5 Routing (MIA Shuttle + Nonstop):** Depart Key West on the early Keys Shuttle along US-1 to Miami International Airport, then board the nonstop economy flight to IND. Allow 9 hours total transit on travel days.
+
+</When>
+
+<When expr="outbound_transport == eyw_standard_flight">
+- **Day 1 & Day 5 Routing (EYW Connecting):** Check in directly at Key West International Airport for a single-ticket connecting flight to IND, arriving in Indianapolis by mid-afternoon.
+
+</When>
+
+<When expr="outbound_transport == eyw_comfort_flight">
+- **Day 1 & Day 5 Routing (EYW Main Cabin Priority):** Depart EYW with priority boarding, included checked baggage, and streamlined layover transfers into IND.
+
+</When>
+
+<When expr="intercity_transit == rental_car">
+- **Indiana Mobility (Rental Car):** Pick up the compact rental vehicle at the IND Ground Transportation Center on Day 1 for direct I-69 access between Indianapolis and Bloomington.
+
+</When>
+
+<When expr="intercity_transit == regional_shuttle">
+- **Indiana Mobility (Shuttle + Rideshare):** Use the Go Express Travel intercity shuttle between Indianapolis and Bloomington and pre-budgeted rideshare credits for neighborhood hops.
+
+</When>
+
+<When expr="travel_insurance == true">
+- **Trip Protection Active:** Policy covers weather-related March connection delays, baggage loss, and emergency trip interruption ($85 included in total spend).
+
+</When>
+
+<When expr="travel_insurance == false">
+- **Self-Insured Travel:** No standalone travel insurance policy is purchased; rely on airline rebooking policies and standard payment-card protections.
+
+</When>
+
+---
+
+## 2. Accommodation & Night Allocation
+
+Choose the 4-night lodging standard with <Decision id="lodging_tier" /> and allocate Indianapolis nights with <Decision id="indy_nights" /> (each Indianapolis night carries a $20 downtown urban tax and parking surcharge).
+
+<When expr="lodging_tier == budget_inn">
+- **Economy Lodging:** Reserve clean, well-reviewed budget inns near transit corridors in both cities, keeping 4-night base lodging at $340 with complimentary breakfast.
+
+</When>
+
+<When expr="lodging_tier == midscale_hotel">
+- **Midscale Downtown Lodging:** Book 3-star central properties within walking distance of Monument Circle in Indianapolis and Kirkwood Avenue in Bloomington ($560 base).
+
+</When>
+
+<When expr="lodging_tier == boutique_hotel">
+- **Boutique Heritage Lodging:** Stay at historic 4-star boutique hotels in downtown Indianapolis and the Bloomington courthouse square ($820 base).
+
+</When>
+
+<When expr="indy_nights == 2">
+- **Balanced 2 + 2 City Split:** Spend 2 nights in Indianapolis and 2 nights in Bloomington, allowing the Bloomington module to be scheduled on any of Days 2, 3, or 4.
+
+</When>
+
+<When expr="indy_nights == 3">
+- **Indianapolis-Weighted 3 + 1 Split:** Spend 3 nights in Indianapolis and 1 final overnight in Bloomington on Day 4 (locking the Bloomington module to slot 3 before the Day 5 return to IND).
+
+</When>
+
+---
+
+## 3. Dining & Activity Packages
+
+Configure daily meal tiers via <Decision id="dining_plan" /> and curated attractions via <Decision id="activity_package" />.
+
+<When expr="dining_plan == casual_eats">
+- **Dining Style (Casual):** Focus on The Garage Food Hall, classic Indiana diners, and campus coffeehouses ($40/day).
+
+</When>
+
+<When expr="dining_plan == local_bistros">
+- **Dining Style (Neighborhood Bistros):** Mix casual lunches with sit-down dinners on Mass Ave in Indianapolis and Fourth Street in Bloomington ($70/day).
+
+</When>
+
+<When expr="dining_plan == chef_tasting">
+- **Dining Style (Signature Hoosier):** Reserve flagship downtown steakhouses and chef-driven tasting menus across both cities ($104/day).
+
+</When>
+
+<When expr="activity_package == free_civic">
+- **Activities (Civic & Trails):** Explore the Central Canal Walk, Soldiers & Sailors Monument, White River State Park, and the Indiana University Arboretum ($40).
+
+</When>
+
+<When expr="activity_package == museum_pass">
+- **Activities (Museum & Speedway Pass):** Pre-book bundled admissions for the Indianapolis Motor Speedway Museum, Eiteljorg Museum, Newfields, and the Eskenazi Museum of Art ($150).
+
+</When>
+
+<When expr="activity_package == guided_vip">
+- **Activities (Private Guided & VIP):** Schedule a private Indianapolis architecture tour, Speedway track-lap VIP experience, and a guided Bloomington winery and limestone heritage tour ($310).
+
+</When>
+
+---
+
+## 4. Day-by-Day Itinerary Sequencing (March 10–14, 2022)
+
+### Day 1 — Thursday, March 10: Key West Departure & Indianapolis Arrival
+Depart Key West on the selected <Choice id="outbound_transport" /> itinerary, collect ground transport (<Choice id="intercity_transit" />), check into the <Choice id="lodging_tier" /> property, and unwind with an evening stroll around Monument Circle.
+
+### Days 2–4 — Friday, March 11 to Sunday, March 13: Reorderable Core Modules
+
+<Permutation id="visit_sequence">
+  <Item id="indy_downtown">
+  ### Indianapolis Downtown & White River
+  Orient to Indiana's capital along the Central Canal Walk, White River State Park, and the Massachusetts Avenue cultural district. This orientation module always precedes the Speedway and museum day.
+  </Item>
+  <Item id="speedway_museums">
+  ### Speedway & Museum District
+  Dedicate a full day to Indianapolis Motor Speedway, the historic Brickyard grounds, and Newfields' art galleries and gardens, followed by an evening meal matching the <Choice id="dining_plan" /> tier.
+  </Item>
+  <Item id="bloomington_daytrip">
+  ### Bloomington & IU Campus
+  Travel south along I-69 to Bloomington to explore Indiana University's limestone campus, Sample Gates, the Eskenazi Museum of Art, Kirkwood Avenue shops, and scenic overlooks near Monroe Lake.
+  </Item>
+</Permutation>
+
+### Day 5 — Monday, March 14: Return to Key West
+Check out by mid-morning, return to Indianapolis International Airport with buffer time for <Choice id="intercity_transit" /> drop-off, and fly back to Key West within the verified <Value format="$0.00">sum(cost_usd)</Value> total budget.

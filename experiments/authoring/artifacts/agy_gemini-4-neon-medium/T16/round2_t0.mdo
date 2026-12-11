@@ -1,0 +1,520 @@
+---
+title: "Zero-Equipment 6-Day Home Hypertrophy & Strength Program"
+version: "1.0.0"
+decisions:
+  split_architecture:
+    label: "Weekly 6-Day Split Architecture"
+    type: select
+    status: locked
+    selected: ppl_2x
+    confidence:
+      ppl_2x: 55
+      upper_lower_3x: 30
+      torso_limbs_3x: 15
+    rationale: "Every split trains all major and minor muscle groups at least twice weekly across 6 sessions with 1 full rest day and zero cardio."
+    options:
+      ppl_2x:
+        label: "Push / Pull / Legs (2x/Week)"
+        summary: "Dedicated Push, Pull, and Legs sessions repeated twice per week for balanced volume and deep per-session stimulus."
+        details:
+          - "Every muscle group trained 2x/week with 48-72 hours between repeated hits"
+          - "Allows concentrated horizontal and vertical pulling work without a pull-up bar"
+        pros:
+          - "Highest per-session focus per muscle group with low overlapping fatigue"
+        cons:
+          - "Slightly longer sessions to accumulate full weekly volume in 2 exposures"
+        attributes:
+          weekly_frequency: 2
+          session_min: 48
+          recovery_demand: 2
+      upper_lower_3x:
+        label: "Upper / Lower (3x/Week)"
+        summary: "Alternates Upper Body and Lower Body sessions three times each per week for elevated protein synthesis frequency."
+        details:
+          - "Every muscle group trained 3x/week with shorter per-session exercise lists"
+          - "High-frequency skill practice for bodyweight leverage progressions"
+        pros:
+          - "Maximizes weekly hypertrophy stimulus frequency across all muscle groups"
+        cons:
+          - "Higher joint and systemic recovery demand across 6 consecutive days"
+        attributes:
+          weekly_frequency: 3
+          session_min: 44
+          recovery_demand: 3
+      torso_limbs_3x:
+        label: "Torso / Limbs (3x/Week)"
+        summary: "Pairs Chest, Back, and Shoulders on Torso days with Legs, Biceps, and Triceps on Limbs days, 3x/week each."
+        details:
+          - "Trains every muscle 3x/week while giving arms fresh stimulus alongside legs"
+          - "Prevents pre-fatigued triceps and biceps from limiting torso compounds"
+        pros:
+          - "Superior arm and shoulder hypertrophy focus without extending session length"
+        cons:
+          - "Biceps and triceps still assist on Torso days, requiring strict load management"
+        attributes:
+          weekly_frequency: 3
+          session_min: 46
+          recovery_demand: 3
+  rest_day_placement:
+    label: "Rest Day Placement"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      midweek_day_4: 60
+      day_7: 40
+    rationale: "Placing the single rest day mid-week interrupts cumulative fatigue across high-frequency bodyweight training."
+    options:
+      midweek_day_4:
+        label: "3 On / 1 Off / 3 On (Day 4 Rest)"
+        summary: "Splits the 6 weekly training days into two 3-day blocks separated by a mid-week recovery day."
+        details:
+          - "Training days: Mon-Wed and Fri-Sun; Rest day: Thursday"
+          - "Keeps neural drive and leverage quality high in the second half of the week"
+          - "Risk & fallback: weekend travel can disrupt Sunday sessions; if missed, swap the rest day to Sunday for that week and resume the 3-on/1-off cadence on Monday"
+        attributes:
+          session_min: 0
+          recovery_demand: 0
+      day_7:
+        label: "6 On / 1 Off (Day 7 Rest)"
+        summary: "Completes all 6 training days consecutively Monday through Saturday with Sunday reserved for full recovery."
+        details:
+          - "Training days: Mon-Sat; Rest day: Sunday"
+          - "Simple calendar alignment for fixed weekend rest"
+          - "Risk & fallback: six straight days can spike tendon or CNS fatigue by Day 5; if rep quality drops, take an early rest on Day 5 and shift Day 6 onto Sunday"
+        pros:
+          - "Guarantees a full weekend rest day every week"
+        cons:
+          - "Higher accumulated fatigue on Days 5 and 6"
+        attributes:
+          session_min: 0
+          recovery_demand: 1
+  no_bar_pull_strategy:
+    label: "No-Bar Back & Biceps Pulling Strategy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      floor_sliding_isometrics: 50
+      pure_floor_calisthenics: 35
+      towel_door_leverage: 15
+    rationale: "Without a pull-up bar, rear-chain and lat hypertrophy depends on high-tension friction pulls, scapular retraction, and unilateral leverage."
+    options:
+      floor_sliding_isometrics:
+        label: "Floor Sliding Pulls & Doorframe Rows"
+        summary: "Uses socks or a towel on a smooth floor for lying lat pull-downs and floor pull-ups, paired with doorframe unilateral rows."
+        details:
+          - "Trains vertical lat adduction via prone floor-slide pull-ups"
+          - "Uses vertical doorframe grips for high-tension unilateral horizontal rows"
+        pros:
+          - "Closest mechanical match to vertical pull-ups without any bar or gym gear"
+        cons:
+          - "Requires a smooth floor surface (wood, tile, or laminate) for sliding"
+        attributes:
+          session_min: 6
+          recovery_demand: 1
+      towel_door_leverage:
+        label: "Bed-Sheet Door-Anchor Rows"
+        summary: "Anchors a knotted bed sheet over the top of a firmly closed door (pulling against the hinge side) for steep bodyweight rows and curls."
+        details:
+          - "Enables scalable bodyweight rows, face pulls, and bodyweight bicep curls"
+          - "Zero fitness equipment required; uses only a sturdy household sheet"
+        pros:
+          - "Highest absolute pulling load and cleanest progressive overload for lats and biceps"
+        cons:
+          - "Requires verifying door latch and hinge direction before every set"
+        attributes:
+          session_min: 8
+          recovery_demand: 2
+      pure_floor_calisthenics:
+        label: "Zero-Prop Floor & Wall Pulls"
+        summary: "Strictly zero household props: supine elbow-drive floor rows, prone swimmer retractions, wall-press reverse rows, and self-resisted curls."
+        details:
+          - "Can be executed on carpet, grass, or any flat surface with zero setup"
+          - "Relies on peak-contraction pauses and maximal voluntary isometric drive"
+        pros:
+          - "Zero setup time and works on any floor surface"
+        cons:
+          - "Harder to overload lats at long muscle lengths compared to sliding or anchored rows"
+        attributes:
+          session_min: 5
+          recovery_demand: 1
+  progression_model:
+    label: "Overload & Progression Model"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      leverage_progression: 55
+      tempo_paused_volume: 30
+      myo_rep_density: 15
+    rationale: "Without external weights, hypertrophy and strength require systematic mechanical leverage increases, strict tempo, or high-density effective reps."
+    options:
+      leverage_progression:
+        label: "Leverage & Unilateral Progression (5-10 Reps)"
+        summary: "Shifts load onto harder joint angles and single-limb variations (archer push-ups, pike HSPU, pistol/shrimp squats) for maximum strength."
+        details:
+          - "Target 5-10 controlled reps at 1-2 Reps in Reserve (RIR)"
+          - "Advance to the next leverage variation once all working sets hit the top rep target"
+        pros:
+          - "Highest maximal strength carryover and mechanical tension"
+        cons:
+          - "Requires longer inter-set rest intervals (120-150s) and strict joint prep"
+        attributes:
+          session_min: 8
+          recovery_demand: 3
+      tempo_paused_volume:
+        label: "Slow Eccentrics & Paused Volume (10-18 Reps)"
+        summary: "Uses 3-4 second eccentrics and 2-second stretched-position pauses to turn moderate bodyweight exercises into high-tension hypertrophy sets."
+        details:
+          - "Target 10-18 reps with a 3-2-1-0 tempo (3s down, 2s pause, 1s up)"
+          - "Eliminates stretch-reflex momentum to maximize fiber recruitment"
+        pros:
+          - "Joint-friendly while generating intense mechanical tension at long muscle lengths"
+        cons:
+          - "Slightly lower peak neural strength than low-rep unilateral leverage work"
+        attributes:
+          session_min: 6
+          recovery_demand: 2
+      myo_rep_density:
+        label: "Rest-Pause / Myo-Rep Density"
+        summary: "Performs one activation set near failure followed by 3-5 short rest-pause mini-sets (15-20s rest) to pack effective reps into short workouts."
+        details:
+          - "Activation set of 12-20 reps (0-1 RIR), then 3-5 mini-sets of 3-5 reps"
+          - "Ideal for bodyweight movements where straight sets exceed 20 reps"
+        pros:
+          - "Most time-efficient hypertrophy method for high-rep bodyweight exercises"
+        cons:
+          - "High local metabolic fatigue; unsuitable for heavy low-rep strength skills"
+        attributes:
+          session_min: 0
+          recovery_demand: 2
+  daily_core_protocol:
+    label: "Daily Ab & Core Integration"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      superset_finisher: 60
+      paired_between_sets: 40
+    rationale: "Core and abs are trained every training day without dedicating a standalone day or turning the block into cardio."
+    options:
+      superset_finisher:
+        label: "Dedicated Daily Core Finisher (3 Movements)"
+        summary: "Concludes every session with a focused 3-exercise strength-oriented core circuit covering flexion, anti-extension, and obliques."
+        details:
+          - "Keeps trunk fresh during heavy primary compound movements"
+          - "Rotates A/B core pairings across the week to hit upper abs, lower abs, obliques, and deep stabilizers"
+        attributes:
+          session_min: 10
+          recovery_demand: 1
+      paired_between_sets:
+        label: "Interleaved Between Compound Rests"
+        summary: "Inserts non-interfering ab and core sets between working sets of upper or lower isolation work to save session time."
+        details:
+          - "Pairs low-fatigue core holds (hollow holds, dead bugs, side planks) with limb isolation sets"
+          - "Preserves total daily core volume while trimming 6 minutes per session"
+        attributes:
+          session_min: 4
+          recovery_demand: 1
+  working_sets_per_exercise:
+    label: "Working Sets per Primary Exercise"
+    type: integer
+    status: open
+    selected: null
+    min: 3
+    max: 5
+    step: 1
+    rationale: "3 to 5 hard working sets per primary movement balances weekly hypertrophy volume (12-20 sets/muscle/week) with 6-day recoverability."
+  rest_seconds:
+    label: "Primary Compound Rest Interval (Seconds)"
+    type: integer
+    status: open
+    selected: null
+    values: [60, 90, 120, 150]
+    rationale: "Longer rests preserve force output for leverage strength progressions; shorter rests suit density and tempo hypertrophy."
+  include_isometric_holds:
+    label: "End-Range Isometric Strength Holds"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 55
+      false: 45
+    rationale: "Optional maximal-tension isometric holds (L-sit progressions, pseudo-planche leans, horse stance) boost tendon stiffness and strength."
+    options:
+      true:
+        summary: "Adds 2-3 high-tension isometric holds (20-30s) per session for maximal neural drive and connective tissue strength."
+        details:
+          - "Targets straight-arm strength, hip flexor power, and isometric leg endurance"
+        attributes:
+          session_min: 6
+          recovery_demand: 1
+      false:
+        summary: "Focuses exclusively on dynamic full-range-of-motion concentric and eccentric hypertrophy sets."
+        details:
+          - "Keeps sessions lean and minimizes systemic nervous system fatigue"
+        attributes:
+          session_min: 0
+          recovery_demand: 0
+  session_flow:
+    label: "Daily Session Block Sequence"
+    type: permutation
+    status: open
+    selected: null
+    items: [warmup_prep, primary_strength, hypertrophy_volume, daily_core]
+    confidence:
+      - order: [warmup_prep, primary_strength, hypertrophy_volume, daily_core]
+        weight: 65
+      - order: [warmup_prep, primary_strength, daily_core, hypertrophy_volume]
+        weight: 20
+      - order: [warmup_prep, hypertrophy_volume, primary_strength, daily_core]
+        weight: 15
+    rationale: "Warm-up always leads the session; compound strength, hypertrophy volume, and daily core blocks can be reordered within recovery rules."
+constraints:
+  - "session_flow.warmup_prep.pos == 1"
+  - "progression_model == leverage_progression => (session_flow.primary_strength before session_flow.hypertrophy_volume && rest_seconds >= 120)"
+  - "progression_model == myo_rep_density => (rest_seconds <= 90 && working_sets_per_exercise <= 4)"
+  - "daily_core_protocol == superset_finisher => session_flow.daily_core.pos == 4"
+  - "split_architecture.weekly_frequency == 3 && rest_day_placement == day_7 => working_sets_per_exercise <= 4"
+  - "sum(recovery_demand) + working_sets_per_exercise <= 12"
+comments:
+  - id: "rev_r2_1"
+    target: "rest_day_placement"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'rest_day_placement' and reflect it in the body prose without modifying locked decision 'split_architecture'."
+---
+
+# Zero-Equipment 6-Day Home Hypertrophy & Strength Program
+
+This program is engineered for **maximum muscle hypertrophy and relative strength** at home using **zero equipment and no pull-up bar**. It runs **6 training days per week + 1 full rest day**, contains **zero cardio**, integrates **abs and core into every training day**, and trains **every muscle group at least twice per week**.
+
+## Program Configuration & Budgets
+
+- **Split Architecture:** <Decision id="split_architecture" /> (<Value>split_architecture.weekly_frequency</Value>x/week per muscle group)
+- **Rest Day Schedule:** <Decision id="rest_day_placement" />
+- **No-Bar Pulling Method:** <Decision id="no_bar_pull_strategy" />
+- **Overload Model:** <Decision id="progression_model" />
+- **Volume & Rest:** <Decision id="working_sets_per_exercise" /> working sets per primary exercise with <Decision id="rest_seconds" />s compound rest
+- **Isometric Strength Holds:** <Decision id="include_isometric_holds" />
+
+### Derived Workload Metrics
+
+| Metric | Live Value | Budget / Constraint |
+| --- | --- | --- |
+| Estimated Daily Session Duration | <Value>sum(session_min) + working_sets_per_exercise * 3</Value> min | Capped at 85 min/day |
+| Total Weekly Training Time (6 Days) | <Value format=".1f">(sum(session_min) + working_sets_per_exercise * 3) * 6 / 60</Value> hrs | Zero cardio included |
+| Daily Systemic Recovery Load | <Value>sum(recovery_demand) + working_sets_per_exercise</Value> / 12 | Capped at 12 to prevent overtraining |
+| Muscle Group Frequency | <Value>split_architecture.weekly_frequency</Value>x / week | Minimum 2x/week guaranteed |
+
+<Constraint expr="sum(session_min) + working_sets_per_exercise * 3 <= 85" />
+
+---
+
+## Weekly 6-Day Schedule
+
+<When expr="split_architecture == ppl_2x">
+### Push / Pull / Legs (2x/Week)
+
+Every muscle group is hit twice weekly with 72 hours of recovery before repeating the same pattern.
+
+<When expr="rest_day_placement == midweek_day_4">
+| Day | Session | Primary Muscle Focus | Daily Core |
+| --- | --- | --- | --- |
+| Day 1 (Mon) | Push A (Strength Bias) | Chest, Anterior/Lateral Delts, Triceps | Core A (Flexion + Anti-Extension) |
+| Day 2 (Tue) | Pull A (Vertical/Lat Bias) | Lats, Traps, Rhomboids, Rear Delts, Biceps, Forearms | Core B (Obliques + Lower Abs) |
+| Day 3 (Wed) | Legs A (Quad Bias) | Quads, Glutes, Hamstrings, Calves | Core A (Flexion + Anti-Extension) |
+| Day 4 (Thu) | **Rest Day** | Full muscular & CNS recovery (no cardio) | Rest |
+| Day 5 (Fri) | Push B (Hypertrophy Bias) | Upper/Lower Chest, Lateral Delts, Triceps | Core B (Obliques + Lower Abs) |
+| Day 6 (Sat) | Pull B (Horizontal/Thickness Bias) | Mid-Back, Lats, Rear Delts, Erectors, Biceps | Core A (Flexion + Anti-Extension) |
+| Day 7 (Sun) | Legs B (Posterior Chain Bias) | Hamstrings, Glutes, Quads, Calves | Core B (Obliques + Lower Abs) |
+</When>
+
+<When expr="rest_day_placement == day_7">
+| Day | Session | Primary Muscle Focus | Daily Core |
+| --- | --- | --- | --- |
+| Day 1 (Mon) | Push A (Strength Bias) | Chest, Anterior/Lateral Delts, Triceps | Core A (Flexion + Anti-Extension) |
+| Day 2 (Tue) | Pull A (Vertical/Lat Bias) | Lats, Traps, Rhomboids, Rear Delts, Biceps, Forearms | Core B (Obliques + Lower Abs) |
+| Day 3 (Wed) | Legs A (Quad Bias) | Quads, Glutes, Hamstrings, Calves | Core A (Flexion + Anti-Extension) |
+| Day 4 (Thu) | Push B (Hypertrophy Bias) | Upper/Lower Chest, Lateral Delts, Triceps | Core B (Obliques + Lower Abs) |
+| Day 5 (Fri) | Pull B (Horizontal/Thickness Bias) | Mid-Back, Lats, Rear Delts, Erectors, Biceps | Core A (Flexion + Anti-Extension) |
+| Day 6 (Sat) | Legs B (Posterior Chain Bias) | Hamstrings, Glutes, Quads, Calves | Core B (Obliques + Lower Abs) |
+| Day 7 (Sun) | **Rest Day** | Full muscular & CNS recovery (no cardio) | Rest |
+</When>
+</When>
+
+<When expr="split_architecture == upper_lower_3x">
+### Upper / Lower (3x/Week)
+
+Every upper and lower body muscle group is stimulated three times per week for maximal hypertrophy signaling.
+
+<When expr="rest_day_placement == midweek_day_4">
+| Day | Session | Primary Muscle Focus | Daily Core |
+| --- | --- | --- | --- |
+| Day 1 (Mon) | Upper A (Horizontal Push/Pull) | Chest, Mid-Back, Front/Rear Delts, Biceps, Triceps | Core A (Flexion + Anti-Extension) |
+| Day 2 (Tue) | Lower A (Quad Dominant) | Quads, Glutes, Hamstrings, Calves | Core B (Obliques + Lower Abs) |
+| Day 3 (Wed) | Upper B (Vertical Push/Pull) | Shoulders, Lats, Upper Chest, Triceps, Biceps | Core A (Flexion + Anti-Extension) |
+| Day 4 (Thu) | **Rest Day** | Full muscular & CNS recovery (no cardio) | Rest |
+| Day 5 (Fri) | Lower B (Posterior Dominant) | Hamstrings, Glutes, Erectors, Quads, Calves | Core B (Obliques + Lower Abs) |
+| Day 6 (Sat) | Upper C (Hypertrophy & Arms) | Chest, Lats, Lateral/Rear Delts, Biceps, Triceps, Forearms | Core A (Flexion + Anti-Extension) |
+| Day 7 (Sun) | Lower C (Unilateral Strength) | Quads, Glutes, Hamstrings, Calves | Core B (Obliques + Lower Abs) |
+</When>
+
+<When expr="rest_day_placement == day_7">
+| Day | Session | Primary Muscle Focus | Daily Core |
+| --- | --- | --- | --- |
+| Day 1 (Mon) | Upper A (Horizontal Push/Pull) | Chest, Mid-Back, Front/Rear Delts, Biceps, Triceps | Core A (Flexion + Anti-Extension) |
+| Day 2 (Tue) | Lower A (Quad Dominant) | Quads, Glutes, Hamstrings, Calves | Core B (Obliques + Lower Abs) |
+| Day 3 (Wed) | Upper B (Vertical Push/Pull) | Shoulders, Lats, Upper Chest, Triceps, Biceps | Core A (Flexion + Anti-Extension) |
+| Day 4 (Thu) | Lower B (Posterior Dominant) | Hamstrings, Glutes, Erectors, Quads, Calves | Core B (Obliques + Lower Abs) |
+| Day 5 (Fri) | Upper C (Hypertrophy & Arms) | Chest, Lats, Lateral/Rear Delts, Biceps, Triceps, Forearms | Core A (Flexion + Anti-Extension) |
+| Day 6 (Sat) | Lower C (Unilateral Strength) | Quads, Glutes, Hamstrings, Calves | Core B (Obliques + Lower Abs) |
+| Day 7 (Sun) | **Rest Day** | Full muscular & CNS recovery (no cardio) | Rest |
+</When>
+</When>
+
+<When expr="split_architecture == torso_limbs_3x">
+### Torso / Limbs (3x/Week)
+
+Separates Torso (Chest, Back, Shoulders) from Limbs (Legs, Biceps, Triceps, Forearms) so arms receive fresh high-tension volume 3x/week.
+
+<When expr="rest_day_placement == midweek_day_4">
+| Day | Session | Primary Muscle Focus | Daily Core |
+| --- | --- | --- | --- |
+| Day 1 (Mon) | Torso A | Chest, Lats, Mid-Back, Anterior/Posterior Delts | Core A (Flexion + Anti-Extension) |
+| Day 2 (Tue) | Limbs A | Quads, Hamstrings, Glutes, Calves, Biceps, Triceps | Core B (Obliques + Lower Abs) |
+| Day 3 (Wed) | Torso B | Vertical Push/Pull, Upper Chest, Lateral Delts, Traps | Core A (Flexion + Anti-Extension) |
+| Day 4 (Thu) | **Rest Day** | Full muscular & CNS recovery (no cardio) | Rest |
+| Day 5 (Fri) | Limbs B | Posterior Chain Legs, Calves, Long-Head Triceps, Biceps | Core B (Obliques + Lower Abs) |
+| Day 6 (Sat) | Torso C | Full Chest/Back Hypertrophy, Rear & Lateral Delts, Erectors | Core A (Flexion + Anti-Extension) |
+| Day 7 (Sun) | Limbs C | Unilateral Legs, Calves, Arms & Forearm Flexors | Core B (Obliques + Lower Abs) |
+</When>
+
+<When expr="rest_day_placement == day_7">
+| Day | Session | Primary Muscle Focus | Daily Core |
+| --- | --- | --- | --- |
+| Day 1 (Mon) | Torso A | Chest, Lats, Mid-Back, Anterior/Posterior Delts | Core A (Flexion + Anti-Extension) |
+| Day 2 (Tue) | Limbs A | Quads, Hamstrings, Glutes, Calves, Biceps, Triceps | Core B (Obliques + Lower Abs) |
+| Day 3 (Wed) | Torso B | Vertical Push/Pull, Upper Chest, Lateral Delts, Traps | Core A (Flexion + Anti-Extension) |
+| Day 4 (Thu) | Limbs B | Posterior Chain Legs, Calves, Long-Head Triceps, Biceps | Core B (Obliques + Lower Abs) |
+| Day 5 (Fri) | Torso C | Full Chest/Back Hypertrophy, Rear & Lateral Delts, Erectors | Core A (Flexion + Anti-Extension) |
+| Day 6 (Sat) | Limbs C | Unilateral Legs, Calves, Arms & Forearm Flexors | Core B (Obliques + Lower Abs) |
+| Day 7 (Sun) | **Rest Day** | Full muscular & CNS recovery (no cardio) | Rest |
+</When>
+</When>
+
+### Rest Day Risk & Fallback Policy
+
+<When expr="rest_day_placement == midweek_day_4">
+- **Operational Risk & Fallback (Day 4 Rest):** Training on both Saturday and Sunday makes the Day 7 session vulnerable to weekend travel or social scheduling conflicts. If Sunday is blocked, train through Thursday (converting that single week into 6-on/1-off) so Sunday becomes the rest day, then return to the standard Thursday rest cadence the following week without skipping any muscle group.
+</When>
+
+<When expr="rest_day_placement == day_7">
+- **Operational Risk & Fallback (Day 7 Rest):** Six consecutive training days increase wrist, elbow, and CNS fatigue risk by Days 5-6. If bar-speed or leverage control degrades noticeably on Day 5, insert an immediate recovery day on Day 5 and shift the Day 6 session onto Sunday rather than grinding through degraded reps.
+</When>
+
+---
+
+## Daily Session Architecture
+
+Reorder the daily execution blocks below (warm-up is always pinned first; active overload and core protocols constrain valid orderings):
+
+<Permutation id="session_flow">
+  <Item id="warmup_prep">
+  ### Joint Preparation & Neural Ramp-Up (6-8 min)
+  - Wrist circles, scapular push-ups, thoracic rotations, and hip 90/90 openers.
+  - 2 sub-maximal ramp-up sets (5-6 crisp reps) of the first primary movement to prime motor units without causing fatigue.
+  </Item>
+  <Item id="primary_strength">
+  ### Primary Compound Strength Block
+  Execute <Choice id="working_sets_per_exercise" /> working sets per primary movement with <Choice id="rest_seconds" />s rest between sets.
+  - **Push Primaries:** Archer Push-Ups (or Pseudo-Planche Push-Ups), Elevated Pike Push-Ups (progressing to Wall Handstand Push-Ups).
+  - **Leg Primaries:** Assisted-to-Full Pistol Squats (or Shrimp Squats), Single-Leg Elevated Glute Bridges, Sliding/Nordic Hamstring Eccentrics.
+  - **Pull Primaries:** Driven by the active <Choice id="no_bar_pull_strategy" /> protocol below.
+  </Item>
+  <Item id="hypertrophy_volume">
+  ### Hypertrophy Volume & Isolation Block
+  Execute 3 hard sets per accessory exercise (1 RIR, 60-90s rest) to ensure complete full-body muscle coverage:
+  - **Chest & Triceps:** Decline Push-Ups, Diamond Push-Ups, Bodyweight Floor/Wall Tricep Extensions.
+  - **Shoulders (Lateral & Rear Delts):** Wall-Slide Lateral Raises (isometric press into wall), Prone Rear-Delt Reverse Flyes, Dolphin Press.
+  - **Quads, Hamstrings & Calves:** Sissy Squat Progressions (or Reverse Nordic Curls), Single-Leg Hamstring Walkouts, Single-Leg Deficit Calf Raises (on a stair step or thick book).
+  - **Isometric Finisher:**
+  <When expr="include_isometric_holds == true">
+  Add 2-3 sets of 20-30s maximal-tension holds (Pseudo-Planche Lean on Push/Upper/Torso days; Horse Stance or Single-Leg Wall Sit on Leg/Lower/Limbs days).
+  </When>
+  <When expr="include_isometric_holds == false">
+  Skipped — allocate all remaining effort to full-ROM dynamic hypertrophy sets.
+  </When>
+  </Item>
+  <Item id="daily_core">
+  ### Daily Ab & Core Block (<Decision id="daily_core_protocol" />)
+  <When expr="daily_core_protocol == superset_finisher">
+  Perform 3 rounds with 45-60s rest at the end of every session (strict controlled tempo, never high-rep cardio speed):
+  - **Core A (Days 1, 3, 5/6):** Slow Lying Leg Raises (or Dragon Flag Negatives) x 8-12, Hollow Body Hold x 30-45s, Ab-Wheel Towel/Sock Floor Walkouts x 8-12.
+  - **Core B (Days 2, 4/5, 6/7):** Side Plank Hip Lifts x 12-15/side, Bicycle Crunch Holds (2s pause each side) x 12/side, Reverse Crunches with Pelvic Curl x 12-15.
+  </When>
+  <When expr="daily_core_protocol == paired_between_sets">
+  Pair 1 core set during the rest window of each hypertrophy isolation exercise (3 total core sets/day):
+  - **Core A (Odd Sessions):** Hollow Body Hold (30-45s) + Slow Leg Raises (8-12 reps) + Dead Bug Wall Press (10/side).
+  - **Core B (Even Sessions):** Side Plank with Reach-Through (12/side) + Reverse Crunches (12-15 reps) + Bird-Dog Isometric Holds (20s/side).
+  </When>
+  </Item>
+</Permutation>
+
+---
+
+## No-Bar Pulling & Biceps Protocol
+
+Because a pull-up bar is excluded, pulling volume must deliberately target **lat vertical adduction, scapular retraction, spinal erectors, and elbow flexion**:
+
+<When expr="no_bar_pull_strategy == floor_sliding_isometrics">
+### Floor Sliding Pulls & Doorframe Rows
+1. **Prone Floor-Slide Pull-Ups (Lats):** Lie prone on a smooth floor (socks or towel under chest/hips), reach overhead, dig palms into the floor, and pull your torso forward in a strict vertical pull-up arc.
+2. **Unilateral Doorframe Lean-Back Rows (Mid-Back & Biceps):** Stand facing the edge of a sturdy doorframe, grip with one hand, lean back to 45 degrees, and row chest to hand with a 2-second squeeze.
+3. **Prone Y-W-T Scapular Retractions (Lower Traps & Rear Delts):** Pause 2 seconds at peak contraction on every rep.
+4. **Isometric Supinated Doorframe Bicep Curls (Biceps & Forearms):** Lean back with an underhand grip and curl strictly through the elbow joint.
+</When>
+
+<When expr="no_bar_pull_strategy == towel_door_leverage">
+### Bed-Sheet Door-Anchor Rows
+1. **High-Angle Bed-Sheet Rows (Lats & Rhomboids):** Knot a sturdy bed sheet, drape it over the top of a closed door (pulling *toward* the side the door closes against for safety), walk feet forward to increase horizontal angle, and row to lower ribs.
+2. **Bed-Sheet Face Pulls (Rear Delts & External Rotators):** Pull hands toward ears with elbows high and externally rotate at peak contraction.
+3. **Bed-Sheet Bodyweight Bicep Curls (Biceps):** Keep elbows pinned high and curl body weight smoothly toward hands.
+4. **Prone Superman Lat Pull-Ins (Erectors & Lower Lats):** Lift chest and thighs off the floor while driving elbows down toward hips.
+</When>
+
+<When expr="no_bar_pull_strategy == pure_floor_calisthenics">
+### Zero-Prop Floor & Wall Pulls
+1. **Supine Elbow-Drive Floor Rows (Mid-Back & Rear Delts):** Lie on your back with knees bent, drive elbows forcefully into the floor to lift your upper back and torso off the ground, holding 2 seconds at the top.
+2. **Prone Floor Lat Pull-Ins / Snow Angels (Lats & Traps):** Lie face down, hover hands and chest off the floor, and sweep arms from overhead into a hard lat squeeze against the ribs.
+3. **Wall-Press Isometric Reverse Rows (Rhomboids):** Stand with back against a wall, press elbows hard into the wall to push torso forward, holding 5-second maximal contractions.
+4. **Self-Resisted Towel-Free Bicep Curls (Biceps):** Hook your non-working hand over your working wrist and apply heavy downward resistance throughout a 4-second concentric and 4-second eccentric curl.
+</When>
+
+---
+
+## Progressive Overload & Execution Rules
+
+<When expr="progression_model == leverage_progression">
+### Leverage & Unilateral Progression
+- Work in the **5-10 rep range** at 1-2 RIR with **<Choice id="rest_seconds" />s rest** between primary sets.
+- Once you complete all <Choice id="working_sets_per_exercise" /> sets at 10 crisp reps, shift to a harder mechanical leverage step (e.g., Standard Push-Up -> Decline -> Archer -> Pseudo-Planche; Split Squat -> Shrimp Squat -> Full Pistol Squat).
+</When>
+
+<When expr="progression_model == tempo_paused_volume">
+### Slow Eccentrics & Paused Volume
+- Work in the **10-18 rep range** using a strict **3-2-1-0 tempo** (3s lowering, 2s pause in the fully stretched position, 1s explosive concentric, 0s rest at lockout).
+- Add 1-2 reps per session until hitting 18 clean reps across all sets, then elevate feet or shift toward unilateral bias.
+</When>
+
+<When expr="progression_model == myo_rep_density">
+### Rest-Pause / Myo-Rep Density
+- Perform **1 activation set** of 12-20 reps to 0-1 RIR, rest **15-20 seconds**, then perform **3-5 mini-sets of 3-5 reps** with 15-20s rest between mini-sets.
+- Stop the mini-sets as soon as rep speed drops sharply or you miss the target mini-rep count; rest <Choice id="rest_seconds" />s before the next exercise.
+</When>
+
+### Non-Negotiable Hypertrophy Guardrails
+- **Zero Cardio:** Do not turn exercises into burpees, mountain climbers, or jumping circuits. Keep rest periods deliberate so local muscular tension—not cardiovascular exhaustion—is the limiting factor.
+- **Full-Body Muscle Coverage:** Every muscle group (chest, lats, mid-back, erectors, anterior/lateral/posterior delts, biceps, triceps, forearms, quads, hamstrings, glutes, calves, and abs/obliques) is trained at least **<Value>split_architecture.weekly_frequency</Value>x/week**.
+- **Deload Rule:** Every 6th week, reduce working sets by 40% while keeping exercise difficulty and form crisp to dissipate connective tissue fatigue.

@@ -1,0 +1,398 @@
+---
+title: "Equipment-Free 6-Day Home Strength & Hypertrophy Plan"
+version: "1.0.0"
+decisions:
+  split_architecture:
+    label: "Weekly 6-Day Split Architecture"
+    type: "select"
+    status: "open"
+    selected: "ul_x3"
+    rationale: "Balances thrice-weekly muscle protein synthesis stimulation with manageable per-session joint and neural stress."
+    options:
+      ppl_x2:
+        label: "Push / Pull / Legs × 2"
+        summary: "Hits every muscle group 2×/week with high per-session focus and strong local recovery."
+        pros:
+          - "Full 72 hours of local tissue recovery between identical movement patterns"
+          - "Lowest baseline daily session time and systemic fatigue cost"
+        cons:
+          - "Requires at least 3 working sets per primary compound to reach optimal weekly volume"
+        attributes:
+          session_time: 48
+          weekly_fatigue: 24
+          hypertrophy_score: 26
+      ul_x3:
+        label: "Upper / Lower × 3"
+        summary: "Hits every muscle group 3×/week with balanced volume distribution across 6 days."
+        pros:
+          - "Spreads hard bodyweight sets across three weekly exposures per muscle group"
+          - "Strong hypertrophy return per unit of systemic fatigue"
+        cons:
+          - "Moderate session duration requires disciplined rest intervals"
+        attributes:
+          session_time: 52
+          weekly_fatigue: 28
+          hypertrophy_score: 29
+      fb_ab_x3:
+        label: "Full-Body High-Frequency A/B × 3"
+        summary: "Alternating A/B full-body sessions 6×/week; highest neural and systemic fatigue demand."
+        pros:
+          - "Maximizes weekly hypertrophy stimulus score and motor-learning frequency"
+          - "Alternating A/B exercise pairings reduce repetitive joint strain within a session"
+        cons:
+          - "Highest baseline duration and systemic fatigue burden on a 6-day schedule"
+        attributes:
+          session_time: 58
+          weekly_fatigue: 32
+          hypertrophy_score: 30
+
+  pulling_strategy:
+    label: "No-Bar Back & Pulling Strategy"
+    type: "select"
+    status: "open"
+    selected: "inverted_table_rows"
+    rationale: "Provides high horizontal pulling tension for lats, rhomboids, and rear delts without a pull-up bar."
+    options:
+      towel_door_rows:
+        label: "Towel Door-Frame Rows + Floor Swimmers"
+        summary: "Anchored knotted towel over a sturdy door plus prone scapular work; joint-friendly."
+        pros:
+          - "Minimal setup time and gentle elbow and shoulder loading"
+        cons:
+          - "Lower peak mechanical tension for advanced back hypertrophy"
+        attributes:
+          session_time: 6
+          weekly_fatigue: 4
+          hypertrophy_score: 12
+      inverted_table_rows:
+        label: "Inverted Table Rows + Prone W/Y Holds"
+        summary: "Horizontal body rows beneath a solid table plus rear-delt/mid-trap holds; highest mechanical tension."
+        pros:
+          - "Highest pulling hypertrophy stimulus without gym equipment or a pull-up bar"
+          - "Directly targets mid-traps, rear deltoids, and upper-back thickness"
+        cons:
+          - "Requires a sturdy dining table or desk clearance"
+        attributes:
+          session_time: 8
+          weekly_fatigue: 7
+          hypertrophy_score: 18
+      bedsheet_iso_rows:
+        label: "Bed-Sheet Isometric Rows + Sliding Towel Pulls"
+        summary: "High-friction floor towel lat pulls paired with maximal isometric sheet pulls."
+        pros:
+          - "Combines vertical-plane floor lat sliding with peak-contraction isometric rows"
+        cons:
+          - "Longest pulling block duration and elevated neural effort from maximal isometrics"
+        attributes:
+          session_time: 10
+          weekly_fatigue: 8
+          hypertrophy_score: 17
+
+  lower_body_track:
+    label: "Lower-Body Overload Track"
+    type: "select"
+    status: "open"
+    selected: "bulgarian_split_squats"
+    rationale: "Delivers progressive unilateral quad and glute overload with sustainable recovery across six training days."
+    options:
+      bulgarian_split_squats:
+        label: "Tempo Bulgarian Split Squats + Single-Leg Glute Bridges"
+        summary: "Controlled rear-foot-elevated squats off a chair or couch; low joint stress."
+        pros:
+          - "Deep unilateral stretch with low spinal and knee shear"
+        cons:
+          - "Moderate hamstring eccentric overload compared with Nordic variations"
+        attributes:
+          session_time: 8
+          weekly_fatigue: 6
+          hypertrophy_score: 15
+      pistol_nordic:
+        label: "Pistol Squat Progression + Nordic Hamstring Eccentrics"
+        summary: "Maximal unilateral quad and eccentric hamstring loading; very high recovery cost."
+        pros:
+          - "Peak bodyweight strength and hypertrophy stimulus for quads and hamstrings"
+        cons:
+          - "Substantial systemic fatigue; requires scheduled deloads at maximum set volume"
+        attributes:
+          session_time: 12
+          weekly_fatigue: 11
+          hypertrophy_score: 22
+      sissy_hip_thrusts:
+        label: "Bodyweight Sissy Squats + Elevated Hip Thrusts"
+        summary: "Deep knee-flexion quad stretch overload paired with glute and hamstring work."
+        pros:
+          - "Intense rectus femoris stretch-mediated hypertrophy and strong glute lockout"
+        cons:
+          - "Requires controlled knee-tracking discipline on sissy squats"
+        attributes:
+          session_time: 10
+          weekly_fatigue: 8
+          hypertrophy_score: 18
+
+  daily_core_protocol:
+    label: "Daily Core Integration Protocol"
+    type: "select"
+    status: "open"
+    selected: "sliding_rollouts_copenhagen"
+    rationale: "Trains anterior core and lateral stabilizers every training day without reserving a standalone ab day."
+    options:
+      hollow_rkc_planks:
+        label: "Hollow-Body & RKC Plank Holds"
+        summary: "Anti-extension isometric bracing with low fatigue overhead."
+        pros:
+          - "Reinforces rigid pelvic and ribcage control with minimal recovery tax"
+        cons:
+          - "Limited dynamic spinal flexion hypertrophy"
+        attributes:
+          session_time: 6
+          weekly_fatigue: 3
+          hypertrophy_score: 8
+      dragon_flag_vups:
+        label: "Dragon-Flag Negatives & Strict V-Ups"
+        summary: "High-tension loaded trunk flexion that taxes core and hip flexors heavily."
+        pros:
+          - "Maximal rectus abdominis mechanical tension and eccentric overload"
+        cons:
+          - "Cannot precede primary compounds due to trunk bracing fatigue"
+        attributes:
+          session_time: 9
+          weekly_fatigue: 6
+          hypertrophy_score: 14
+      sliding_rollouts_copenhagen:
+        label: "Sliding Towel Rollouts & Copenhagen Side Planks"
+        summary: "Dynamic anti-extension rollouts on smooth floor plus oblique and adductor stability."
+        pros:
+          - "Long-lever eccentric ab loading paired with frontal-plane groin and oblique work"
+        cons:
+          - "Requires a smooth floor surface for towel slides"
+        attributes:
+          session_time: 8
+          weekly_fatigue: 5
+          hypertrophy_score: 12
+
+  slow_eccentric_tempo:
+    label: "Slow-Eccentric Tempo (3-1-1)"
+    type: "boolean"
+    status: "open"
+    selected: true
+    rationale: "A 3-second lowering phase and 1-second bottom pause amplify mechanical tension without external weights."
+    options:
+      "true":
+        summary: "Enforces a strict 3-second eccentric and 1-second stretched pause on compounds."
+        pros:
+          - "Increases effective time under tension and eliminates momentum"
+        cons:
+          - "Adds 6 minutes per session and increases muscular damage"
+        attributes:
+          session_time: 6
+          weekly_fatigue: 5
+          hypertrophy_score: 9
+      "false":
+        summary: "Uses controlled standard cadence on all repetitions."
+        pros:
+          - "Keeps session duration shorter and lowers eccentric soreness"
+        cons:
+          - "Requires higher rep counts to reach near-failure without external load"
+        attributes:
+          session_time: 0
+          weekly_fatigue: 0
+          hypertrophy_score: 0
+
+  myo_rep_finishers:
+    label: "Myo-Rep / Rest-Pause Finishers"
+    type: "boolean"
+    status: "open"
+    selected: false
+    rationale: "Optional 15-second rest-pause mini-sets push high-rep bodyweight accessories close to muscular failure."
+    options:
+      "true":
+        summary: "Adds 15-second rest-pause mini-clusters on final accessory sets."
+        pros:
+          - "Accumulates high-threshold motor-unit reps rapidly"
+        cons:
+          - "Sharp weekly fatigue increase; requires a deload on full-body splits"
+        attributes:
+          session_time: 4
+          weekly_fatigue: 7
+          hypertrophy_score: 10
+      "false":
+        summary: "Concludes accessory exercises with straight sets only."
+        pros:
+          - "Preserves recovery margin across six consecutive training days"
+        cons:
+          - "Forgoes extra rest-pause effective repetitions"
+        attributes:
+          session_time: 0
+          weekly_fatigue: 0
+          hypertrophy_score: 0
+
+  week4_deload:
+    label: "Scheduled Week-4 Deload Protocol"
+    type: "boolean"
+    status: "open"
+    selected: true
+    rationale: "Every fourth week reduces working volume by 40% to dissipate cumulative neural and connective-tissue fatigue."
+    options:
+      "true":
+        summary: "Executes a planned 40% volume reduction every fourth training week."
+        pros:
+          - "Reduces weekly systemic fatigue by 6 points while improving multi-month muscle retention"
+        cons:
+          - "Requires disciplined restraint during every fourth microcycle"
+        attributes:
+          session_time: 0
+          weekly_fatigue: -6
+          hypertrophy_score: 3
+      "false":
+        summary: "Maintains continuous loading across all mesocycle weeks."
+        pros:
+          - "Uninterrupted weekly work volume when baseline fatigue is already modest"
+        cons:
+          - "Restricts high-frequency rest-pause and maximum-volume pistol/Nordic combinations"
+        attributes:
+          session_time: 0
+          weekly_fatigue: 0
+          hypertrophy_score: 0
+
+  working_sets:
+    label: "Working Sets per Primary Compound"
+    type: "integer"
+    status: "open"
+    selected: 3
+    min: 2
+    max: 5
+    step: 1
+    rationale: "Hard sets taken 1–2 reps shy of technical failure on primary push, pull, and leg progressions."
+    attributes:
+      session_time: 4
+      weekly_fatigue: 4
+      hypertrophy_score: 5
+
+  session_block_order:
+    label: "Intra-Session Working Block Sequence"
+    type: "permutation"
+    status: "open"
+    selected:
+      - "primary_compounds"
+      - "accessory_supersets"
+      - "daily_core_finisher"
+    rationale: "Sequences the three working hypertrophy blocks immediately following the mandatory mobility warm-up."
+    items:
+      primary_compounds:
+        label: "Primary Strength Compounds"
+        summary: "Highest-tension push, pull, and unilateral leg progressions."
+      accessory_supersets:
+        label: "Hypertrophy Accessory Supersets"
+        summary: "Isolation and secondary angle work for rear delts, calves, arms, and glutes."
+      daily_core_finisher:
+        label: "Daily Ab & Core Finisher"
+        summary: "Dedicated daily trunk hypertrophy and bracing block with no separate ab day."
+
+constraints:
+  - "sum(session_time) <= 95"
+  - "sum(weekly_fatigue) <= 62"
+  - "sum(hypertrophy_score) >= 68"
+  - "(split_architecture == fb_ab_x3 && myo_rep_finishers == true) => week4_deload == true"
+  - "(lower_body_track == pistol_nordic && working_sets == 5) => week4_deload == true"
+  - "!(split_architecture == fb_ab_x3 && slow_eccentric_tempo == true && daily_core_protocol == dragon_flag_vups)"
+  - "split_architecture == ppl_x2 => working_sets >= 3"
+---
+
+# Equipment-Free 6-Day Home Strength & Hypertrophy Specification
+
+This training architecture prescribes six consecutive home resistance sessions plus one full recovery day per week using zero gym apparatus and no pull-up bar. Dedicated cardio is excluded so recovery reserves support maximal myofibrillar growth, every major muscle group is trained at least twice weekly, and abdominal hypertrophy is integrated into every session rather than isolated on a standalone core day.
+
+- **Daily Session Duration:** <Value expr="sum(session_time)" /> min (<Value expr="95 - sum(session_time)" /> min margin below the 95-min ceiling; <Value expr="sum(session_time) * 6" /> min across 6 weekly training days)
+- **Weekly Systemic Fatigue:** <Value expr="sum(weekly_fatigue)" /> / 62 (<Value expr="62 - sum(weekly_fatigue)" /> recovery buffer points remaining)
+- **Hypertrophy Stimulus Score:** <Value expr="sum(hypertrophy_score)" /> (minimum threshold 68; specialized movement blocks contribute <Value expr="pulling_strategy.hypertrophy_score + lower_body_track.hypertrophy_score + daily_core_protocol.hypertrophy_score" /> points)
+
+## 1. Weekly Split & Compound Volume Sizing
+
+Select the weekly six-day split <Decision id="split_architecture" /> and primary compound volume <Decision id="working_sets" />. Under <Choice id="split_architecture" />, each primary movement executes <Choice id="working_sets" /> hard sets stopping one to two repetitions shy of technical failure.
+
+<When expr="split_architecture == ppl_x2">
+**Push / Pull / Legs × 2 Cadence:** Push days pair deficit pike push-ups, feet-elevated push-ups, and bodyweight triceps extensions; pull and leg days follow sequentially before repeating, requiring at least three working sets per compound to compensate for twice-weekly frequency.
+</When>
+
+<When expr="split_architecture == ul_x3">
+**Upper / Lower × 3 Cadence:** Alternating upper-body and lower-body days stimulate every muscle group three times per week, pairing horizontal and vertical pushing with no-bar rows on upper sessions and unilateral knee- and hip-dominant work on lower sessions.
+</When>
+
+<When expr="split_architecture == fb_ab_x3">
+**Full-Body High-Frequency A/B × 3 Cadence:** Alternating A and B full-body templates train all major musculature six times per week with varied joint angles, demanding strict fatigue management and careful accessory restraint.
+</When>
+
+## 2. Zero-Bar Pulling & Unilateral Leg Tracks
+
+Configure upper-back loading via <Decision id="pulling_strategy" /> and lower-body overload via <Decision id="lower_body_track" />. Pairing <Choice id="pulling_strategy" /> with <Choice id="lower_body_track" /> ensures balanced posterior-chain and quadriceps development without external weights.
+
+<When expr="pulling_strategy == towel_door_rows">
+**Towel Door-Frame Protocol:** Anchor a tightly knotted bath towel over the hinge side of a closed solid door for neutral-grip rows, followed by prone floor swimmers for lower-trap endurance.
+</When>
+
+<When expr="pulling_strategy == inverted_table_rows">
+**Inverted Table Protocol:** Position underneath a rigid dining table for strict supinated and pronated horizontal body rows, supersetted with prone W/Y holds to overload rear deltoids and mid-traps.
+</When>
+
+<When expr="pulling_strategy == bedsheet_iso_rows">
+**Bed-Sheet & Sliding Pull Protocol:** Combine 8-second maximal isometric sheet pulls anchored over a closed door with high-friction supine floor towel lat pull-ins to mimic vertical pulling mechanics.
+</When>
+
+<When expr="lower_body_track == bulgarian_split_squats">
+**Split-Squat & Bridge Track:** Elevate the rear instep on a couch or chair for deep-range Bulgarian split squats, paired with paused single-leg glute bridges and unilateral stair calf raises.
+</When>
+
+<When expr="lower_body_track == pistol_nordic">
+**Pistol & Nordic Track:** Drive maximal single-leg knee-extension torque via pistol squats alongside couch-anchored Nordic hamstring eccentrics; five-set configurations mandate a Week-4 deload to protect connective tissue.
+</When>
+
+<When expr="lower_body_track == sissy_hip_thrusts">
+**Sissy Squat & Hip Thrust Track:** Emphasize stretched-position rectus femoris hypertrophy through controlled bodyweight sissy squats paired with shoulders-elevated unilateral hip thrusts.
+</When>
+
+## 3. Daily Core Integration & Intensity Modifiers
+
+Configure daily trunk work <Decision id="daily_core_protocol" /> alongside progression toggles: <Decision id="slow_eccentric_tempo" />, <Decision id="myo_rep_finishers" />, and <Decision id="week4_deload" />. Active core selection <Choice id="daily_core_protocol" /> runs on all six training days.
+
+<When expr="daily_core_protocol == hollow_rkc_planks">
+**Isometric Bracing Block:** Perform posterior-tilted hollow-body holds and maximal-contraction RKC planks daily to reinforce spinal stiffness with minimal systemic recovery cost.
+</When>
+
+<When expr="daily_core_protocol == dragon_flag_vups">
+**High-Tension Flexion Block:** Execute couch-anchored dragon-flag negatives and strict V-ups; to prevent premature spinal-stabilizer fatigue, this protocol cannot combine with slow-eccentric full-body splits and must follow primary compounds.
+</When>
+
+<When expr="daily_core_protocol == sliding_rollouts_copenhagen">
+**Dynamic Rollout & Oblique Block:** Slide on a folded towel for long-lever anterior core rollouts paired with chair-supported Copenhagen side planks for obliques and adductors.
+</When>
+
+<When expr="slow_eccentric_tempo == true && myo_rep_finishers == true">
+**Dual High-Intensity Overload Warning:** Running 3-1-1 slow eccentrics alongside 15-second Myo-Rep accessory clusters maximizes mechanical tension and metabolic stress simultaneously; keep sleep and hydration locked in.
+</When>
+
+<When expr="week4_deload == true">
+**Week-4 Deload Execution:** Every fourth microcycle cuts working sets by 40% while maintaining exercise technique, shedding six fatigue points and supercompensating tendon and neural readiness.
+</When>
+
+## 4. Intra-Session Execution Sequence
+
+Every session begins with mandatory **Phase 0: Joint Mobility & Activation Warm-Up**—dynamic shoulder dislocates, hip openers, and wrist prep with zero cardio—guaranteeing warm-up completion before any loaded work. Order the three subsequent working blocks below via <Decision id="session_block_order" /> (currently <Choice id="session_block_order" />):
+
+<Constraint expr="session_block_order.primary_compounds before session_block_order.accessory_supersets" />
+<Constraint expr="daily_core_protocol == dragon_flag_vups => (session_block_order.primary_compounds before session_block_order.daily_core_finisher)" />
+
+<Permutation id="session_block_order">
+<Item id="primary_compounds">
+**Primary Strength Compounds:** Execute multi-joint push, no-bar pull, and unilateral leg sets while neural drive is freshest, resting 90–120 seconds between hard sets.
+</Item>
+<Item id="accessory_supersets">
+**Hypertrophy Accessory Supersets:** Accumulate targeted metabolic volume across diamond push-ups, towel biceps curls, lateral deltoid pike leans, single-leg calves, and glute isolation.
+</Item>
+<Item id="daily_core_finisher">
+**Daily Ab & Core Finisher:** Complete three controlled daily trunk sets to build abdominal thickness and rotational stability without needing a standalone core day.
+</Item>
+</Permutation>
+
+<When expr="session_block_order.daily_core_finisher before session_block_order.primary_compounds">
+**Pre-Compound Core Activation Note:** Placing daily core work ahead of primary compounds potentiates anterior-pelvic bracing, permissible only because dragon-flag negatives are not active.
+</When>

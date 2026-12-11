@@ -1,0 +1,286 @@
+---
+title: "MobilePhone_4 Handset Hardware BOM and POST Bring-Up Specification"
+version: "0.1.0"
+decisions:
+  bluetooth:
+    label: "Bluetooth Module"
+    type: select
+    status: open
+    selected: bt40
+    rationale: "Mutually exclusive radio stack; trades security exposure against productivity."
+    options:
+      bt20:
+        label: "Bluetooth 2.0 EDR"
+        summary: "Legacy radio stack; lowest cost, largest security exposure."
+        pros: ["Lowest cost"]
+        cons: ["Largest security exposure"]
+        attributes: { cost: 1, battery: -4, productivity: 1, security: -15 }
+      bt21:
+        label: "Bluetooth 2.1 EDR"
+        summary: "Secure Simple Pairing; moderate power draw."
+        attributes: { cost: 1, battery: -2, productivity: 4, security: -10 }
+      bt40:
+        label: "Bluetooth 4.0"
+        summary: "Low-energy BLE stack with strong productivity and minimal security penalty."
+        pros: ["Strong productivity", "Minimal security penalty"]
+        attributes: { cost: 2, battery: -1, productivity: 16, security: -2 }
+  battery_pack:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: li1400
+    rationale: "Pack capacity gates LTE and Quad-Core and dominates the battery-life score."
+    options:
+      li1150:
+        label: "Li-Ion 1150 mAh"
+        summary: "Compact entry pack; insufficient peak current for LTE or Quad-Core."
+        cons: ["Cannot support LTE or Quad-Core"]
+        attributes: { cost: 10, battery: 60, productivity: 0, security: 0 }
+      li1400:
+        label: "Li-Ion 1400 mAh"
+        summary: "Standard pack required by upstream MobilePhone_4 for LTE operation."
+        attributes: { cost: 15, battery: 70, productivity: 0, security: 0 }
+      li1800:
+        label: "Li-Polymer 1800 mAh"
+        summary: "Extended high-density cell for power-hungry compute and display tiers."
+        cons: ["Highest pack cost"]
+        attributes: { cost: 26, battery: 85, productivity: 0, security: 0 }
+  display:
+    label: "Display and Chassis Tier"
+    type: select
+    status: open
+    selected: compact
+    rationale: "Panel tier trades BOM cost against productivity score."
+    options:
+      compact:
+        label: "Compact LCD"
+        summary: "Entry-level TFT panel; lowest BOM cost and draw."
+        attributes: { cost: 18, battery: -4, productivity: 6, security: 0 }
+      hd_ips:
+        label: "HD IPS Panel"
+        summary: "High-brightness wide-angle LCD with elevated backlight drain."
+        attributes: { cost: 32, battery: -9, productivity: 16, security: 0 }
+      oled:
+        label: "Low-Power OLED"
+        summary: "Active-matrix OLED with integrated privacy-filter polarization."
+        details: ["Requires higher RAM framebuffer bandwidth."]
+        attributes: { cost: 46, battery: -6, productivity: 22, security: 4 }
+  lte:
+    label: "LTE Cellular Radio"
+    type: boolean
+    status: open
+    selected: false
+    rationale: "High-speed 4G broadband; requires at least a 1400 mAh pack."
+    options:
+      true:
+        label: "LTE enabled"
+        summary: "High-speed 4G broadband."
+        attributes: { cost: 3, battery: -1, productivity: 16, security: -3 }
+      false:
+        label: "LTE disabled"
+        attributes: { cost: 0, battery: 0, productivity: 0, security: 0 }
+  usb:
+    label: "USB Interface"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Wired data and charging; net positive battery score per upstream model."
+    options:
+      true:
+        label: "USB enabled"
+        summary: "Wired data transfer and external charging support."
+        attributes: { cost: 3, battery: 10, productivity: 20, security: 0 }
+      false:
+        label: "USB disabled"
+        attributes: { cost: 0, battery: 0, productivity: 0, security: 0 }
+  quad_core:
+    label: "Quad-Core Processor"
+    type: boolean
+    status: open
+    selected: false
+    rationale: "High-throughput SoC that demands more RAM and battery capacity."
+    options:
+      true:
+        label: "Quad-Core enabled"
+        summary: "High-throughput SoC."
+        attributes: { cost: 25, battery: -10, productivity: 30, security: 0 }
+      false:
+        label: "Quad-Core disabled"
+        attributes: { cost: 0, battery: 0, productivity: 0, security: 0 }
+  ram_gb:
+    label: "System RAM (GB)"
+    type: integer
+    status: open
+    selected: 4
+    rationale: "LPDDR capacity on the mainboard; per-GB cost, battery and productivity impact."
+    values: [2, 4, 6, 8]
+    attributes: { cost: 4, battery: -1, productivity: 5, security: 0 }
+  post_order:
+    label: "POST Hardware Bring-Up Order"
+    type: permutation
+    status: open
+    selected: [pmic, baseband, ap_ram, display_touch]
+    rationale: "Cold-boot initialization order of the four hardware subsystems."
+    items:
+      pmic:
+        label: "Power Management IC (PMIC)"
+        summary: "Voltage rail regulation and battery telemetry handshake."
+      baseband:
+        label: "Baseband and RF Calibration"
+        summary: "GSM/LTE antenna impedance check and RF front-end calibration."
+      ap_ram:
+        label: "Application Processor and RAM"
+        summary: "SoC clock lock and LPDDR memory training."
+      display_touch:
+        label: "Display and Touch Controller"
+        summary: "Panel backlight enable and splash framebuffer output."
+constraints:
+  - "sum(cost) <= 133"
+  - "sum(battery) >= 49"
+  - "sum(security) >= -23"
+  - "sum(productivity) >= 39"
+  - "lte == true => battery_pack != li1150"
+  - "quad_core == true => ram_gb >= 4"
+  - "quad_core == true => battery_pack != li1150"
+  - "display == oled => ram_gb >= 4"
+  - "post_order.pmic before post_order.ap_ram"
+  - "post_order.ap_ram before post_order.display_touch"
+  - "lte == true => post_order.pmic before post_order.baseband"
+---
+
+# MobilePhone_4 Handset Hardware Platform
+
+This specification defines the Bill of Materials and cold-boot sequence for a configurable handset derived from the upstream ClaferMoo MobilePhone_4 model. Every unit ships with a mandatory Base Connectivity and GSM Modem baseline. That baseline contributes 102 USD, a battery score of -14, a productivity score of +16 and a security score of +33. All configurable choices below add to this fixed subtotal.
+
+## Current Configuration
+
+The handset uses <Choice id="bluetooth" /> for short-range wireless, a <Choice id="battery_pack" /> power source and the <Choice id="display" /> display tier. It carries <Choice id="ram_gb" /> GB of LPDDR memory.
+
+**Bluetooth module**
+
+<Decision id="bluetooth" />
+
+**Battery pack**
+
+<Decision id="battery_pack" />
+
+**Display tier**
+
+<Decision id="display" />
+
+**System RAM**
+
+<Decision id="ram_gb" />
+
+**LTE radio**
+
+<Decision id="lte" />
+
+**USB interface**
+
+<Decision id="usb" />
+
+**Quad-Core processor**
+
+<Decision id="quad_core" />
+
+## Live Platform Totals
+
+Total BOM cost including the fixed baseline: <Value>sum(cost) + 102</Value> USD against a ceiling of 235 USD.
+
+Remaining cost headroom: <Value>235 - (sum(cost) + 102)</Value> USD.
+
+Net battery-life score: <Value>sum(battery) - 14</Value>, which must be at least 35.
+
+Productivity score: <Value>sum(productivity) + 16</Value>, which must be at least 55.
+
+Security score: <Value>sum(security) + 33</Value>, which must be at least 10.
+
+Memory contribution to cost: <Value>ram_gb * 4</Value> USD.
+
+Memory contribution to productivity: <Value>ram_gb * 5</Value> points.
+
+## Configuration Commentary
+
+<When expr="bluetooth == bt20">
+Bluetooth 2.0 EDR is the cheapest radio at 1 USD, but its security score of -15 is the largest exposure in the catalog. Its productivity gain is only +1, so the rest of the platform must carry the productivity floor.
+</When>
+
+<When expr="bluetooth == bt21">
+Bluetooth 2.1 EDR adds Secure Simple Pairing for 1 USD. It costs -2 battery points and gives +4 productivity, with a security score of -10. This is a moderate compromise between the legacy and low-energy stacks.
+</When>
+
+<When expr="bluetooth == bt40">
+Bluetooth 4.0 costs 2 USD and brings a low-energy BLE stack. It gives +16 productivity for only -1 battery and -2 security, which makes it the strongest overall radio choice.
+</When>
+
+<When expr="battery_pack == li1150">
+The Li-Ion 1150 mAh pack costs 10 USD and delivers +60 battery. It cannot supply the peak current for LTE or the Quad-Core processor, so both modules stay disabled with this pack. It also pushes the design toward lean RAM and display choices.
+</When>
+
+<When expr="battery_pack == li1400">
+The Li-Ion 1400 mAh pack costs 15 USD and delivers +70 battery. It is the standard upstream pack and satisfies the LTE and Quad-Core current requirements. It is the usual balance of cost and runtime.
+</When>
+
+<When expr="battery_pack == li1800">
+The Li-Polymer 1800 mAh pack costs 26 USD and delivers +85 battery. This premium cell absorbs the drain of Quad-Core, LTE and brighter panels. It consumes a meaningful share of the 133 USD variable cost allowance.
+</When>
+
+<When expr="display == compact">
+The Compact LCD costs 18 USD and draws only -4 battery. It contributes +6 productivity and leaves the most cost headroom. It has no RAM prerequisite.
+</When>
+
+<When expr="display == hd_ips">
+The HD IPS Panel costs 32 USD and gives +16 productivity. The backlight drain of -9 battery is noticeable, so a larger pack is advisable.
+</When>
+
+<When expr="display == oled">
+The Low-Power OLED costs 46 USD and gives +22 productivity, -6 battery and a +4 security bonus from its privacy-filter polarization. It needs at least 4 GB of RAM for framebuffer bandwidth, so a 2 GB build cannot use it.
+</When>
+
+<When expr="lte == true">
+LTE adds 3 USD, +16 productivity, -1 battery and -3 security. It requires a 1400 mAh or larger pack. It also changes the boot order: the PMIC must bring up the RF rails before baseband calibration begins.
+</When>
+
+<When expr="quad_core == true">
+The Quad-Core processor adds 25 USD, +30 productivity and a -10 battery penalty. It requires at least 4 GB of RAM and a pack above 1150 mAh. These couplings keep the SoC from browning out during memory training.
+</When>
+
+<When expr="usb == true">
+The USB interface adds 3 USD and +20 productivity. Its net +10 battery score reflects external charging support. It is the cheapest way to recover productivity and battery margin.
+</When>
+
+<When expr="ram_gb >= 6">
+With 6 GB or more of LPDDR, the build gains substantial productivity at 4 USD and -1 battery per gigabyte. The memory cost then competes with the pack and display for the cost ceiling.
+</When>
+
+<When expr="ram_gb <= 2">
+A 2 GB build is the leanest memory option. It also excludes the OLED panel and the Quad-Core processor. The productivity floor must then come from the radio, display and USB choices.
+</When>
+
+<When expr="lte == true && quad_core == true">
+Combining LTE with Quad-Core is the most demanding profile. Both require a pack above 1150 mAh, and the combined drain makes the battery floor and the 235 USD ceiling hard to satisfy together.
+</When>
+
+## Power-On Self-Test Bring-Up Sequence
+
+During cold boot the firmware initializes four subsystems. The PMIC must precede the application processor, and the application processor must precede the display controller. The baseband position is flexible unless LTE is enabled. The current order is <Choice id="post_order" />.
+
+<Permutation id="post_order">
+<Item id="pmic">
+**Power Management IC.** Regulates voltage rails and performs the battery telemetry handshake, so every other subsystem depends on it.
+</Item>
+<Item id="baseband">
+**Baseband and RF Calibration.** Checks GSM and LTE antenna impedance and calibrates the RF front end.
+</Item>
+<Item id="ap_ram">
+**Application Processor and RAM.** Locks the SoC clock and trains the LPDDR memory before any panel output.
+</Item>
+<Item id="display_touch">
+**Display and Touch Controller.** Enables the backlight and outputs the splash framebuffer once compute is ready.
+</Item>
+</Permutation>
+
+<When expr="post_order.baseband before post_order.ap_ram">
+Calibrating RF early shortens the time to network registration, because the radio is ready while memory training runs.
+</When>

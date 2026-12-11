@@ -1,0 +1,182 @@
+---
+title: "Las Vegas 3-Day Budgeted Itinerary (STL to LAS)"
+version: "0.1.0"
+decisions:
+  transport:
+    label: "Round-Trip Transport (STL ↔ LAS)"
+    type: select
+    status: open
+    selected: budget_flight
+    rationale: "Balances direct 3.5-hour flight speed against airfare cost."
+    options:
+      bus_rail:
+        label: "Intercity Bus / Rail Combo"
+        summary: "Lowest fare with 30-hour round-trip overland transit."
+        attributes:
+          cost: 150
+          transit_hours: 30
+          comfort: 1
+      budget_flight:
+        label: "Budget Non-Stop Flight (Spirit/Frontier)"
+        summary: "Carry-on only; fast 3.5-hour direct flight each way."
+        attributes:
+          cost: 220
+          transit_hours: 7
+          comfort: 2
+      major_flight:
+        label: "Major-Carrier Direct Flight (Southwest/Delta)"
+        summary: "Checked bag included, flexible boarding, convenient daytime schedule."
+        attributes:
+          cost: 390
+          transit_hours: 7
+          comfort: 5
+  lodging:
+    label: "Accommodation (2 Nights)"
+    type: select
+    status: open
+    selected: mid_strip
+    rationale: "Central Strip location minimizes local transit overhead."
+    options:
+      fremont:
+        label: "Fremont Street Budget Hotel"
+        summary: "Economical downtown stay; requires transit to reach the Strip."
+        attributes:
+          cost: 190
+          comfort: 2
+      mid_strip:
+        label: "Mid-Strip Resort"
+        summary: "Walking access to Bellagio, Caesars, and central dining; resort fees included."
+        attributes:
+          cost: 360
+          comfort: 4
+      luxury_suite:
+        label: "Luxury Strip Suite"
+        summary: "Five-star suite with spa and pool access; resort fees included."
+        attributes:
+          cost: 560
+          comfort: 6
+  dining:
+    label: "Dining Plan (3 Days)"
+    type: select
+    status: open
+    selected: bistros
+    rationale: "Provides sit-down meals without exhausting the lodging or excursion budget."
+    options:
+      casual:
+        label: "Food Courts & Casual Diners"
+        summary: "~$45/day quick-service meals and coffee shops."
+        attributes:
+          cost: 135
+          comfort: 2
+      bistros:
+        label: "Mid-Range Strip Bistros"
+        summary: "~$85/day sit-down lunches and neighborhood dinners."
+        attributes:
+          cost: 255
+          comfort: 4
+      tasting:
+        label: "Celebrity-Chef Tasting Package"
+        summary: "~$140/day fine dining reservations along the central Strip."
+        attributes:
+          cost: 420
+          comfort: 6
+  local_transit:
+    label: "Local Ground Transit (3 Days)"
+    type: select
+    status: open
+    selected: rideshare
+    rationale: "Door-to-door rideshare supports airport transfers and canyon access."
+    options:
+      deuce_bus:
+        label: "RTC Deuce Bus Pass"
+        summary: "Unlimited 3-day Strip/Downtown corridor bus pass; does not reach Red Rock Canyon."
+        attributes:
+          cost: 20
+          comfort: 2
+      rideshare:
+        label: "Rideshare Allowance (Uber/Lyft)"
+        summary: "Door-to-door rides across airport, Strip, Downtown, and canyon drop-off."
+        attributes:
+          cost: 95
+          comfort: 4
+      rental_car:
+        label: "Compact Rental Car + Parking"
+        summary: "Full regional mobility including desert parks and resort garage fees."
+        attributes:
+          cost: 185
+          comfort: 5
+  red_rock:
+    label: "Red Rock Canyon Half-Day Excursion"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Adds a high-value desert scenic hike west of the city."
+    options:
+      true:
+        summary: "Timed scenic-loop entry and guided morning overlook hike west of the city."
+        attributes:
+          cost: 85
+          comfort: 3
+      false:
+        summary: "Omit the Red Rock Canyon excursion to preserve budget and schedule flexibility."
+        attributes:
+          cost: 0
+          comfort: 0
+constraints:
+  - "sum(cost) + 150 <= 1300"
+  - "sum(comfort) >= 10"
+  - "red_rock => (local_transit != deuce_bus && transport != bus_rail)"
+  - "lodging == luxury_suite => transport != bus_rail"
+---
+
+# Las Vegas 3-Day Budgeted Itinerary (STL to LAS)
+
+This specification models a 3-day, 2-night solo trip from St. Louis, MO (STL) to Las Vegas, NV (LAS) from March 29 to March 31, 2022, under a strict **$1,300** total budget ceiling and a minimum comfort floor of **10** points.
+
+## Fixed Baseline Assumptions
+
+To keep the decision space focused on the highest-leverage trade-offs, secondary parameters are fixed:
+
+- **Discretionary Reserve:** Fixed at **$150** for tips, incidentals, and souvenirs (within the $50–$250 range).
+- **Omitted Optional Add-ons:** Both the Evening Cirque / Headliner Show ($145) and the Neon Museum & Arts District Tour ($55) are omitted ($0 cost, 0 comfort).
+- **Sightseeing Sequence:** Daylight blocks run in order—Strip Landmark Walk & Bellagio Fountains, followed by Hoover Dam / Desert Overlook and Fremont Street & Downtown—before the final Evening Entertainment & Dining block.
+
+## Core Trip Decisions
+
+- **Round-Trip Transport (STL ↔ LAS):** <Decision id="transport" /> — Currently <Choice id="transport" /> (<Value expr="transport.transit_hours" /> hours round-trip).
+- **Accommodation (2 Nights):** <Decision id="lodging" /> — Currently <Choice id="lodging" />.
+- **Dining Plan (3 Days):** <Decision id="dining" /> — Currently <Choice id="dining" />.
+- **Local Ground Transit (3 Days):** <Decision id="local_transit" /> — Currently <Choice id="local_transit" />.
+- **Red Rock Canyon Half-Day Excursion:** <Decision id="red_rock" /> — Currently <Choice id="red_rock" />.
+
+## Live Budget & Comfort Summary
+
+- **Projected Total Cost (including $150 reserve):** $<Value expr="sum(cost) + 150" /> (limit: $1,300)
+- **Remaining Budget Headroom:** $<Value expr="1300 - (sum(cost) + 150)" />
+- **Total Comfort Score:** <Value expr="sum(comfort)" /> (minimum: 10)
+
+## Conditional Logistics & Trade-Off Notes
+
+<When expr="transport == bus_rail">
+Selecting the Intercity Bus / Rail Combo requires 30 hours of round-trip overland transit, leaving insufficient daylight for Red Rock Canyon and ruling out Luxury Strip Suite pairings.
+</When>
+
+<When expr="lodging == luxury_suite">
+Booking a Luxury Strip Suite places you on the Central Strip with spa and pool access, requiring air travel rather than overland bus/rail transit.
+</When>
+
+<When expr="lodging == fremont">
+Staying at the Fremont Street Budget Hotel keeps lodging costs low downtown, though reaching Central Strip attractions requires local transit.
+</When>
+
+<When expr="red_rock">
+The Red Rock Canyon Half-Day Excursion adds a guided morning overlook hike west of the city and requires air travel plus either Rideshare Allowance or a Compact Rental Car.
+</When>
+
+<When expr="local_transit == rental_car">
+Choosing the Compact Rental Car + Parking provides full regional mobility across desert parks and resort garages without per-ride wait times.
+</When>
+
+<When expr="sum(cost) + 150 > 1200">
+Warning: Total trip spending exceeds $1,200, leaving less than $100 of buffer below the $1,300 hard ceiling.
+</When>

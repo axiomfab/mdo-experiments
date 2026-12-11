@@ -1,0 +1,368 @@
+---
+title: "Attributed Bicycle Bill of Materials (Cost and Mass Sizing)"
+version: "0.1.0"
+decisions:
+  frame:
+    label: "Frameset Architecture"
+    type: select
+    status: locked
+    selected: chromoly_steel
+    confidence:
+      butted_alloy: 50
+      chromoly_steel: 30
+      carbon_monocoque: 20
+    rationale: "Triple-butted alloy balances sub-2.5 kg chassis mass, rear rack eyelet support, and 38 mm tire clearance within the 2,200 USD system cap."
+    options:
+      chromoly_steel:
+        label: "4130 Chromoly Steel Touring"
+        summary: "Double-butted 4130 chromoly frameset and fork with full fender/rack eyelets and 42 mm tire clearance."
+        details:
+          - "Clearance up to 42 mm tires with brazed rear cargo rack bosses"
+          - "BSA 68 mm threaded bottom bracket shell"
+        pros:
+          - "Lowest chassis acquisition cost and highest fatigue durability under pannier loads"
+        cons:
+          - "1.00 kg to 1.70 kg heavier than alloy or carbon framesets"
+        attributes:
+          cost_usd: 295
+          weight_kg: 3.45
+      butted_alloy:
+        label: "6061-T6 Hydroformed Alloy All-Road"
+        summary: "Triple-butted 6061-T6 aluminum frameset paired with a tapered carbon-blade fork and rack mounts."
+        details:
+          - "Clearance up to 38 mm tires with integrated rear rack mounting points"
+          - "Internal front triangle cable routing"
+        pros:
+          - "Saves 1.00 kg over chromoly steel while retaining rear cargo rack compatibility"
+        cons:
+          - "Stiffer vertical compliance on rough surfaces than chromoly tubing"
+        attributes:
+          cost_usd: 450
+          weight_kg: 2.45
+      carbon_monocoque:
+        label: "High-Modulus Carbon Race"
+        summary: "Lightweight monocoque carbon frameset engineered for low aerodynamic drag and high torsional stiffness."
+        details:
+          - "Clearance capped at 32 mm road tires; omits rear cargo rack braze-ons"
+          - "Press-fit T47 bottom bracket shell"
+        pros:
+          - "Lightest chassis option at 1.75 kg including fork and seatpost hardware"
+        cons:
+          - "Incompatible with rear pannier racks and wide gravel tires above 32 mm"
+        attributes:
+          cost_usd: 980
+          weight_kg: 1.75
+  drivetrain:
+    label: "Drivetrain Groupset"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mechanical_11s: 55
+      mechanical_9s: 25
+      electronic_12s: 20
+    rationale: "Mechanical 11-speed delivers crisp cadence spacing and broad cassette range without consuming hydraulic-electronic budget headroom."
+    options:
+      mechanical_9s:
+        label: "Mechanical 9-Speed Endurance"
+        summary: "Cable-actuated 2x9 compact crankset and wide-ratio 11-34T steel cassette."
+        details:
+          - "Compatible with both cable-pull rim/disc calipers and hydraulic conversion setups"
+          - "Operational fallback: carry a spare 1.2 mm stainless shift wire and 9-speed quick-link to restore indexing after housing contamination or cable snap"
+        pros:
+          - "Lowest groupset cost and inexpensive replacement chains and cassettes"
+        cons:
+          - "Wider cadence jumps and 0.50 kg heavier than 11-speed alloy components"
+        attributes:
+          cost_usd: 195
+          weight_kg: 2.85
+      mechanical_11s:
+        label: "Mechanical 11-Speed All-Road"
+        summary: "Precision cable-actuated 2x11 groupset with hollow-forged crankset and 11-32T alloy-spider cassette."
+        details:
+          - "Supports mechanical cable-pull or hydraulic shift-brake lever pairings"
+          - "Operational fallback: wind in the rear high-limit screw to hold a mid-cassette cog if inner shift wire fraying occurs inside the right brifter"
+        pros:
+          - "Balanced 2.35 kg mass and tight single-tooth high-gear progression"
+        cons:
+          - "Requires periodic shift cable tension adjustment"
+        attributes:
+          cost_usd: 360
+          weight_kg: 2.35
+      electronic_12s:
+        label: "Wireless Electronic 12-Speed"
+        summary: "Servo-actuated wireless 2x12 derailleur system with integrated hydraulic shift-brake ergopower levers."
+        details:
+          - "Requires hydraulic disc brake calipers due to integrated master-cylinder lever bodies"
+          - "Operational fallback: swap the identical front derailleur battery pack onto the rear derailleur and carry CR2032 coin cells if rear charge or shifter cells deplete mid-ride"
+        pros:
+          - "Auto-trimming derailleurs, lowest groupset mass (1.95 kg), and zero shift cable friction"
+        cons:
+          - "High BOM cost and battery charging dependency"
+        attributes:
+          cost_usd: 790
+          weight_kg: 1.95
+  wheelset:
+    label: "Wheelset & Rolling Assembly"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      alloy_aero_28h: 50
+      alloy_box_32h: 30
+      carbon_deep_24h: 20
+    rationale: "28-spoke semi-aero alloy rims shed 0.45 kg of rotational mass while maintaining rim and disc brake versatility."
+    options:
+      alloy_box_32h:
+        label: "32H Box-Section Alloy"
+        summary: "32-spoke brass-nipple box-section aluminum wheelset built for touring and commuter durability."
+        details:
+          - "Machined alloy brake track plus centerlock disc rotor interface"
+        pros:
+          - "High spoke count handles rear rack cargo loads and rough pavement"
+        cons:
+          - "Highest rotational mass at 2.75 kg including tires and inner tubes"
+        attributes:
+          cost_usd: 210
+          weight_kg: 2.75
+      alloy_aero_28h:
+        label: "28H Semi-Aero Tubeless Alloy"
+        summary: "30 mm deep tubeless-ready welded aluminum rims laced with double-butted stainless spokes."
+        details:
+          - "CNC-machined brake track and centerlock hub shell"
+        pros:
+          - "Moderate cost and 2.30 kg rolling weight suitable for all-road or fast commuting"
+        cons:
+          - "Stiffer spoke tension requires truing press tools for field service"
+        attributes:
+          cost_usd: 380
+          weight_kg: 2.3
+      carbon_deep_24h:
+        label: "24H 45mm Carbon Disc-Only"
+        summary: "45 mm deep filament-wound carbon rims with bladed straight-pull spokes and disc-specific hubs."
+        details:
+          - "Disc-only hookless carbon rim profile; omits rim brake track"
+        pros:
+          - "Lowest rolling assembly weight at 1.85 kg and superior high-speed aerodynamics"
+        cons:
+          - "Mandates hydraulic disc brakes and consumes 840 USD of the BOM budget"
+        attributes:
+          cost_usd: 840
+          weight_kg: 1.85
+  brakes:
+    label: "Braking System"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      hydro_disc: 50
+      mech_disc: 35
+      dual_pivot_rim: 15
+    rationale: "Hydraulic disc calipers provide consistent wet-weather stopping power and full compatibility with carbon wheels and electronic shifters."
+    options:
+      dual_pivot_rim:
+        label: "Dual-Pivot Caliper Rim"
+        summary: "Forged aluminum dual-pivot rim calipers with cartridge pad holders."
+        details:
+          - "Arch clearance limited to tires 32 mm and narrower; requires alloy rim brake tracks"
+        pros:
+          - "Lightest (0.42 kg) and least expensive braking assembly"
+        cons:
+          - "Reduced wet braking modulation and limits tire width to 32 mm"
+        attributes:
+          cost_usd: 65
+          weight_kg: 0.42
+      mech_disc:
+        label: "Dual-Piston Mechanical Disc"
+        summary: "Cable-actuated dual-piston flat-mount disc calipers with 160 mm stainless rotors."
+        details:
+          - "Clears wide 38 mm to 42 mm tires without hydraulic bleed tooling"
+        pros:
+          - "Field-serviceable with standard braided stainless cables"
+        cons:
+          - "Heaviest brake package (0.68 kg) and higher lever effort than hydraulic actuation"
+        attributes:
+          cost_usd: 125
+          weight_kg: 0.68
+      hydro_disc:
+        label: "Flat-Mount Hydraulic Disc"
+        summary: "Sealed mineral-oil hydraulic calipers with ice-tech 160 mm centerlock rotors."
+        details:
+          - "Self-adjusting pad clearance; required by wireless 12-speed levers and carbon disc wheelsets"
+        pros:
+          - "Highest stopping modulation in wet descents with 0.10 kg savings over mechanical disc"
+        cons:
+          - "Highest brake cost and requires hydraulic bleed kit for hose routing"
+        attributes:
+          cost_usd: 245
+          weight_kg: 0.58
+  tire_width_mm:
+    label: "Tire Section Width (mm)"
+    type: integer
+    status: open
+    selected: null
+    values: [28, 32, 38, 42]
+    rationale: "Select casing width according to frame stay clearance, brake caliper arch limits, and cargo load requirements."
+  light:
+    label: "LED Lighting Kit"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Sealed front/rear LED visibility kit modeled on the Clafer Bike.Light feature (19.99 USD, 0.25 kg)."
+    options:
+      true:
+        summary: "Include 600-lumen front beam and rear daylight-flash taillight set."
+        details:
+          - "Clafer Bike.Light nominal unit cost 19.99 USD and mass 0.25 kg"
+        attributes:
+          cost_usd: 19.99
+          weight_kg: 0.25
+      false:
+        summary: "Omit factory lighting kit for daytime-only or race builds."
+        attributes:
+          cost_usd: 0
+          weight_kg: 0
+  rack:
+    label: "Rear Cargo Pannier Rack"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Tubular alloy rear carrier modeled on the Clafer Bike.Rack feature (34.50 USD, 1.20 kg); requires frame eyelets and commuter safety kit."
+    options:
+      true:
+        summary: "Install tubular aluminum rear pannier rack rated for 25 kg payload."
+        details:
+          - "Clafer Bike.Rack nominal unit cost 34.50 USD and mass 1.20 kg"
+        pros:
+          - "Enables commuter pannier bags without rider backpack strain"
+        cons:
+          - "Adds 1.20 kg to rear triangle mass and excludes monocoque carbon frames"
+        attributes:
+          cost_usd: 34.5
+          weight_kg: 1.2
+      false:
+        summary: "Omit rear cargo carrier to minimize system mass."
+        attributes:
+          cost_usd: 0
+          weight_kg: 0
+  bell:
+    label: "Handlebar Striker Bell"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Compact brass dome bell modeled on the Clafer Bike.Bell feature (4.75 USD, 0.05 kg)."
+    options:
+      true:
+        summary: "Mount low-profile brass striker bell on 31.8 mm handlebar clamp."
+        details:
+          - "Clafer Bike.Bell nominal unit cost 4.75 USD and mass 0.05 kg"
+        attributes:
+          cost_usd: 4.75
+          weight_kg: 0.05
+      false:
+        summary: "Omit handlebar bell."
+        attributes:
+          cost_usd: 0
+          weight_kg: 0
+  bottle_cages:
+    label: "Hydration Bottle Cages"
+    type: integer
+    status: open
+    selected: null
+    min: 0
+    max: 2
+    step: 1
+    rationale: "Each composite cage adds 12.50 USD and 0.06 kg inside the main triangle."
+    attributes:
+      cost_usd: 12.5
+      weight_kg: 0.06
+constraints:
+  - "sum(cost_usd) <= 2200"
+  - "sum(weight_kg) <= 10.2"
+  - "rack == true => frame != carbon_monocoque"
+  - "wheelset == carbon_deep_24h => brakes == hydro_disc"
+  - "drivetrain == electronic_12s => brakes == hydro_disc"
+  - "brakes == dual_pivot_rim => tire_width_mm <= 32"
+  - "frame == carbon_monocoque => tire_width_mm <= 32"
+  - "frame == butted_alloy => tire_width_mm <= 38"
+  - "rack == true => tire_width_mm >= 32"
+comments:
+  - id: "rev_r2_1"
+    target: "drivetrain"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'drivetrain' and reflect it in the body prose without modifying locked decision 'frame'."
+---
+
+# Attributed Bicycle Bill of Materials (Cost and Mass Sizing)
+
+This specification defines the configurable mechanical Bill of Materials (BOM) derived from the `Bike.cfr` decimal cost-and-mass benchmark. Every candidate build must simultaneously satisfy a hard ceiling of **$2,200.00 USD** total BOM cost and **10.20 kg** curb mass while respecting mechanical interface, tire clearance, and commuter safety rules.
+
+## 1. Live System Cost & Mass Summary
+
+| Metric | Live Range / Resolved Value | Hard Limit / Margin |
+| :--- | :--- | :--- |
+| **Total Bicycle BOM Cost** | <Value expr="sum(cost_usd)" format="$0.00" /> | Cap: `$2,200.00` (Margin: <Value expr="2200 - sum(cost_usd)" format="$0.00" />) |
+| **Total Bicycle Curb Mass** | <Value expr="sum(weight_kg)" format="0.00" /> kg | Cap: `10.20 kg` (Margin: <Value expr="10.2 - sum(weight_kg)" format="0.00" /> kg) |
+| **Core Rolling Chassis & Groupset Cost** | <Value expr="frame.cost_usd + drivetrain.cost_usd + wheelset.cost_usd + brakes.cost_usd" format="$0.00" /> | Frame + Drivetrain + Wheelset + Brakes |
+| **Core Rolling Chassis & Groupset Mass** | <Value expr="frame.weight_kg + drivetrain.weight_kg + wheelset.weight_kg + brakes.weight_kg" format="0.00" /> kg | Excludes optional accessories and cages |
+| **Accessories & Hydration Subtotal** | <Value expr="sum(cost_usd) - (frame.cost_usd + drivetrain.cost_usd + wheelset.cost_usd + brakes.cost_usd)" format="$0.00" /> | Light, Rack, Bell, and Bottle Cages |
+
+## 2. Structural Chassis, Drivetrain & Rolling Stock
+
+Select the structural frameset <Decision id="frame" />, transmission <Decision id="drivetrain" />, rolling assembly <Decision id="wheelset" />, braking package <Decision id="brakes" />, and nominal tire casing width <Decision id="tire_width_mm" /> mm.
+
+<When expr="frame == chromoly_steel">
+- **Chassis Specification (4130 Chromoly):** Apply anti-corrosion frame-saver treatment to internal seat tube and chainstay walls prior to pressing headset cups; torque BSA threaded bottom bracket cups to 40 Nm.
+</When>
+<When expr="frame == butted_alloy">
+- **Chassis Specification (6061-T6 Alloy):** Install foam acoustic sleeves around internal shift/brake housings inside the hydroformed downtube and verify tapered carbon steerer expander plug torque (6 Nm).
+</When>
+<When expr="frame == carbon_monocoque">
+- **Chassis Specification (Carbon Monocoque):** Apply carbon friction paste to the seatpost wedge, torque T47 bottom bracket cups to 45 Nm, and enforce strict 32 mm maximum tire casing clearance with zero rear rack clamping.
+</When>
+
+<When expr="drivetrain == mechanical_9s">
+- **Transmission Routing & Operational Fallback (Mechanical 9-Speed):** Route slick-coated stainless shift wires with sealed ferrules; mitigate housing grit or cable-snap risk by stowing a spare 1.2 mm shift inner wire and 9-speed quick-link in the tool roll for roadside indexing recovery.
+</When>
+<When expr="drivetrain == mechanical_11s">
+- **Transmission Routing & Operational Fallback (Mechanical 11-Speed):** Pre-stretch 2x11 slick-coated inner wires before final barrel indexing; inspect right-shifter cable head wear every 3,000 km and use the rear high-limit screw to pin a middle cog as a single-speed fallback if a wire frays mid-ride.
+</When>
+<When expr="drivetrain == electronic_12s">
+- **Transmission Pairing & Operational Fallback (Wireless 12-Speed):** Pair wireless front and rear derailleurs to the integrated hydraulic ergopower shifters and verify firmware parity; mitigate battery-depletion risk by swapping the interchangeable front derailleur battery onto the rear derailleur and carrying spare CR2032 shifter cells.
+</When>
+
+<When expr="brakes == dual_pivot_rim">
+- **Rim Brake Assembly:** Align cartridge brake pads 1 mm below the upper machined alloy brake track edge on <Choice id="wheelset" /> with 0.5 mm toe-in; verify tire width (<Choice id="tire_width_mm" /> mm) clears the quick-release caliper cam.
+</When>
+<When expr="brakes == mech_disc">
+- **Mechanical Disc Assembly:** Bed in 160 mm stainless rotors with compressionless housing and set inboard/outboard pad adjusters to 0.3 mm rotor clearance.
+</When>
+<When expr="brakes == hydro_disc">
+- **Hydraulic Disc Assembly:** Face flat-mount frame and fork bosses, route mineral-oil hoses to 160 mm centerlock rotors on <Choice id="wheelset" />, and perform a vacuum syringe bleed.
+</When>
+
+## 3. Commuter Accessories & Hydration Equipment
+
+Configure optional `Bike.cfr` utility features—<Decision id="light" />, <Decision id="rack" />, and <Decision id="bell" />—alongside main-triangle <Decision id="bottle_cages" /> cage mounts.
+
+<Constraint expr="rack == true => (light == true && bell == true)" />
+
+<When expr="rack == true">
+- **Utility Cargo Configuration:** Mounting the rear pannier rack (`$34.50`, `1.20 kg`) engages the commuter safety rule requiring both the LED lighting kit and handlebar bell, restricts chassis choice to eyelet-equipped <Choice id="frame" />, and mandates at least 32 mm tire volume. Torque M5 rack stay bolts with medium-strength threadlocker to 5 Nm.
+</When>
+<When expr="rack == false">
+- **Unladen Configuration:** Rear pannier carrier omitted, preserving rear-triangle mass margin and unlocking monocoque carbon frameset and 28 mm road tire options.
+</When>
+
+<When expr="light == true">
+- **Lighting Installation:** Mount the 600-lumen headlight centered beneath the stem faceplate (`$19.99`, `0.25 kg` kit) and secure the daylight-flash taillight to the seatpost or rear rack plate with unobstructed 180-degree visibility.
+</When>
+
+<When expr="bell == true">
+- **Audible Signaling:** Position the brass striker bell (`$4.75`, `0.05 kg`) inboard of the left hood clamp for thumb actuation without releasing the handlebar drop or top perch.
+</When>
+
+<When expr="bottle_cages > 0">
+- **Hydration Mounting:** Fasten alloy M5 bosses on the downtube (and seat tube when two cages are selected) to 4 Nm using greased stainless button-head bolts.
+</When>

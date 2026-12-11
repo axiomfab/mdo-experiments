@@ -1,0 +1,546 @@
+---
+title: "Embedded Avionics AADL Hardware-Software Allocation"
+version: "1.0.0"
+decisions:
+  controller_type:
+    label: "Primary Flight Controller"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      ppc_e500: 50
+      arm_r52: 30
+      leon4_radhard: 20
+    rationale: "Select the primary avionics processor platform balancing real-time latency, radiation tolerance, power envelope, and LRU BOM cost."
+    options:
+      arm_r52:
+        label: "ARM Cortex-R52 Lockstep"
+        summary: "Dual-core lockstep real-time MCU with low power draw and compact footprint."
+        details:
+          - "Deterministic interrupt latency with hardware lockstep fault detection"
+          - "No native 64-bit PCIe/AFDX host bridge"
+        pros:
+          - "Lowest BOM cost, mass, and thermal dissipation"
+        cons:
+          - "Higher end-to-end compute latency and incompatible with AFDX switched Ethernet"
+        attributes:
+          cost_usd: 1200
+          power_w: 8
+          mass_g: 180
+          mem_mb: 16
+          latency_ms: 4.5
+      ppc_e500:
+        label: "PowerPC e500mc Avionics SBC"
+        summary: "Proven DO-254 avionics single-board computer with high floating-point throughput."
+        details:
+          - "Supports CAN-FD, MIL-STD-1553B, and ARINC 664 AFDX interfaces"
+          - "Lowest nominal control-law execution latency"
+        pros:
+          - "Broad RTOS certification artifacts and fastest execution latency"
+        cons:
+          - "Highest power draw and module mass"
+        attributes:
+          cost_usd: 3200
+          power_w: 18
+          mass_g: 340
+          mem_mb: 32
+          latency_ms: 2.0
+      leon4_radhard:
+        label: "LEON4FT Rad-Hard SPARC"
+        summary: "Radiation-hardened fault-tolerant SPARC V8 processor for high-altitude and space-adjacent avionics."
+        details:
+          - "Hardware register-file TMR and single-event upset mitigation"
+          - "Mandates external SECDED ECC memory protection"
+        pros:
+          - "Superior SEU resilience with moderate power draw"
+        cons:
+          - "Highest unit cost in the BOM"
+        attributes:
+          cost_usd: 5400
+          power_w: 14
+          mass_g: 290
+          mem_mb: 24
+          latency_ms: 3.0
+  bus_type:
+    label: "Avionics Interconnect Bus"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mil_std_1553b: 50
+      afdx_arinc664: 30
+      can_fd: 20
+    rationale: "Select the deterministic data bus binding AADL software ports to physical sensor and actuator channels."
+    options:
+      can_fd:
+        label: "CAN-FD (5 Mbps)"
+        summary: "Lightweight priority-arbitrated serial bus for cost- and mass-constrained airframes."
+        details:
+          - "Up to 64-byte payload frames at 5 Mbps data phase"
+          - "Insufficient deterministic scheduling headroom for 400 Hz major frames"
+        pros:
+          - "Lowest bus transceiver cost, mass, and power"
+        cons:
+          - "Highest transport latency and capped below 400 Hz frame rates"
+        attributes:
+          cost_usd: 450
+          power_w: 3
+          mass_g: 120
+          mem_mb: 8
+          latency_ms: 3.5
+      mil_std_1553b:
+        label: "MIL-STD-1553B Dual-Redundant"
+        summary: "Command-response time-division multiplexed bus with dual standby physical channels."
+        details:
+          - "Strict deterministic Bus Controller scheduling with transformer coupling"
+          - "Compatible with all primary controller options"
+        pros:
+          - "High noise immunity and predictable worst-case bus latency"
+        cons:
+          - "Moderate hardware cost and cabling mass"
+        attributes:
+          cost_usd: 1600
+          power_w: 7
+          mass_g: 260
+          mem_mb: 16
+          latency_ms: 2.5
+      afdx_arinc664:
+        label: "ARINC 664 AFDX Ethernet"
+        summary: "Full-duplex switched deterministic Ethernet with virtual links and bandwidth allocation gaps."
+        details:
+          - "100 Mbps dual-redundant switched fabric with bounded latency"
+          - "Requires PowerPC e500mc or LEON4FT host controller"
+        pros:
+          - "Lowest bus transport latency and highest telemetry throughput"
+        cons:
+          - "Highest transceiver cost, switch power, and harness mass"
+        attributes:
+          cost_usd: 2900
+          power_w: 12
+          mass_g: 380
+          mem_mb: 32
+          latency_ms: 1.0
+  rtos_partitioning:
+    label: "RTOS & Partitioning Kernel"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      vxworks_653: 50
+      freertos_safe: 30
+      integrity_178: 20
+    rationale: "Choose the real-time kernel and ARINC 653 time/space partitioning runtime hosting AADL process partitions."
+    options:
+      freertos_safe:
+        label: "SafeRTOS Microkernel"
+        summary: "Minimal pre-certified real-time kernel with static task allocation and MPU regions."
+        details:
+          - "Small 16 MB runtime and partition buffer footprint"
+        pros:
+          - "Lowest licensing cost and memory overhead"
+        cons:
+          - "Higher context-switch latency and lighter fault containment than full ARINC 653"
+        attributes:
+          cost_usd: 600
+          power_w: 1
+          mass_g: 0
+          mem_mb: 16
+          latency_ms: 1.5
+      vxworks_653:
+        label: "VxWorks 653"
+        summary: "ARINC 653 time- and space-partitioned hypervisor platform for IMA avionics."
+        details:
+          - "Strict MMU partition isolation with DO-178C DAL-A certification evidence"
+        pros:
+          - "Balanced memory footprint, low scheduling jitter, and mature toolchain"
+        cons:
+          - "Significant per-unit runtime licensing cost"
+        attributes:
+          cost_usd: 2200
+          power_w: 2
+          mass_g: 0
+          mem_mb: 48
+          latency_ms: 1.0
+      integrity_178:
+        label: "INTEGRITY-178 tuMP"
+        summary: "High-assurance separation kernel with multi-core time-partitioned execution."
+        details:
+          - "Formal separation kernel proof and DAL-A certification kit"
+          - "Mandates hardware SECDED ECC memory protection"
+        pros:
+          - "Lowest kernel dispatch latency and strongest fault isolation"
+        cons:
+          - "Highest licensing cost and 64 MB memory reservation"
+        attributes:
+          cost_usd: 3100
+          power_w: 3
+          mass_g: 0
+          mem_mb: 64
+          latency_ms: 0.8
+  guidance_allocation:
+    label: "Guidance Thread Allocation"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      colocated_primary: 60
+      dedicated_coproc: 40
+    rationale: "Decide whether the AADL guidance and flight-control threads execute on the primary controller or offload to a dedicated DSP co-processor."
+    options:
+      colocated_primary:
+        label: "Co-located on Primary CPU"
+        summary: "Bind guidance and inner-loop control threads directly onto the primary processor partition."
+        details:
+          - "Eliminates secondary card hardware cost and mass"
+          - "Consumes 48 MB of primary RAM for trajectory matrices"
+        pros:
+          - "Zero added BOM cost or card mass"
+        cons:
+          - "Higher primary CPU latency and RAM consumption"
+        attributes:
+          cost_usd: 0
+          power_w: 2
+          mass_g: 0
+          mem_mb: 48
+          latency_ms: 3.0
+      dedicated_coproc:
+        label: "Dedicated DSP Co-processor"
+        summary: "Offload guidance matrix solvers to an auxiliary floating-point DSP mezzanine card."
+        details:
+          - "Reduces primary controller RAM demand to 16 MB interface buffers"
+          - "Cuts guidance loop execution latency to 1.2 ms"
+        pros:
+          - "Substantially lower control-loop latency and primary memory footprint"
+        cons:
+          - "Adds $1,800 BOM cost, 9 W power draw, and 220 g card mass"
+        attributes:
+          cost_usd: 1800
+          power_w: 9
+          mass_g: 220
+          mem_mb: 16
+          latency_ms: 1.2
+  sensor_fusion_mode:
+    label: "Sensor Fusion Process"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      ekf_single: 55
+      ukf_redundant: 45
+    rationale: "Select the inertial and air-data state estimator bound to the navigation partition."
+    options:
+      ekf_single:
+        label: "Single-Rate EKF"
+        summary: "Linearized Extended Kalman Filter fusing IMU, GNSS, and pitot-static sensors."
+        details:
+          - "32 MB state and covariance buffer footprint"
+        pros:
+          - "Low memory, power, and execution latency"
+        cons:
+          - "Reduced fault-detection margin during aggressive maneuvers"
+        attributes:
+          cost_usd: 300
+          power_w: 2
+          mass_g: 40
+          mem_mb: 32
+          latency_ms: 1.5
+      ukf_redundant:
+        label: "Dual-Rate Redundant UKF"
+        summary: "Dual-channel Unscented Kalman Filter with cross-channel voting and sensor fault isolation."
+        details:
+          - "Requires independent hardware watchdog fail-over supervision"
+          - "72 MB dual-channel sigma-point buffer footprint"
+        pros:
+          - "Higher nonlinear estimation accuracy and active sensor fault voting"
+        cons:
+          - "Higher memory footprint, power draw, and processing latency"
+        attributes:
+          cost_usd: 950
+          power_w: 4
+          mass_g: 90
+          mem_mb: 72
+          latency_ms: 2.8
+  telemetry_logging:
+    label: "Flight Data & Telemetry"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      local_nvm: 60
+      dual_flash_downlink: 40
+    rationale: "Select the non-volatile flight data recording and ground telemetry subsystem."
+    options:
+      local_nvm:
+        label: "Local MRAM Ring Buffer"
+        summary: "Radiation-tolerant local MRAM recorder storing post-flight diagnostic logs."
+        details:
+          - "16 MB ring buffer with zero RF downlink hardware"
+        pros:
+          - "Low power, low mass, and minimal latency overhead"
+        cons:
+          - "No real-time ground telemetry streaming"
+        attributes:
+          cost_usd: 500
+          power_w: 2
+          mass_g: 80
+          mem_mb: 16
+          latency_ms: 0.5
+      dual_flash_downlink:
+        label: "Dual-Bank Flash + Downlink"
+        summary: "Redundant NOR flash flight recorder paired with a live telemetry framing downlink."
+        details:
+          - "40 MB packetization and retransmission buffers"
+        pros:
+          - "Supports live health monitoring and redundant crash-survivable storage"
+        cons:
+          - "Adds $950, 4 W, and 130 g over local MRAM"
+        attributes:
+          cost_usd: 1450
+          power_w: 6
+          mass_g: 210
+          mem_mb: 40
+          latency_ms: 1.2
+  ecc_memory:
+    label: "Hardware SECDED ECC Memory"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 70
+      false: 30
+    rationale: "Enable single-error-correct, double-error-detect hardware ECC across volatile RAM banks."
+    options:
+      true:
+        summary: "Hardware SECDED ECC syndrome bits scrub single-bit upsets transparently."
+        attributes:
+          cost_usd: 450
+          power_w: 2
+          mass_g: 30
+          mem_mb: 0
+          latency_ms: 0.2
+      false:
+        summary: "Standard non-ECC memory bus without parity or scrubbing circuitry."
+        attributes:
+          cost_usd: 0
+          power_w: 0
+          mass_g: 0
+          mem_mb: 0
+          latency_ms: 0
+  watchdog_redun:
+    label: "Independent Hardware Watchdog"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 65
+      false: 35
+    rationale: "Include an external windowed hardware watchdog timer and fail-safe actuator cutoff relay."
+    options:
+      true:
+        summary: "Dedicated external supervisor monitors heartbeat strobes and commands safe reset."
+        attributes:
+          cost_usd: 350
+          power_w: 1.5
+          mass_g: 65
+          mem_mb: 0
+          latency_ms: 0
+      false:
+        summary: "Rely solely on the processor's internal watchdog peripheral."
+        attributes:
+          cost_usd: 0
+          power_w: 0
+          mass_g: 0
+          mem_mb: 0
+          latency_ms: 0
+  ram_banks:
+    label: "Volatile RAM Banks (64 MB/bank)"
+    type: integer
+    status: open
+    selected: null
+    min: 2
+    max: 8
+    step: 2
+    rationale: "Size the installed volatile memory banks in 64 MB increments ($180, 2 W, and 30 g per bank)."
+  control_rate_hz:
+    label: "Major Frame Control Rate (Hz)"
+    type: integer
+    status: open
+    selected: null
+    values: [50, 100, 200, 400]
+    rationale: "Select the ARINC 653 major frame repetition rate driving sensor ingest and control-law updates."
+  frame_schedule:
+    label: "Major Frame Partition Order"
+    type: permutation
+    status: open
+    selected: null
+    items: [sensor_ingest, nav_fusion, flight_control, telemetry_tx]
+    confidence:
+      - order: [sensor_ingest, nav_fusion, flight_control, telemetry_tx]
+        weight: 60
+      - order: [telemetry_tx, sensor_ingest, nav_fusion, flight_control]
+        weight: 25
+      - order: [sensor_ingest, nav_fusion, telemetry_tx, flight_control]
+        weight: 15
+    rationale: "Order the four ARINC 653 software partitions inside each major execution frame while preserving data-flow precedence."
+constraints:
+  - "bus_type == afdx_arinc664 => controller_type != arm_r52"
+  - "rtos_partitioning == integrity_178 => ecc_memory == true"
+  - "controller_type == leon4_radhard => ecc_memory == true"
+  - "sensor_fusion_mode == ukf_redundant => watchdog_redun == true"
+  - "control_rate_hz == 400 => bus_type != can_fd"
+  - "control_rate_hz == 400 => frame_schedule.telemetry_tx.pos == 4"
+  - "frame_schedule.sensor_ingest before frame_schedule.nav_fusion"
+  - "frame_schedule.nav_fusion before frame_schedule.flight_control"
+  - "sum(mem_mb) <= ram_banks * 64"
+  - "sum(cost_usd) + ram_banks * 180 <= 12500"
+  - "sum(power_w) + ram_banks * 2 <= 50"
+  - "sum(mass_g) + ram_banks * 30 <= 1250"
+  - "sum(latency_ms) <= 14.0"
+  - "control_rate_hz == 400 => sum(latency_ms) <= 10.5"
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation
+
+This specification defines the attributed hardware bill of materials (BOM), software-to-hardware deployment bindings, memory sizing, and ARINC 653 major-frame schedule for an embedded flight-control Line Replaceable Unit (LRU) modeled in AADL.
+
+## Executive System Budgets
+
+| Budget Dimension | Live Allocation | Hard LRU Cap |
+| :--- | :--- | :--- |
+| **Total BOM Cost** | <Value expr="sum(cost_usd) + ram_banks * 180" format="$0.00" /> | $12,500.00 |
+| **Thermal Power Envelope** | <Value expr="sum(power_w) + ram_banks * 2" format="0.00" /> W | 50.00 W |
+| **LRU Hardware Mass** | <Value expr="sum(mass_g) + ram_banks * 30" format="0.00" /> g | 1,250.00 g |
+| **RAM Footprint / Installed** | <Value expr="sum(mem_mb)" format="0.00" /> MB / <Value expr="ram_banks * 64" format="0.00" /> MB | Footprint <= Installed |
+| **End-to-End Frame Latency** | <Value expr="sum(latency_ms)" format="0.00" /> ms | 14.00 ms (10.50 ms at 400 Hz) |
+| **Active Partition Order** | <Choice id="frame_schedule" /> | Data-flow ordered |
+
+## 1. Hardware Platform & Interconnect Architecture
+
+The primary avionics compute module uses <Decision id="controller_type" /> connected to aircraft sensors and actuators over <Decision id="bus_type" />, provisioned with <Decision id="ram_banks" /> banks of volatile memory (<Value expr="ram_banks * 64" format="0.00" /> MB total).
+
+<Constraint expr="bus_type == afdx_arinc664 => controller_type != arm_r52" />
+
+<When expr="controller_type == arm_r52">
+- **ARM Cortex-R52 Lockstep Binding:** Hardware lockstep comparators monitor core outputs cycle-by-cycle; bus attachment is restricted to CAN-FD or MIL-STD-1553B.
+
+</When>
+
+<When expr="controller_type == ppc_e500">
+- **PowerPC e500mc Binding:** Dual-issue floating-point pipelines minimize inner-loop control latency while supporting high-bandwidth AFDX virtual links.
+
+</When>
+
+<When expr="controller_type == leon4_radhard">
+- **LEON4FT Rad-Hard Binding:** Radiation-tolerant SPARC execution requires <Choice id="ecc_memory" /> to be active so single-event upsets in external RAM are scrubbed automatically.
+
+</When>
+
+<When expr="bus_type == can_fd">
+- **CAN-FD Bus Profile:** Priority-arbitrated frames keep harness mass minimal, limiting major frame execution to at most 200 Hz.
+
+</When>
+
+<When expr="bus_type == mil_std_1553b">
+- **MIL-STD-1553B Bus Profile:** Dual-redundant command-response channels provide deterministic bus controller timing across all flight-critical remote terminals.
+
+</When>
+
+<When expr="bus_type == afdx_arinc664">
+- **ARINC 664 AFDX Profile:** Switched virtual links with bounded Bandwidth Allocation Gaps deliver 1.0 ms deterministic transport latency for high-rate control loops.
+
+</When>
+
+## 2. Software Partitioning & Hardware-Software Allocation
+
+AADL process partitions run under <Decision id="rtos_partitioning" /> at a major frame rate of <Decision id="control_rate_hz" /> Hz. Guidance and inner-loop flight-control threads use <Decision id="guidance_allocation" />, inertial/air-data estimation uses <Decision id="sensor_fusion_mode" />, and flight data recording uses <Decision id="telemetry_logging" />.
+
+<When expr="rtos_partitioning == freertos_safe">
+- **SafeRTOS Partitioning:** Static task control blocks and MPU regions keep kernel RAM overhead to 16 MB.
+
+</When>
+
+<When expr="rtos_partitioning == vxworks_653">
+- **VxWorks 653 Partitioning:** MMU-enforced ARINC 653 partitions isolate flight-critical guidance from non-critical telemetry tasks.
+
+</When>
+
+<When expr="rtos_partitioning == integrity_178">
+- **INTEGRITY-178 tuMP Partitioning:** Formal separation kernel isolation enforces strict spatial/temporal partitioning and mandates hardware SECDED ECC memory.
+
+</When>
+
+<When expr="guidance_allocation == colocated_primary">
+- **Co-located Guidance:** Guidance threads share primary CPU cycles and allocate 48 MB of main RAM, avoiding secondary card mass and power.
+
+</When>
+
+<When expr="guidance_allocation == dedicated_coproc">
+- **Offloaded DSP Guidance:** Matrix solvers run on the dedicated DSP mezzanine card, trimming end-to-end latency by 1.8 ms and freeing 32 MB of primary RAM.
+
+</When>
+
+<When expr="sensor_fusion_mode == ekf_single">
+- **Single-Rate EKF:** Single-channel linearized state estimation keeps navigation RAM at 32 MB and execution latency at 1.5 ms.
+
+</When>
+
+<When expr="sensor_fusion_mode == ukf_redundant">
+- **Dual-Rate Redundant UKF:** Dual sigma-point estimators cross-check sensor residuals and require an independent hardware watchdog for fail-over supervision.
+
+</When>
+
+## 3. Fault Tolerance & Sizing Constraints
+
+Hardware fault protection is configured with <Decision id="ecc_memory" /> and <Decision id="watchdog_redun" />.
+
+<Constraint expr="sum(mem_mb) <= ram_banks * 64" />
+<Constraint expr="sum(cost_usd) + ram_banks * 180 <= 12500" />
+<Constraint expr="sum(power_w) + ram_banks * 2 <= 50" />
+<Constraint expr="sum(mass_g) + ram_banks * 30 <= 1250" />
+
+<When expr="ecc_memory == true">
+- **SECDED ECC Active:** Memory controller generates 8-bit Hamming syndromes per 64-bit word, correcting single-bit errors with a 0.2 ms aggregate timing margin.
+
+</When>
+
+<When expr="ecc_memory == false">
+- **Non-ECC Memory:** Standard memory transactions avoid ECC syndrome overhead, precluding radiation-hardened LEON4FT and INTEGRITY-178 deployments.
+
+</When>
+
+<When expr="watchdog_redun == true">
+- **External Hardware Watchdog Active:** Independent windowed strobe supervision enforces hardware actuator safe-state cutoff on missed frame deadlines.
+
+</When>
+
+<When expr="control_rate_hz == 400">
+- **400 Hz High-Rate Mode:** End-to-end latency is tightened to 10.50 ms, CAN-FD is excluded, and telemetry transmission is pinned to the final major-frame partition slot.
+
+</When>
+
+## 4. ARINC 653 Major Frame Partition Schedule
+
+Reorder the software partitions below to explore valid ARINC 653 major-frame schedules. Sensor ingest must precede navigation fusion, and navigation fusion must precede flight control law execution.
+
+<Constraint expr="frame_schedule.sensor_ingest before frame_schedule.nav_fusion" />
+<Constraint expr="frame_schedule.nav_fusion before frame_schedule.flight_control" />
+<Constraint expr="control_rate_hz == 400 => frame_schedule.telemetry_tx.pos == 4" />
+
+<Permutation id="frame_schedule">
+  <Item id="sensor_ingest">
+  ### Sensor Ingest Partition
+  Samples IMU, air-data, and actuator feedback frames from <Choice id="bus_type" /> into double-buffered DMA queues.
+  </Item>
+  <Item id="nav_fusion">
+  ### Navigation Fusion Partition
+  Executes <Choice id="sensor_fusion_mode" /> to produce time-aligned attitude, velocity, and position state vectors.
+  </Item>
+  <Item id="flight_control">
+  ### Flight Control Law Partition
+  Computes outer-loop guidance and inner-loop surface commands via <Choice id="guidance_allocation" /> and dispatches actuator setpoints.
+  </Item>
+  <Item id="telemetry_tx">
+  ### Telemetry & Logging Partition
+  Commits diagnostic frames to <Choice id="telemetry_logging" /> and services non-critical ground maintenance traffic.
+  </Item>
+</Permutation>

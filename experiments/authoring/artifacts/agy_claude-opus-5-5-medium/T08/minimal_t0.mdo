@@ -1,0 +1,239 @@
+---
+title: "Embedded Avionics AADL Hardware-Software Allocation"
+version: "0.1.0"
+decisions:
+  processor_type:
+    label: "Processor type (AADL processor classifier)"
+    type: select
+    status: locked
+    selected: cortex_r52
+    rationale: "DAL-A certifiable lockstep core with the lowest power that still covers the 6000 DMIPS flight-control workload."
+    options:
+      cortex_r52:
+        label: "Arm Cortex-R52 (lockstep, DAL-A)"
+        summary: "Real-time core with hardware lockstep and MPU"
+        pros: ["DAL-A certification evidence available", "Deterministic interrupt latency"]
+        cons: ["Limited throughput for display rendering"]
+        attributes: { cost: 2400, power_w: 6, mass_kg: 0.05, dmips: 8000, dal_a: 1, max_mem_gb: 4 }
+      ppc_t2080:
+        label: "NXP QorIQ T2080 (PowerPC e6500)"
+        summary: "Multicore PowerPC with a long avionics heritage"
+        pros: ["High throughput", "CAST-32A multicore guidance well understood"]
+        cons: ["High power", "End-of-life risk"]
+        attributes: { cost: 4800, power_w: 25, mass_kg: 0.12, dmips: 30000, dal_a: 1, max_mem_gb: 8 }
+      atom_x6000:
+        label: "Intel Atom x6000E"
+        summary: "x86 SoC for mission and display computing"
+        pros: ["Low cost", "Rich toolchain"]
+        cons: ["No DAL-A evidence", "Cache interference is hard to bound"]
+        attributes: { cost: 1800, power_w: 12, mass_kg: 0.08, dmips: 20000, dal_a: 0, max_mem_gb: 8 }
+      riscv_noel:
+        label: "RISC-V NOEL-V (rad-tolerant)"
+        summary: "Open-ISA fault-tolerant core"
+        pros: ["Very low power", "Open ISA"]
+        cons: ["Immature certification artefacts", "Low throughput"]
+        attributes: { cost: 3000, power_w: 4, mass_kg: 0.05, dmips: 5000, dal_a: 0, max_mem_gb: 2 }
+  controller:
+    label: "Flight controller redundancy architecture"
+    type: select
+    status: open
+    selected: dual_lockstep
+    confidence: { simplex: 0.1, dual_lockstep: 0.6, tmr: 0.3 }
+    options:
+      simplex:
+        label: "Simplex controller"
+        summary: "Single channel with built-in test only"
+        cons: ["Does not meet 1e-9/h catastrophic failure rate on its own"]
+        attributes: { cost: 1500, power_w: 10, mass_kg: 1.2, channels: 1 }
+      dual_lockstep:
+        label: "Dual command/monitor"
+        summary: "COM/MON pair that fails passive"
+        pros: ["Industry-standard for fly-by-wire lanes"]
+        attributes: { cost: 3800, power_w: 22, mass_kg: 2.3, channels: 2 }
+      tmr:
+        label: "Triple modular redundancy"
+        summary: "Three channels with a voter that keeps operating after one failure"
+        pros: ["Keeps operating after a single failure"]
+        cons: ["Heaviest and most power-hungry"]
+        attributes: { cost: 6500, power_w: 34, mass_kg: 3.4, channels: 3 }
+  bus:
+    label: "Avionics data bus (AADL bus classifier)"
+    type: select
+    status: open
+    selected: null
+    options:
+      afdx:
+        label: "AFDX / ARINC 664 p7"
+        attributes: { cost: 3200, power_w: 9, mass_kg: 0.9, latency_us: 1000, bandwidth_mbps: 100 }
+      ttethernet:
+        label: "TTEthernet (SAE AS6802)"
+        attributes: { cost: 4000, power_w: 10, mass_kg: 0.9, latency_us: 100, bandwidth_mbps: 1000 }
+      arinc429:
+        label: "ARINC 429"
+        attributes: { cost: 900, power_w: 3, mass_kg: 1.6, latency_us: 2500, bandwidth_mbps: 1 }
+      canfd:
+        label: "CAN FD (ARINC 825)"
+        attributes: { cost: 600, power_w: 2, mass_kg: 0.5, latency_us: 800, bandwidth_mbps: 5 }
+  processor_count:
+    label: "Processor boards per channel set"
+    type: integer
+    status: open
+    selected: 2
+    min: 1
+    max: 4
+    step: 1
+    attributes: { cost: 900, power_w: 3, mass_kg: 0.6 }
+  memory_gb:
+    label: "Memory per processor (GB, ECC DRAM)"
+    type: integer
+    status: open
+    selected: 4
+    values: [1, 2, 4, 8]
+    attributes: { cost: 150, power_w: 1.2, mass_kg: 0.01 }
+  partitioning:
+    label: "ARINC 653 time/space partitioning"
+    type: boolean
+    status: locked
+    selected: true
+    rationale: "Mixed-criticality hosting (DAL-A FCS alongside DAL-C display) needs robust partitioning."
+    options:
+      true:
+        label: "ARINC 653 RTOS"
+        attributes: { cost: 2500, power_w: 0, mass_kg: 0 }
+      false:
+        label: "Federated, no partitioning"
+        attributes: { cost: 0, power_w: 0, mass_kg: 0 }
+  boot_order:
+    label: "Startup and binding sequence"
+    type: permutation
+    status: open
+    selected: [bit, bsp, partition_init, fcs_app, nav_app, display_app]
+    items:
+      bit: { label: "Power-on built-in test" }
+      bsp: { label: "Board support package / bus init" }
+      partition_init: { label: "Partition schedule and memory map load" }
+      fcs_app: { label: "Flight control thread group" }
+      nav_app: { label: "Navigation thread group" }
+      display_app: { label: "Display thread group" }
+constraints:
+  - "sum(cost) <= 20000"
+  - "sum(power_w) <= 80"
+  - "sum(mass_kg) <= 8"
+  - "processor_type.dmips >= 6000"
+  - "processor_type.dal_a == 1"
+  - "memory_gb <= processor_type.max_mem_gb"
+  - "partitioning => memory_gb >= 2"
+  - "controller == tmr => processor_count >= 3"
+  - "controller == dual_lockstep => processor_count >= 2"
+  - "controller != simplex => bus.latency_us <= 1000"
+  - "bus.bandwidth_mbps >= 5"
+  - "boot_order.bit.pos == 1"
+  - "boot_order.bsp before boot_order.partition_mgr_placeholder"
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation
+
+This specification takes the AADL metamodel from `AADL_Complete.cfr` (Components, ComponentImpls, Features, Flows, Properties) and applies it to a real allocation problem. AADL `thread` and `process` components (flight control, navigation, display) are bound to `processor`, `memory` and `bus` classifiers. The binding has to satisfy cost, power, mass, latency and certification budgets.
+
+## 1. Processor classifier
+
+Processor: <Decision id="processor_type" />
+
+The selected processor is **<Choice id="processor_type" />**. The flight-control thread group needs at least 6000 DMIPS and DAL-A evidence:
+
+<Constraint expr="processor_type.dmips >= 6000" />
+<Constraint expr="processor_type.dal_a == 1" />
+
+<When expr="processor_type == ppc_t2080">
+The T2080 brings in multicore interference channels. CAST-32A / AMC 20-193 analysis must bound shared-L2 and CoreNet contention before cores can be bound in the AADL `Actual_Processor_Binding` property.
+</When>
+<When expr="processor_type == cortex_r52">
+The Cortex-R52 MPU lets the hypervisor enforce partition memory regions in hardware. Lockstep pairs detect core faults within a single cycle.
+</When>
+
+## 2. Controller redundancy
+
+Controller architecture: <Decision id="controller" />
+
+<When expr="controller == simplex">
+A simplex channel does not meet the catastrophic failure rate target by itself. A dissimilar backup or mechanical reversion must be justified in the system safety assessment.
+</When>
+<When expr="controller == dual_lockstep">
+The COM/MON lanes compare outputs and fail passive on disagreement. This needs at least two processor boards.
+<Constraint expr="controller == dual_lockstep => processor_count >= 2" />
+</When>
+<When expr="controller == tmr">
+Triple modular redundancy needs a 2-of-3 voter and at least three processor boards. It also needs a low-latency bus so that cross-channel data exchange fits inside the voting frame.
+<Constraint expr="controller == tmr => processor_count >= 3" />
+</When>
+
+## 3. Bus classifier
+
+Bus: <Decision id="bus" />
+
+Redundant controllers need end-to-end flow latency of at most 1000 µs so that cross-channel exchange fits in the 2.5 ms minor frame:
+
+<Constraint expr="controller != simplex => bus.latency_us <= 1000" />
+
+<When expr="bus == arinc429">
+ARINC 429 can only meet the latency limit with a simplex controller. Its 100 kbit/s links also fail the 5 Mbit/s sensor-fusion bandwidth floor.
+</When>
+<When expr="bus == ttethernet">
+TTEthernet's time-triggered schedule must line up with the ARINC 653 major frame. Use the boot sequence below to make sure the network schedule loads before partitions start.
+</When>
+
+## 4. Sizing parameters
+
+Processor boards: <Decision id="processor_count" />, so <Choice id="processor_count" /> boards are installed.
+
+Memory per processor: <Decision id="memory_gb" /> GB.
+
+Partitioning: <Decision id="partitioning" />
+
+<When expr="partitioning">
+ARINC 653 partition tables and per-partition stacks need at least 2 GB per processor.
+<Constraint expr="partitioning => memory_gb >= 2" />
+</When>
+<When expr="!partitioning">
+Without partitioning, each criticality level needs its own federated LRU. Expect the processor count and mass to go up.
+</When>
+
+## 5. Startup and binding sequence
+
+<Permutation id="boot_order">
+<Item id="bit">Power-on BIT checks lockstep comparators, ECC and bus transceivers. It always runs first.</Item>
+<Item id="bsp">The BSP sets up clocks, memory controllers and the bus end-systems.</Item>
+<Item id="partition_init">The partition schedule and the memory/IO map are loaded and checked against the configuration table.</Item>
+<Item id="fcs_app">The flight control threads (DAL-A) start and take control-law authority.</Item>
+<Item id="nav_app">The navigation threads (DAL-B) start sensor fusion.</Item>
+<Item id="display_app">The display threads (DAL-C) start symbology rendering.</Item>
+</Permutation>
+
+<Constraint expr="boot_order.bit.pos == 1" />
+<Constraint expr="boot_order.bsp before boot_order.partition_init" />
+<Constraint expr="boot_order.partition_init before boot_order.fcs_app" />
+<Constraint expr="boot_order.fcs_app before boot_order.display_app" />
+
+## 6. Budget summary
+
+| Budget | Total | Limit | Margin |
+|---|---|---|---|
+| Recurring cost (USD) | <Value>sum(cost)</Value> | 20000 | <Value>20000 - sum(cost)</Value> |
+| Power (W) | <Value>sum(power_w)</Value> | 80 | <Value>80 - sum(power_w)</Value> |
+| Mass (kg) | <Value>sum(mass_kg)</Value> | 8 | <Value>8 - sum(mass_kg)</Value> |
+| Total memory (GB) | <Value>memory_gb * processor_count</Value> | — | — |
+| Bus latency (µs) | <Value>bus.latency_us</Value> | 1000 (redundant) | — |
+
+<Constraint expr="sum(cost) <= 20000" />
+<Constraint expr="sum(power_w) <= 80" />
+<Constraint expr="sum(mass_kg) <= 8" />
+
+<When expr="sum(power_w) > 64">
+Power use is above 80% of the budget. Liquid-cooled chassis options must be evaluated, which affects the mass budget.
+</When>
+
+## 7. Open items
+
+- Pick the bus classifier. Only AFDX, TTEthernet or CAN FD meet the latency and bandwidth constraints with a redundant controller.
+- Confirm whether the controller should go from dual COM/MON to TMR. TMR needs 3 or more boards and roughly 2700 USD more in controller cost.
+- Validate the AADL flow latency analysis (OSATE) against the chosen bus's `latency_us` attribute.

@@ -1,0 +1,333 @@
+---
+title: "San Francisco Multi-Stop Meeting Schedule (3 Contacts)"
+version: "0.1.0"
+decisions:
+  visit_order:
+    label: "Neighborhood Visit Sequence"
+    type: permutation
+    status: locked
+    selected: [kevin, barbara, matthew]
+    rationale: "Chronological availability windows dictate Financial District (11:45 AM - 5:30 PM), then Nob Hill (6:45 PM - 8:30 PM), then The Castro (8:00 PM - 9:45 PM) when meeting all three contacts."
+    confidence:
+      - order: [kevin, barbara, matthew]
+        weight: 85
+      - order: [kevin, matthew, barbara]
+        weight: 15
+    items:
+      kevin:
+        label: "Kevin — Financial District"
+        summary: "Available 11:45 AM to 5:30 PM (345 min window); minimum 45 min meeting."
+        details:
+          - "17 min from Alamo Square"
+          - "8 min to Nob Hill; 23 min to The Castro"
+        attributes:
+          min_required_min: 45
+          window_span_min: 345
+          from_alamo_min: 17
+      barbara:
+        label: "Barbara — Nob Hill"
+        summary: "Available 6:45 PM to 8:30 PM (105 min window); minimum 30 min meeting."
+        details:
+          - "11 min from Alamo Square"
+          - "9 min to Financial District; 17 min to The Castro"
+        attributes:
+          min_required_min: 30
+          window_span_min: 105
+          from_alamo_min: 11
+      matthew:
+        label: "Matthew — The Castro"
+        summary: "Available 8:00 PM to 9:45 PM (105 min window); minimum 105 min meeting."
+        details:
+          - "8 min from Alamo Square"
+          - "20 min to Financial District; 16 min to Nob Hill"
+        attributes:
+          min_required_min: 105
+          window_span_min: 105
+          from_alamo_min: 8
+  meet_kevin:
+    label: "Meet Kevin (Financial District)"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Broad midday window (11:45 AM - 5:30 PM) with low transit cost from Alamo Square (17 min) and short hop to Nob Hill (8 min)."
+    confidence:
+      true: 90
+      false: 10
+    options:
+      true:
+        summary: "Include Financial District stop for at least 45 minutes."
+        details:
+          - "Availability window: 11:45 AM - 5:30 PM"
+        attributes:
+          contacts_met: 1
+          min_commitment_min: 45
+      false:
+        summary: "Skip Kevin and defer first meeting until evening."
+        details:
+          - "Saves 17 min outbound leg to Financial District"
+        attributes:
+          contacts_met: 0
+          min_commitment_min: 0
+  meet_barbara:
+    label: "Meet Barbara (Nob Hill)"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Short 30 min minimum allows a clean evening handoff to The Castro before 8:00 PM."
+    confidence:
+      true: 85
+      false: 15
+    options:
+      true:
+        summary: "Include Nob Hill stop for at least 30 minutes."
+        details:
+          - "Availability window: 6:45 PM - 8:30 PM"
+        attributes:
+          contacts_met: 1
+          min_commitment_min: 30
+      false:
+        summary: "Skip Barbara to avoid the tight 6:45 PM - 8:00 PM transfer into The Castro."
+        details:
+          - "Relaxes evening handoff pressure before Matthew"
+        attributes:
+          contacts_met: 0
+          min_commitment_min: 0
+  meet_matthew:
+    label: "Meet Matthew (The Castro)"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Requires the full 105 min window (8:00 PM - 9:45 PM) with zero lateness tolerance at arrival."
+    confidence:
+      true: 80
+      false: 20
+    options:
+      true:
+        summary: "Include The Castro stop for the full 105 minutes (8:00 PM - 9:45 PM)."
+        details:
+          - "Hard arrival deadline: 8:00 PM"
+        attributes:
+          contacts_met: 1
+          min_commitment_min: 105
+      false:
+        summary: "Skip Matthew and conclude the evening at Nob Hill or earlier."
+        details:
+          - "Unlocks longer duration with Barbara (up to 90 min)"
+        attributes:
+          contacts_met: 0
+          min_commitment_min: 0
+  kevin_duration_min:
+    label: "Kevin Meeting Duration (min)"
+    type: integer
+    status: open
+    selected: 60
+    min: 45
+    max: 180
+    step: 15
+    rationale: "Minimum 45 min required; Kevin's 11:45 AM - 5:30 PM window leaves ample margin before Nob Hill at 6:45 PM."
+  barbara_duration_min:
+    label: "Barbara Meeting Duration (min)"
+    type: integer
+    status: open
+    selected: 45
+    min: 30
+    max: 90
+    step: 15
+    rationale: "Minimum 30 min required; capped at 58 min minus transfer buffer when continuing to Matthew at 8:00 PM."
+  buffer_policy:
+    label: "Inter-Stop Transfer Buffer"
+    type: select
+    status: open
+    selected: standard_buffer
+    rationale: "A 10 min buffer protects Matthew's strict 8:00 PM start while still allowing a 45 min meeting with Barbara."
+    confidence:
+      tight_buffer: 20
+      standard_buffer: 60
+      conservative_buffer: 20
+    options:
+      tight_buffer:
+        label: "Tight Transfer (5 min)"
+        summary: "Minimal 5 min slack between arrival and meeting start."
+        pros:
+          - "Maximizes available time with Barbara before departing for The Castro"
+        cons:
+          - "High risk of missing Matthew's 8:00 PM hard start if transit slows"
+        attributes:
+          buffer_min: 5
+      standard_buffer:
+        label: "Standard Buffer (10 min)"
+        summary: "Balanced 10 min padding on inter-neighborhood transfers."
+        pros:
+          - "Supports a 45 min meeting with Barbara plus 17 min transit to The Castro"
+        cons:
+          - "Leaves only 3 min additional slack before 8:00 PM"
+        attributes:
+          buffer_min: 10
+      conservative_buffer:
+        label: "Conservative Buffer (15 min)"
+        summary: "Generous 15 min cushion against San Francisco traffic delays."
+        pros:
+          - "Strong protection for Matthew's non-negotiable 8:00 PM arrival"
+        cons:
+          - "Caps Barbara's meeting to the 30 min minimum when attending all three"
+        attributes:
+          buffer_min: 15
+  return_policy:
+    label: "End-of-Day Return Policy"
+    type: select
+    status: open
+    selected: end_at_castro
+    rationale: "Ending at the final meeting neighborhood keeps total transit at 42 min."
+    confidence:
+      end_at_castro: 70
+      return_alamo_square: 30
+    options:
+      end_at_castro:
+        label: "End at Final Stop"
+        summary: "Conclude the itinerary after the final meeting without returning to Alamo Square."
+        details:
+          - "Adds 0 min of return transit"
+        attributes:
+          return_travel_min: 0
+      return_alamo_square:
+        label: "Return to Alamo Square"
+        summary: "Travel back to the Alamo Square origin hub after the last stop."
+        details:
+          - "Adds 8 min return leg from The Castro to Alamo Square"
+        attributes:
+          return_travel_min: 8
+  travel_budget_min:
+    label: "Total Transit Budget (min)"
+    type: integer
+    status: open
+    selected: 50
+    min: 35
+    max: 60
+    step: 5
+    rationale: "Full 3-contact sequence requires 42 min one-way or 50 min including return to Alamo Square."
+constraints:
+  - "sum(contacts_met) >= 1"
+  - "(meet_kevin == true && meet_barbara == true) => visit_order.kevin before visit_order.barbara"
+  - "(meet_barbara == true && meet_matthew == true) => visit_order.barbara before visit_order.matthew"
+  - "(meet_kevin == true && meet_matthew == true) => visit_order.kevin before visit_order.matthew"
+  - "(meet_barbara == true && meet_matthew == true) => barbara_duration_min + buffer_policy.buffer_min <= 58"
+comments:
+  - id: "rev_r2_1"
+    target: "meet_kevin"
+    author: "reviewer"
+    resolved: false
+    text: "Add a concise operational risk or fallback detail bullet to options under 'meet_kevin' and reflect it in the body prose without modifying locked decision 'visit_order'."
+---
+
+# San Francisco Multi-Stop Meeting Schedule (3 Contacts)
+
+## Problem Baseline & Travel Matrix
+
+You arrive at **Alamo Square** at **9:00 AM** and aim to maximize the number of friends met while respecting neighborhood availability windows, minimum meeting durations, and inter-neighborhood transit times.
+
+| Origin \ Destination | Alamo Square | Financial District | Nob Hill | The Castro |
+| --- | :---: | :---: | :---: | :---: |
+| **Alamo Square** | — | 17 min | 11 min | 8 min |
+| **Financial District** | 17 min | — | 8 min | 23 min |
+| **Nob Hill** | 11 min | 9 min | — | 17 min |
+| **The Castro** | 8 min | 20 min | 16 min | — |
+
+## Schedule Policy & Budget Summary
+
+- **Contacts Met:** <Value>sum(contacts_met)</Value> of 3 (minimum required face-time floor: <Value>sum(min_commitment_min)</Value> min)
+- **Active Sequence:** <Choice id="visit_order" />
+- **Transfer Buffer:** <Decision id="buffer_policy" />
+- **End-of-Day Return:** <Decision id="return_policy" />
+- **Transit Budget:** <Decision id="travel_budget_min" /> min (full 3-contact route transit: <Value>42 + return_policy.return_travel_min</Value> min; budget headroom: <Value>travel_budget_min - 42 - return_policy.return_travel_min</Value> min)
+
+<Constraint expr="(meet_kevin == true && meet_barbara == true && meet_matthew == true) => 42 + return_policy.return_travel_min <= travel_budget_min" />
+<Constraint expr="(meet_kevin == true && meet_barbara == false && meet_matthew == true) => 40 + return_policy.return_travel_min <= travel_budget_min" />
+
+<When expr="sum(contacts_met) == 3">
+**Full 3-Contact Itinerary Active:** Depart Alamo Square for Financial District (17 min), continue to Nob Hill (8 min), and finish in The Castro (17 min) for 42 min of inter-stop travel.
+</When>
+
+<When expr="sum(contacts_met) < 3">
+**Partial Itinerary Active:** Skipping one or more contacts relaxes chronological sequencing or transit budget constraints, allowing fewer transfers or longer dwell times at the remaining stops.
+</When>
+
+## Stop Sequencing & Attendance Decisions
+
+Reorder the itinerary blocks below or toggle individual contact attendance:
+
+<Permutation id="visit_order">
+  <Item id="kevin">
+  ### Kevin — Financial District
+
+  Attendance: <Decision id="meet_kevin" /> | Planned Duration: <Decision id="kevin_duration_min" /> min
+
+  - **Availability Window:** 11:45 AM – 5:30 PM (345 min span)
+  - **Minimum Required Duration:** 45 min
+  - **Inbound Transit from Alamo Square:** 17 min (arrive 9:17 AM; wait until 11:45 AM)
+
+  <When expr="meet_kevin == true">
+  - **Scheduled Block:** Meet Kevin starting at 11:45 AM for <Choice id="kevin_duration_min" /> min, leaving ample afternoon margin before the 8 min transfer to Nob Hill.
+  </When>
+
+  <When expr="meet_kevin == false">
+  - **Omitted Stop:** Financial District is skipped; midday hours remain unallocated prior to evening meetings.
+  </When>
+  </Item>
+
+  <Item id="barbara">
+  ### Barbara — Nob Hill
+
+  Attendance: <Decision id="meet_barbara" /> | Planned Duration: <Decision id="barbara_duration_min" /> min
+
+  - **Availability Window:** 6:45 PM – 8:30 PM (105 min span)
+  - **Minimum Required Duration:** 30 min
+  - **Critical Handoff Slack to Matthew (8:00 PM):** <Value>75 - 17 - barbara_duration_min - buffer_policy.buffer_min</Value> min beyond buffer
+
+  <When expr="meet_barbara == true">
+  - **Scheduled Block:** Meet Barbara at 6:45 PM for <Choice id="barbara_duration_min" /> min, then depart Nob Hill for the 17 min transit to The Castro if continuing to Matthew.
+  </When>
+
+  <When expr="meet_barbara == false">
+  - **Omitted Stop:** Nob Hill is skipped; direct Financial District to The Castro transit takes 23 min.
+  </When>
+  </Item>
+
+  <Item id="matthew">
+  ### Matthew — The Castro
+
+  Attendance: <Decision id="meet_matthew" />
+
+  - **Availability Window:** 8:00 PM – 9:45 PM (105 min span)
+  - **Minimum Required Duration:** 105 min (exact window fit; zero arrival lateness permitted)
+
+  <When expr="meet_matthew == true">
+  - **Scheduled Block:** Arrive in The Castro no later than 8:00 PM and meet Matthew for the full 105 minutes until 9:45 PM.
+  </When>
+
+  <When expr="meet_matthew == false">
+  - **Omitted Stop:** The Castro is skipped, removing the 8:00 PM hard arrival deadline and allowing Barbara's meeting to extend up to 90 min.
+  </When>
+  </Item>
+</Permutation>
+
+## Operational Transfer & Return Notes
+
+<When expr="buffer_policy == tight_buffer">
+- **Tight Transfer (5 min):** Leaves minimal margin on the Nob Hill to The Castro leg; depart Nob Hill promptly at the end of Barbara's slot.
+</When>
+
+<When expr="buffer_policy == standard_buffer">
+- **Standard Buffer (10 min):** Balances a 45 min visit with Barbara (6:45 PM – 7:30 PM) and a 7:47 PM arrival in The Castro (13 min ahead of Matthew's 8:00 PM window).
+</When>
+
+<When expr="buffer_policy == conservative_buffer">
+- **Conservative Buffer (15 min):** Prioritizes punctuality for Matthew's 8:00 PM hard start by holding Barbara's meeting to 30 min (6:45 PM – 7:15 PM), arriving in The Castro at 7:32 PM.
+</When>
+
+<When expr="return_policy == end_at_castro">
+- **Route Termination:** Itinerary concludes at the final scheduled neighborhood with no return leg to Alamo Square.
+</When>
+
+<When expr="return_policy == return_alamo_square">
+- **Return Leg:** Includes an 8 min return trip from The Castro back to Alamo Square (arriving at 9:53 PM after Matthew's meeting).
+</When>

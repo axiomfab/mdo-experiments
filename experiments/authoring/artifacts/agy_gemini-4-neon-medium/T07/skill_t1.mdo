@@ -1,0 +1,358 @@
+---
+title: "Attributed Bicycle Bill of Materials (Cost and Mass Sizing)"
+version: "0.1.0"
+decisions:
+  frame:
+    label: "Frame Material"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      alloy_frame: 50
+      carbon_frame: 30
+      steel_frame: 20
+    rationale: "Aluminum balances stiffness, rack-mounting versatility, and mid-tier cost; carbon minimizes mass when touring racks are omitted."
+    options:
+      alloy_frame:
+        label: "6061 Aluminum Frame"
+        summary: "Hydroformed alloy chassis with integrated rack and fender bosses."
+        details:
+          - "Cost: $320.00; bare frame mass: 1.75 kg"
+          - "Supports rear touring racks and dual bottle cages"
+        pros:
+          - "Strong cost-to-weight ratio with full commuter mounting compatibility"
+        cons:
+          - "Transmits more road vibration than steel or carbon"
+        attributes:
+          cost_usd: 320.0
+          weight_kg: 1.75
+      steel_frame:
+        label: "Chromoly Steel Frame"
+        summary: "Double-butted 4130 chromoly frame built for durability and field repairability."
+        details:
+          - "Cost: $260.00; bare frame mass: 2.35 kg"
+          - "Lowest upfront chassis cost in the BOM"
+        pros:
+          - "Compliant ride quality and high fatigue life"
+        cons:
+          - "Highest frame mass, tightening remaining weight headroom"
+        attributes:
+          cost_usd: 260.0
+          weight_kg: 2.35
+      carbon_frame:
+        label: "Carbon Monocoque Frame"
+        summary: "Unidirectional carbon fiber race chassis optimized for minimum mass."
+        details:
+          - "Cost: $780.00; bare frame mass: 1.05 kg"
+          - "Lacks rear stay rack eyelets"
+        pros:
+          - "Saves 0.70 kg over aluminum and 1.30 kg over steel"
+        cons:
+          - "High unit cost and incompatible with rear cargo racks"
+        attributes:
+          cost_usd: 780.0
+          weight_kg: 1.05
+  drivetrain:
+    label: "Drivetrain Groupset"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      tiagra_10s: 55
+      claris_8s: 25
+      ultegra_12s: 20
+    rationale: "A 10-speed mechanical groupset hits the budget-to-weight sweet spot while preserving brake flexibility."
+    options:
+      claris_8s:
+        label: "8-Speed Mechanical"
+        summary: "Entry-level cable-actuated drivetrain with wide-range steel cassette."
+        details:
+          - "Cost: $145.00; groupset mass: 2.45 kg"
+        pros:
+          - "Lowest replacement chain and cassette cost"
+        cons:
+          - "Heaviest groupset with wider gear jumps"
+        attributes:
+          cost_usd: 145.0
+          weight_kg: 2.45
+      tiagra_10s:
+        label: "10-Speed Performance Mechanical"
+        summary: "Mid-tier mechanical shifting with alloy crankset and smooth cadence spacing."
+        details:
+          - "Cost: $265.00; groupset mass: 2.15 kg"
+        pros:
+          - "Compatible with rim, mechanical disc, and hydraulic disc brakes"
+        cons:
+          - "Moderate mass compared to electronic race groupsets"
+        attributes:
+          cost_usd: 265.0
+          weight_kg: 2.15
+      ultegra_12s:
+        label: "12-Speed Electronic"
+        summary: "Wireless electronic shifting with hollow-forged crankset and tight gear ratios."
+        details:
+          - "Cost: $620.00; groupset mass: 1.85 kg"
+          - "Requires hydraulic disc brake levers"
+        pros:
+          - "Lightest drivetrain with zero shift-cable maintenance"
+        cons:
+          - "Consumes a large share of the $1,550.00 BOM budget"
+        attributes:
+          cost_usd: 620.0
+          weight_kg: 1.85
+  wheelset:
+    label: "Wheelset"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      aero_alloy: 45
+      touring_alloy: 35
+      carbon_deep: 20
+    rationale: "Wheelset choice trades rotational mass and cost against rear cargo load capacity."
+    options:
+      touring_alloy:
+        label: "32-Spoke Alloy Touring"
+        summary: "High-spoke-count box-section alloy rims rated for loaded commuting."
+        details:
+          - "Cost: $190.00; wheelset mass: 1.95 kg"
+          - "Required when a rear cargo rack is installed"
+        pros:
+          - "High load rating and lowest wheelset cost"
+        cons:
+          - "Heaviest rotational mass"
+        attributes:
+          cost_usd: 190.0
+          weight_kg: 1.95
+      aero_alloy:
+        label: "Mid-Depth Alloy Aero"
+        summary: "28 mm welded alloy rims balancing everyday durability and reduced mass."
+        details:
+          - "Cost: $310.00; wheelset mass: 1.65 kg"
+        pros:
+          - "0.30 kg lighter than touring wheels at moderate cost"
+        cons:
+          - "Not rated for heavy rear rack pannier loads"
+        attributes:
+          cost_usd: 310.0
+          weight_kg: 1.65
+      carbon_deep:
+        label: "Deep-Section Carbon"
+        summary: "45 mm carbon fiber clincher wheelset for low rotational inertia."
+        details:
+          - "Cost: $640.00; wheelset mass: 1.38 kg"
+          - "Requires disc brakes to avoid rim-track thermal wear"
+        pros:
+          - "Lightest and most aerodynamic wheelset option"
+        cons:
+          - "High cost and incompatible with rim calipers or rear racks"
+        attributes:
+          cost_usd: 640.0
+          weight_kg: 1.38
+  brakes:
+    label: "Brake System"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mech_disc: 40
+      hydro_disc: 35
+      rim_caliper: 25
+    rationale: "Disc brakes unlock carbon wheelsets and all-weather stopping power, whereas rim calipers save cost and mass."
+    options:
+      rim_caliper:
+        label: "Dual-Pivot Rim Calipers"
+        summary: "Lightweight cable-actuated caliper brakes acting on alloy rim tracks."
+        details:
+          - "Cost: $85.00; brake system mass: 0.36 kg"
+        pros:
+          - "Lowest cost and lightest brake architecture"
+        cons:
+          - "Incompatible with deep-section carbon rims and 12-speed electronic levers"
+        attributes:
+          cost_usd: 85.0
+          weight_kg: 0.36
+      mech_disc:
+        label: "Mechanical Disc Brakes"
+        summary: "Cable-actuated disc calipers with 160 mm stainless steel rotors."
+        details:
+          - "Cost: $135.00; brake system mass: 0.58 kg"
+        pros:
+          - "All-weather braking with simple cable field serviceability"
+        cons:
+          - "Heaviest brake package due to steel rotors and caliper housings"
+        attributes:
+          cost_usd: 135.0
+          weight_kg: 0.58
+      hydro_disc:
+        label: "Hydraulic Disc Brakes"
+        summary: "Closed hydraulic disc system with high modulation and low lever effort."
+        details:
+          - "Cost: $240.00; brake system mass: 0.49 kg"
+        pros:
+          - "Superior modulation and required pairing for 12-speed electronic shifting"
+        cons:
+          - "Highest brake cost and requires periodic hydraulic bleed service"
+        attributes:
+          cost_usd: 240.0
+          weight_kg: 0.49
+  light:
+    label: "Integrated Light Kit"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 65
+      false: 35
+    rationale: "Adds dusk and night visibility for $19.99 and 0.25 kg; mandatory whenever a rear rack is fitted."
+    options:
+      true:
+        summary: "Include rechargeable front headlight and rear visibility taillight."
+        details:
+          - "Cost: $19.99; mass: 0.25 kg"
+        attributes:
+          cost_usd: 19.99
+          weight_kg: 0.25
+      false:
+        summary: "Omit lighting kit for daytime-only weight savings."
+        details:
+          - "Cost: $0.00; mass: 0.00 kg"
+        attributes:
+          cost_usd: 0
+          weight_kg: 0
+  rack:
+    label: "Rear Cargo Rack"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 30
+      false: 70
+    rationale: "Enables commuter pannier transport at a 1.20 kg mass penalty and requires touring wheels plus lighting."
+    options:
+      true:
+        summary: "Install tubular aluminum rear rack rated for 25 kg pannier loads."
+        details:
+          - "Cost: $34.50; mass: 1.20 kg"
+        attributes:
+          cost_usd: 34.5
+          weight_kg: 1.2
+      false:
+        summary: "Omit rear rack to preserve weight headroom and wheelset flexibility."
+        details:
+          - "Cost: $0.00; mass: 0.00 kg"
+        attributes:
+          cost_usd: 0
+          weight_kg: 0
+  bell:
+    label: "Handlebar Safety Bell"
+    type: boolean
+    status: locked
+    selected: true
+    rationale: "Locked on by municipal urban-cycling compliance; negligible mass (0.05 kg) and cost ($4.75)."
+    options:
+      true:
+        summary: "Include alloy handlebar safety bell."
+        details:
+          - "Cost: $4.75; mass: 0.05 kg"
+        attributes:
+          cost_usd: 4.75
+          weight_kg: 0.05
+      false:
+        summary: "Omit handlebar bell."
+        details:
+          - "Cost: $0.00; mass: 0.00 kg"
+        attributes:
+          cost_usd: 0
+          weight_kg: 0
+  bottle_cages:
+    label: "Bottle Cages"
+    type: integer
+    status: open
+    selected: null
+    min: 0
+    max: 2
+    step: 1
+    rationale: "Each composite bottle cage adds $12.50 and 0.08 kg to the BOM."
+    attributes:
+      cost_usd: 12.5
+      weight_kg: 0.08
+constraints:
+  - "sum(cost_usd) <= 1550"
+  - "sum(weight_kg) <= 8.0"
+  - "frame == carbon_frame => rack == false"
+  - "drivetrain == ultegra_12s => brakes == hydro_disc"
+  - "wheelset == carbon_deep => brakes != rim_caliper"
+---
+
+# Attributed Bicycle Bill of Materials (Cost and Mass Sizing)
+
+This specification models an attributed mechanical bicycle BOM derived from the ClaferMoo `Bike.cfr` sizing problem. Every component carries decimal unit cost (`cost_usd`) and mass (`weight_kg`) attributes subject to hard system-level cost and weight budgets.
+
+## System Budget Summary
+
+| Metric | Current / Feasible Value | Hard Limit | Remaining Headroom |
+| :--- | :--- | :--- | :--- |
+| **Total BOM Cost** | <Value format="$0.00">sum(cost_usd)</Value> | $1,550.00 | <Value format="$0.00">1550 - sum(cost_usd)</Value> |
+| **Total Bike Mass** | <Value format="0.00">sum(weight_kg)</Value> kg | 8.00 kg | <Value format="0.00">8.0 - sum(weight_kg)</Value> kg |
+| **Core Chassis & Groupset Cost** | <Value format="$0.00">frame.cost_usd + drivetrain.cost_usd + wheelset.cost_usd + brakes.cost_usd</Value> | — | — |
+| **Accessories & Hydration Mass** | <Value format="0.00">light.weight_kg + rack.weight_kg + bell.weight_kg + bottle_cages * 0.08</Value> kg | — | — |
+
+## Core Mechanical Configuration
+
+The bicycle chassis pairs a <Decision id="frame" /> with a <Decision id="drivetrain" /> drivetrain, rolling on <Decision id="wheelset" /> wheels and stopped by <Decision id="brakes" />.
+
+<When expr="frame == carbon_frame">
+- **Carbon Chassis Assembly:** Use a calibrated torque wrench (4–5 Nm) on seatpost and stem clamps; rear cargo racks are excluded due to the absence of rear stay bosses.
+</When>
+
+<When expr="frame == alloy_frame">
+- **Aluminum Chassis Assembly:** Standard M5 threaded stay bosses support rear touring racks and fenders while keeping frame mass at 1.75 kg.
+</When>
+
+<When expr="frame == steel_frame">
+- **Chromoly Steel Chassis Assembly:** Apply internal frame-saver rust inhibitor prior to final build; note that the 2.35 kg chassis leaves tight mass headroom for heavy accessories.
+</When>
+
+<When expr="drivetrain == ultegra_12s">
+- **Electronic Shifting Integration:** Route the seatpost battery harness internally and pair exclusively with hydraulic disc shift-brake levers.
+</When>
+
+<When expr="drivetrain != ultegra_12s">
+- **Mechanical Shifting Integration:** Route stainless shift inner wires with full-length low-friction housing; compatible with all mechanical or hydraulic brake selections.
+</When>
+
+<When expr="brakes == rim_caliper">
+- **Rim Braking Profile:** Requires alloy braking tracks; deep-section carbon rims are automatically excluded.
+</When>
+
+<When expr="brakes != rim_caliper">
+- **Disc Braking Profile:** Mount 160 mm rotors with centerlock or 6-bolt hubs, enabling all-weather braking across alloy and carbon wheelsets.
+</When>
+
+## Accessories and Sizing Parameters
+
+Utility and compliance hardware consists of <Decision id="light" />, <Decision id="rack" />, <Decision id="bell" />, and <Decision id="bottle_cages" /> frame-mounted bottle cage(s).
+
+<Constraint expr="rack == true => wheelset == touring_alloy" />
+<Constraint expr="rack == true => light == true" />
+
+<When expr="rack == true">
+- **Commuter Cargo Package:** The rear rack adds 1.20 kg and $34.50, requiring <Choice id="wheelset" /> for load stability and an active lighting kit for urban visibility.
+</When>
+
+<When expr="rack == false">
+- **Unloaded Build Profile:** Omitting the rear rack recovers 1.20 kg of mass headroom and unlocks aero alloy or deep-section carbon wheelsets.
+</When>
+
+<When expr="light == true">
+- **Lighting Harness:** Mount the front headlight to the handlebar bracket and secure the rear taillight to the seatpost or rack stay.
+</When>
+
+<When expr="bottle_cages > 0">
+- **Hydration Mounting:** Install <Choice id="bottle_cages" /> composite cage(s) on the downtube and/or seat tube M5 bosses (<Value format="$0.00">bottle_cages * 12.5</Value>, <Value format="0.00">bottle_cages * 0.08</Value> kg).
+</When>
+
+<When expr="bottle_cages == 0">
+- **Minimalist Frame Setup:** Plug unused M5 bottle bosses with flush nylon bolts to keep dirt out of the frame tubes.
+</When>

@@ -1,0 +1,483 @@
+---
+title: "Attributed Bicycle Bill of Materials (Cost and Mass Sizing)"
+version: "0.1.0"
+decisions:
+  frame:
+    label: "Frame Material & Geometry"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      aluminum_6061: 45
+      chromoly_steel: 25
+      carbon_endurance: 20
+      titanium_gravel: 10
+    rationale: "6061-T6 aluminum balances stiffness, accessory mounts, and mass within the target BOM budget."
+    options:
+      chromoly_steel:
+        label: "4130 Chromoly Steel"
+        summary: "Double-butted steel frame with full rack, fender, and kickstand braze-ons."
+        details:
+          - "Field-weldable touring geometry with BSA threaded bottom bracket"
+        pros:
+          - "Lowest frame cost and high fatigue durability under loaded touring"
+        cons:
+          - "Heaviest frame option, consuming over a quarter of the mass budget"
+        attributes:
+          cost_usd: 280.0
+          weight_kg: 2.35
+      aluminum_6061:
+        label: "6061-T6 Hydroformed Aluminum"
+        summary: "Lightweight alloy frame with rear rack eyelets and fender clearances."
+        details:
+          - "Tapered head tube with internal shift and brake routing"
+        pros:
+          - "Strong cost-to-mass ratio while retaining commuter utility mounts"
+        cons:
+          - "Transmits more high-frequency road vibration than steel or carbon"
+        attributes:
+          cost_usd: 340.0
+          weight_kg: 1.75
+      carbon_endurance:
+        label: "Toray Carbon Endurance"
+        summary: "Monocoque carbon chassis tuned for low mass and vertical compliance."
+        details:
+          - "No rear rack or kickstand bosses to preserve tube wall layup integrity"
+        pros:
+          - "Lowest frame mass in the BOM, opening headroom for heavier drivetrain or wheel choices"
+        cons:
+          - "Incompatible with cargo racks and kickstands; higher replacement cost"
+        attributes:
+          cost_usd: 820.0
+          weight_kg: 1.15
+      titanium_gravel:
+        label: "3Al-2.5V Titanium Gravel"
+        summary: "Corrosion-proof titanium frame with full bikepacking and utility mounts."
+        details:
+          - "Brushed unpainted finish with 45 mm rear tire clearance"
+        pros:
+          - "Combines low mass with corrosion immunity and full rack compatibility"
+        cons:
+          - "Highest frame cost, tightly constraining downstream component selections"
+        attributes:
+          cost_usd: 1150.0
+          weight_kg: 1.45
+  fork:
+    label: "Front Fork"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      rigid_carbon: 50
+      rigid_alloy: 30
+      air_suspension: 20
+    rationale: "A rigid carbon fork saves 0.40 kg over alloy while keeping steering precise on mixed pavement."
+    options:
+      rigid_alloy:
+        label: "Rigid 6061 Alloy Fork"
+        summary: "Straight-blade aluminum fork with mid-blade accessory eyelets."
+        details:
+          - "Zero suspension maintenance and full brake compatibility"
+        pros:
+          - "Lowest fork cost with durable steerer and dropouts"
+        cons:
+          - "Heavier and harsher over washboard gravel than carbon or suspension"
+        attributes:
+          cost_usd: 95.0
+          weight_kg: 0.85
+      rigid_carbon:
+        label: "Rigid Monocoque Carbon Fork"
+        summary: "Tapered carbon blade fork engineered for vibration damping and low front-end mass."
+        details:
+          - "Supports both rim caliper and disc brake configurations"
+        pros:
+          - "Saves 0.40 kg over alloy and 1.20 kg over air suspension"
+        cons:
+          - "Higher upfront cost than alloy without active bump travel"
+        attributes:
+          cost_usd: 220.0
+          weight_kg: 0.45
+      air_suspension:
+        label: "Air-Spring Suspension Fork (40 mm)"
+        summary: "Short-travel gravel air fork with hydraulic lockout for rough singletrack."
+        details:
+          - "Requires disc brakes and at least 36 mm tire width for chassis balance"
+        pros:
+          - "Absorbs sharp impacts and improves front-wheel traction off-road"
+        cons:
+          - "Adds substantial front-end mass and periodic seal service intervals"
+        attributes:
+          cost_usd: 360.0
+          weight_kg: 1.65
+  drivetrain:
+    label: "Drivetrain Group"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mech_1x11: 45
+      mech_2x11: 25
+      single_speed: 15
+      electronic_1x12: 15
+    rationale: "A mechanical 1x11 group avoids front derailleur complexity while preserving wide hill-climbing range."
+    options:
+      single_speed:
+        label: "Single-Speed Belt/Chain"
+        summary: "Minimalist fixed-ratio drivetrain for flat urban commuting."
+        details:
+          - "44T chainring paired with 18T freewheel cog"
+        pros:
+          - "Lowest cost, lowest drivetrain mass, and minimal maintenance"
+        cons:
+          - "No gear range for steep climbs or high-speed descents"
+        attributes:
+          cost_usd: 90.0
+          weight_kg: 1.1
+      mech_1x11:
+        label: "Mechanical 1x11 Wide-Range"
+        summary: "Clutch rear derailleur paired with an 11-42T cassette."
+        details:
+          - "Cable-actuated shifting with narrow-wide chainring retention"
+        pros:
+          - "Simple single-lever operation with broad terrain coverage"
+        cons:
+          - "Larger cadence jumps between gears than a 2x setup"
+        attributes:
+          cost_usd: 260.0
+          weight_kg: 1.85
+      mech_2x11:
+        label: "Mechanical 2x11 Road/Touring"
+        summary: "Double chainring crankset with close-ratio 11-34T cassette."
+        details:
+          - "50/34T front chainrings with mechanical front and rear derailleurs"
+        pros:
+          - "Widest overall gear span and tight cadence steps for long tarmac rides"
+        cons:
+          - "Heaviest drivetrain option with additional cable and derailleur tuning"
+        attributes:
+          cost_usd: 340.0
+          weight_kg: 2.15
+      electronic_1x12:
+        label: "Wireless Electronic 1x12"
+        summary: "Battery-powered wireless shifting paired with a 10-44T cassette."
+        details:
+          - "Ships exclusively with integrated hydraulic disc shift-brake levers"
+        pros:
+          - "Crisp auto-trimmed shifts under load with lower mass than mechanical 1x/2x"
+        cons:
+          - "Highest drivetrain cost and requires hydraulic disc brakes"
+        attributes:
+          cost_usd: 680.0
+          weight_kg: 1.7
+  wheelset:
+    label: "Wheelset"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      tubeless_gravel: 50
+      commuter_alloy: 30
+      carbon_aero: 20
+    rationale: "Tubeless alloy gravel rims balance rotational mass, puncture resilience, and tire-width versatility."
+    options:
+      commuter_alloy:
+        label: "32-Spoke Commuter Alloy"
+        summary: "Heavy-duty pinned aluminum rims built for daily curbs and cargo loads."
+        details:
+          - "21 mm internal rim width with sealed cartridge hubs"
+        pros:
+          - "Lowest cost and high spoke-count durability under loaded racks"
+        cons:
+          - "Highest rotational mass, slowing acceleration"
+        attributes:
+          cost_usd: 185.0
+          weight_kg: 2.05
+      tubeless_gravel:
+        label: "Tubeless-Ready Alloy Gravel"
+        summary: "Welded wide-profile alloy rims supporting low-pressure tubeless tires."
+        details:
+          - "24 mm internal width compatible with 28 mm through 44 mm tires"
+        pros:
+          - "Saves 0.37 kg over commuter wheels while handling all tire widths"
+        cons:
+          - "Mid-tier cost and less aerodynamic than deep-section carbon"
+        attributes:
+          cost_usd: 360.0
+          weight_kg: 1.68
+      carbon_aero:
+        label: "40 mm Carbon Aero Disc"
+        summary: "Hooked carbon clincher wheelset optimized for low rotational mass and drag."
+        details:
+          - "Disc-only rim profile rated for tires up to 36 mm"
+        pros:
+          - "Lightest wheelset in the BOM with lowest aerodynamic drag"
+        cons:
+          - "High cost; incompatible with rim calipers and tires wider than 36 mm"
+        attributes:
+          cost_usd: 740.0
+          weight_kg: 1.38
+  brakes:
+    label: "Brake System"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      hydro_disc: 45
+      mech_disc: 35
+      rim_caliper: 20
+    rationale: "Hydraulic discs deliver consistent wet-weather modulation and unlock wide tires and electronic shifting."
+    options:
+      rim_caliper:
+        label: "Dual-Pivot Rim Calipers"
+        summary: "Cable-actuated alloy calipers clamping the rim braking track."
+        details:
+          - "Clearance limited to 32 mm maximum tire width"
+        pros:
+          - "Lowest cost and lightest brake system by 0.18–0.24 kg"
+        cons:
+          - "Reduced wet braking power; incompatible with suspension forks, aero disc rims, and >32 mm tires"
+        attributes:
+          cost_usd: 75.0
+          weight_kg: 0.38
+      mech_disc:
+        label: "Mechanical Disc (160 mm)"
+        summary: "Cable-actuated dual-piston disc calipers with stainless rotors."
+        details:
+          - "Field-serviceable with standard shift/brake cables and housing"
+        pros:
+          - "All-weather stopping power and full tire-width clearance at moderate cost"
+        cons:
+          - "Heaviest brake package and requires periodic manual pad-wear adjustment"
+        attributes:
+          cost_usd: 135.0
+          weight_kg: 0.62
+      hydro_disc:
+        label: "Hydraulic Disc (160 mm)"
+        summary: "Mineral-oil hydraulic calipers with self-adjusting dual pistons."
+        details:
+          - "Required by wireless electronic shift-brake levers"
+        pros:
+          - "Highest braking modulation and lowest lever effort in wet or steep terrain"
+        cons:
+          - "Highest brake cost and requires bleed kit for hydraulic line service"
+        attributes:
+          cost_usd: 265.0
+          weight_kg: 0.56
+  tire_width_mm:
+    label: "Tire Section Width (mm)"
+    type: integer
+    status: open
+    selected: null
+    min: 28
+    max: 44
+    step: 4
+    rationale: "Tire width scales casing cost ($2.00/mm) and pair mass (0.02 kg/mm) while governing brake, fork, and rim clearance."
+    attributes:
+      cost_usd: 2.0
+      weight_kg: 0.02
+  light:
+    label: "Front & Rear LED Light Set"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Optional USB-rechargeable visibility lights modeled directly from Bike.cfr."
+    options:
+      true:
+        summary: "Include handlebar headlight and seatpost taillight ($19.99, 0.25 kg)."
+        details:
+          - "400-lumen front beam and 50-lumen rear strobe with IPX5 weather sealing"
+        attributes:
+          cost_usd: 19.99
+          weight_kg: 0.25
+      false:
+        summary: "Omit integrated lighting to minimize BOM cost and mass."
+        attributes:
+          cost_usd: 0.0
+          weight_kg: 0.0
+  rack:
+    label: "Rear Cargo Rack"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Optional alloy pannier rack modeled from Bike.cfr; requires frame mounting bosses."
+    options:
+      true:
+        summary: "Include 25 kg-rated rear tubular alloy rack ($34.50, 1.20 kg)."
+        details:
+          - "Mounts to rear dropout eyelets and seatstay bosses"
+        pros:
+          - "Supports twin commuter panniers without backpack fatigue"
+        cons:
+          - "Adds 1.20 kg of unsprung rear mass and cannot mount on carbon endurance frames"
+        attributes:
+          cost_usd: 34.5
+          weight_kg: 1.2
+      false:
+        summary: "Omit rear rack to preserve mass budget and frame compatibility."
+        attributes:
+          cost_usd: 0.0
+          weight_kg: 0.0
+  bell:
+    label: "Handlebar Bell"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Optional brass safety bell modeled directly from Bike.cfr."
+    options:
+      true:
+        summary: "Include compact brass commuter bell ($4.75, 0.05 kg)."
+        details:
+          - "22.2–31.8 mm shim-mounted striker ring"
+        attributes:
+          cost_usd: 4.75
+          weight_kg: 0.05
+      false:
+        summary: "Omit handlebar bell."
+        attributes:
+          cost_usd: 0.0
+          weight_kg: 0.0
+  fenders:
+    label: "Full-Coverage Fenders"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Optional polycarbonate mudguards for wet-weather commuting."
+    options:
+      true:
+        summary: "Include front and rear full-length mudguards ($42.00, 0.48 kg)."
+        details:
+          - "Stainless stays with breakaway front safety clips"
+        pros:
+          - "Keeps rider and drivetrain clean on wet roads"
+        cons:
+          - "Adds 0.48 kg and requires careful stay clearance around tires"
+        attributes:
+          cost_usd: 42.0
+          weight_kg: 0.48
+      false:
+        summary: "Omit full-coverage fenders."
+        attributes:
+          cost_usd: 0.0
+          weight_kg: 0.0
+  kickstand:
+    label: "Rear-Mount Kickstand"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Optional adjustable parking kickstand; requires reinforced alloy, steel, or titanium stays."
+    options:
+      true:
+        summary: "Include adjustable alloy rear-stay kickstand ($18.50, 0.32 kg)."
+        details:
+          - "Tool-free length adjustment for 28–44 mm tire heights"
+        attributes:
+          cost_usd: 18.5
+          weight_kg: 0.32
+      false:
+        summary: "Omit kickstand."
+        attributes:
+          cost_usd: 0.0
+          weight_kg: 0.0
+constraints:
+  - "brakes == rim_caliper => tire_width_mm <= 32"
+  - "fork == air_suspension => brakes != rim_caliper && tire_width_mm >= 36"
+  - "wheelset == carbon_aero => brakes != rim_caliper && tire_width_mm <= 36"
+  - "frame == carbon_endurance => rack == false && kickstand == false"
+  - "drivetrain == electronic_1x12 => brakes == hydro_disc"
+---
+
+# Attributed Bicycle Bill of Materials (Cost and Mass Sizing)
+
+This specification models an attributed mechanical bicycle Bill of Materials (BOM) inspired by ClaferMoo `Bike.cfr`. Every structural subsystem, tire-sizing parameter, and optional commuter accessory carries explicit decimal cost (`cost_usd`) and mass (`weight_kg`) attributes subject to hard cross-component compatibility rules and joint cost/mass ceilings.
+
+## Live BOM Totals & Hard Budgets
+
+| Metric | Current / Feasible Range | Hard Budget Ceiling | Remaining Headroom |
+| --- | --- | --- | --- |
+| **Total BOM Cost** | <Value expr="sum(cost_usd)" format="$0.00" /> | $2,050.00 | <Value expr="2050 - sum(cost_usd)" format="$0.00" /> |
+| **Total Core + Accessory Mass** | <Value expr="sum(weight_kg)" format="0.00" /> kg | 8.90 kg | <Value expr="8.9 - sum(weight_kg)" format="0.00" /> kg |
+| **Rolling Chassis (Frame + Fork + Wheelset)** | <Value expr="frame.cost_usd + fork.cost_usd + wheelset.cost_usd" format="$0.00" /> / <Value expr="frame.weight_kg + fork.weight_kg + wheelset.weight_kg" format="0.00" /> kg | — | — |
+| **Accessory Package (5 Optional Features)** | <Value expr="light.cost_usd + rack.cost_usd + bell.cost_usd + fenders.cost_usd + kickstand.cost_usd" format="$0.00" /> / <Value expr="light.weight_kg + rack.weight_kg + bell.weight_kg + fenders.weight_kg + kickstand.weight_kg" format="0.00" /> kg | — | — |
+
+The finalized build must satisfy both pseudo-Boolean budget gates simultaneously:
+
+<Constraint expr="sum(cost_usd) <= 2050" />
+
+<Constraint expr="sum(weight_kg) <= 8.9" />
+
+## 1. Frame, Fork & Rolling Chassis
+
+Select the primary structural frame <Decision id="frame" />, front fork <Decision id="fork" />, and wheelset <Decision id="wheelset" />. Frame material governs both baseline mass and whether utility mounts are available for rear racks and kickstands.
+
+<When expr="frame == chromoly_steel">
+- **Steel Chassis Assembly:** Apply anti-corrosion framesaver to internal tubing before installing the bottom bracket; rear rack and kickstand bosses are rated for full touring loads.
+
+</When>
+
+<When expr="frame == aluminum_6061">
+- **Aluminum Chassis Assembly:** Use anti-seize compound on threaded alloy eyelets; frame mass leaves comfortable headroom for either commuter accessories or wide gravel tires.
+
+</When>
+
+<When expr="frame == carbon_endurance">
+- **Carbon Chassis Assembly:** Torque all clamp bolts to 4–5 Nm with carbon assembly paste. Rear racks and kickstands are locked out because the seatstays lack structural clamp reinforcement.
+
+</When>
+
+<When expr="frame == titanium_gravel">
+- **Titanium Chassis Assembly:** Apply copper or nickel anti-seize to all titanium-to-steel fasteners to prevent galling. Because the frame consumes $1,150.00 of the $2,050.00 budget, downstream selections must prioritize mid-tier drivetrain and wheelset options.
+
+</When>
+
+<When expr="fork == air_suspension">
+- **Suspension Fork Setup:** Set air-spring sag to 20% of the 40 mm stroke and verify disc rotor alignment; rim calipers are excluded and tires must be at least 36 mm wide to match the fork crown geometry.
+
+</When>
+
+## 2. Drivetrain, Brakes & Tire Sizing
+
+Configure the drivetrain <Decision id="drivetrain" />, braking system <Decision id="brakes" />, and paired tire section width <Decision id="tire_width_mm" /> mm. Tire width scales pair cost by `$2.00/mm` and pair mass by `0.02 kg/mm` while interacting with caliper clearance, suspension fork geometry, and aero rim width limits.
+
+<When expr="drivetrain == single_speed">
+- **Single-Speed Tensioning:** Set chain or belt tension via eccentric bottom bracket or horizontal dropouts; no shift housing routing is required.
+
+</When>
+
+<When expr="drivetrain == electronic_1x12">
+- **Wireless Electronic Integration:** Pair the rear derailleur and hydraulic shift-brake levers prior to final bar-tape wrap, and include the USB battery charger in the delivery kit.
+
+</When>
+
+<When expr="brakes == rim_caliper">
+- **Rim Caliper Clearance:** Pad reach and caliper arch restrict maximum tire section width to 32 mm and require an alloy braking track rather than carbon aero disc rims.
+
+</When>
+
+<When expr="brakes == hydro_disc">
+- **Hydraulic Disc Commissioning:** Bleed mineral-oil lines after internal routing and bed in the 160 mm rotors with ten controlled stops before final QC sign-off.
+
+</When>
+
+## 3. Optional Accessories (`Bike.cfr` Feature Set)
+
+Toggle the optional visibility and utility accessories: <Decision id="light" />, <Decision id="rack" />, <Decision id="bell" />, <Decision id="fenders" />, and <Decision id="kickstand" />.
+
+<When expr="light == true">
+- **Lighting Harness:** Mount the 400-lumen headlight clear of shift/brake cables and verify unobstructed rear taillight visibility above any rear cargo rack or seatpack.
+
+</When>
+
+<When expr="rack == true">
+- **Rear Rack Installation:** Use threadlocker on M5 dropout bolts and verify heel clearance with loaded panniers at the selected frame geometry.
+
+</When>
+
+<When expr="fenders == true">
+- **Fender Clearance Check:** Maintain at least 6 mm of radial clearance between the fender crown and the <Choice id="tire_width_mm" /> mm tire tread to prevent debris jamming.
+
+</When>
+
+<When expr="rack == true || fenders == true || kickstand == true">
+- **Commuter Utility Verification:** Perform a weighted rattle check with all utility hardware torqued to spec and confirm total BOM mass remains within the 8.90 kg ceiling (<Value expr="sum(weight_kg)" format="0.00" /> kg).
+
+</When>

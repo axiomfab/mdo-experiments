@@ -1,0 +1,160 @@
+---
+title: "THEMAS Control, Sensing and Telemetry Architecture"
+version: "0.1.0"
+decisions:
+  sensor_bus:
+    label: "Sensor Bus Topology"
+    type: select
+    status: open
+    selected: null
+    rationale: "Bus choice sets cost, power and polling latency for every zone."
+    options:
+      bacnet_ip:
+        label: "BACnet/IP"
+        summary: "Ethernet-backed building automation backbone with no battery limits."
+        details:
+          - "Polling latency 40 ms"
+        attributes:
+          cost_usd: 420
+          power_w: 35
+      modbus_rtu:
+        label: "Modbus RTU"
+        summary: "RS-485 serial bus with rugged industrial cabling."
+        details:
+          - "Polling latency 120 ms"
+        attributes:
+          cost_usd: 240
+          power_w: 22
+      zigbee_mesh:
+        label: "Wireless Zigbee Mesh"
+        summary: "Low-cost retrofit mesh with battery-powered room sensors."
+        details:
+          - "Polling latency 250 ms"
+        cons:
+          - "Needs polling of at least 30 seconds and at most 24 zones for battery life"
+        attributes:
+          cost_usd: 180
+          power_w: 8
+  control:
+    label: "Zone Control Strategy"
+    type: select
+    status: open
+    selected: null
+    rationale: "Strategy trades energy savings against cost, power and prerequisites."
+    options:
+      rule_hysteresis:
+        label: "Rule-Based Hysteresis"
+        summary: "Dead-band thermostat thresholds with minimal compute."
+        attributes:
+          cost_usd: 90
+          power_w: 10
+          savings_pct: 8
+      pid_feedback:
+        label: "PID Feedback"
+        summary: "Continuous proportional-integral-derivative loop per zone."
+        attributes:
+          cost_usd: 210
+          power_w: 18
+          savings_pct: 18
+      model_predictive:
+        label: "Model-Predictive Scheduling"
+        summary: "Weather- and occupancy-aware horizon optimization."
+        cons:
+          - "Requires historical telemetry and physical safety overrides"
+        attributes:
+          cost_usd: 380
+          power_w: 42
+          savings_pct: 31
+  telemetry:
+    label: "Telemetry Backend"
+    type: select
+    status: open
+    selected: null
+    rationale: "Retention window and local power draw differ sharply between backends."
+    options:
+      local_sd:
+        label: "Local SD Ring Buffer"
+        summary: "Embedded flash on the controller with a 7-day retention window."
+        attributes:
+          cost_usd: 40
+          power_w: 5
+      onprem_tsdb:
+        label: "On-Premises Time-Series Server"
+        summary: "Dedicated local historian VM with a 365-day retention window."
+        attributes:
+          cost_usd: 160
+          power_w: 28
+      managed_cloud:
+        label: "Managed Cloud Analytics"
+        summary: "Off-site SaaS telemetry with a 5-year retention window."
+        attributes:
+          cost_usd: 290
+          power_w: 12
+  zones:
+    label: "Monitored Thermal Zones"
+    type: integer
+    status: open
+    selected: null
+    min: 4
+    max: 32
+    step: 4
+    rationale: "Each zone adds 15 USD/mo and 2 W."
+    attributes:
+      cost_usd: 15
+      power_w: 2
+constraints:
+  - "control == model_predictive => telemetry != local_sd"
+  - "(sensor_bus == zigbee_mesh => zones <= 24) && (zones >= 24 => telemetry != local_sd)"
+  - "sum(cost_usd) <= 1250"
+  - "sum(power_w) <= 140"
+---
+
+# THEMAS Control, Sensing and Telemetry Architecture
+
+This specification covers a multi-zone commercial building thermal and energy management system. It monitors room temperatures, actuates HVAC dampers and perimeter heating, logs telemetry, and sheds non-critical loads during utility peak-demand events. Four forks remain open: the sensor bus, the control strategy, the telemetry backend and the zone count.
+
+## Open Forks
+
+Sensors report over <Decision id="sensor_bus" /> and zones are regulated by <Decision id="control" />. Operational history is archived to <Decision id="telemetry" />, across <Decision id="zones" /> independently controlled zones.
+
+<When expr="control == model_predictive">
+Predictive scheduling depends on historical telemetry, so the local SD buffer is excluded. Local manual override switches are installed in every zone as the physical safety interlock.
+
+</When>
+
+<When expr="control == rule_hysteresis">
+Dead-band thermostats cannot join dynamic grid bidding, so the demand-response grid link stays out of scope.
+
+</When>
+
+<When expr="sensor_bus == zigbee_mesh">
+Battery-powered Zigbee sensors poll no faster than every 30 seconds, and deployments stay at 24 zones or fewer.
+
+</When>
+
+<When expr="sensor_bus == bacnet_ip">
+BACnet/IP gives the fastest polling at 40 ms and has no battery limits. It also draws the most controller power.
+
+</When>
+
+<When expr="telemetry == local_sd">
+The SD ring buffer keeps only 7 days of history, so it suits small deployments of fewer than 24 zones.
+
+</When>
+
+<When expr="telemetry == managed_cloud">
+Cloud analytics retains data for 5 years and draws little local power, at a higher recurring subscription cost.
+
+</When>
+
+## Derived Totals
+
+Across the selected options and zones, the variable monthly cost is <Value expr="sum(cost_usd)" format="$0" /> and the controller power draw is <Value expr="sum(power_w)" format="0" /> W. The chosen control strategy delivers energy savings of <Value expr="control.savings_pct" format="0" /> percent.
+
+## Binding Rules
+
+The monthly budget ceiling is 1,250 USD and the controller power envelope is 140 W. Both limits apply to the totals above.
+
+## Fixed Details
+
+Peak-load shedding follows a fixed priority. Lobby and common lighting is shed first, then auxiliary perimeter heating, then conference room HVAC. Server closet cooling is shed last because of its operational criticality. Lighting is always shed before conference HVAC, and conference HVAC before server cooling.

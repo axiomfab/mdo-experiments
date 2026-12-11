@@ -1,0 +1,127 @@
+---
+title: "THEMAS Compact Architecture Specification"
+version: "0.1.0"
+decisions:
+  bus:
+    label: "Sensor Bus Topology"
+    type: select
+    status: open
+    selected: null
+    options:
+      bacnet:
+        label: "BACnet/IP"
+        summary: "Ethernet backbone with high throughput."
+        attributes: { cost: 420, power: 35, latency: 40 }
+      modbus:
+        label: "Modbus RTU"
+        summary: "Rugged RS-485 serial bus."
+        attributes: { cost: 240, power: 22, latency: 120 }
+      zigbee:
+        label: "Wireless Zigbee Mesh"
+        summary: "Low-cost battery-powered retrofit mesh."
+        attributes: { cost: 180, power: 8, latency: 250 }
+  control:
+    label: "Zone Control Strategy"
+    type: select
+    status: open
+    selected: null
+    options:
+      hysteresis:
+        label: "Rule-Based Hysteresis"
+        summary: "Dead-band thresholds with minimal compute."
+        attributes: { cost: 90, power: 10, savings: 8 }
+      pid:
+        label: "PID Feedback"
+        summary: "Continuous per-zone feedback loop."
+        attributes: { cost: 210, power: 18, savings: 18 }
+      mpc:
+        label: "Model-Predictive Scheduling"
+        summary: "Weather- and occupancy-aware horizon optimization."
+        attributes: { cost: 380, power: 42, savings: 31 }
+  telemetry:
+    label: "Telemetry & Archive Backend"
+    type: select
+    status: open
+    selected: null
+    options:
+      sd:
+        label: "Local SD Ring Buffer"
+        summary: "Embedded flash, 7-day retention."
+        attributes: { cost: 40, power: 5 }
+      onprem:
+        label: "On-Premises Time-Series Server"
+        summary: "Local historian VM, 365-day retention."
+        attributes: { cost: 160, power: 28 }
+      cloud:
+        label: "Managed Cloud Analytics"
+        summary: "Off-site SaaS, 5-year retention."
+        attributes: { cost: 290, power: 12 }
+  override:
+    label: "Local Manual Override Switches"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        label: "Enabled"
+        attributes: { cost: 95, power: 4 }
+      false:
+        label: "Disabled"
+        attributes: { cost: 0, power: 0 }
+  zones:
+    label: "Monitored Thermal Zones"
+    type: integer
+    status: open
+    selected: null
+    values: [8, 16, 24, 32]
+    attributes: { cost: 15, power: 2 }
+constraints:
+  - "control == mpc => (override == true && telemetry != sd)"
+  - "(bus == zigbee => zones <= 24) && (zones >= 24 => telemetry != sd)"
+  - "sum(cost) <= 1250"
+  - "sum(power) <= 140"
+---
+
+# THEMAS Compact Architecture
+
+This specification covers a multi-zone commercial Building Thermal and Energy Management System. It monitors room temperatures, actuates HVAC dampers and perimeter heating, logs telemetry, and sheds non-critical loads during utility peak events.
+
+## Fixed Baseline
+
+Sensor polling is fixed at 30 seconds, which is compatible with every bus option. The Demand-Response Utility Grid Link and the Occupancy & CO2 Multi-Sensor Upgrade are not enabled. Both therefore contribute 0 USD/mo and 0 W. During curtailment, loads are shed in this order: lobby and common lighting, auxiliary perimeter heating, conference room HVAC, then server closet cooling. This order satisfies every precedence rule, including the rule that perimeter heating is shed before server cooling when occupancy sensors are absent.
+
+## Core Choices
+
+Bus: <Decision id="bus" />
+
+Control: <Decision id="control" />
+
+Telemetry: <Decision id="telemetry" />
+
+Manual overrides: <Decision id="override" />
+
+Zones: <Decision id="zones" />
+
+The current design uses <Choice id="bus" /> with <Choice id="control" /> control and <Choice id="telemetry" /> telemetry, across <Choice id="zones" /> zones.
+
+## Consequences
+
+<When expr="bus == bacnet">BACnet/IP gives 40 ms polling latency and has no battery limits. It is the most expensive bus and draws the most controller power.</When>
+
+<When expr="bus == modbus">Modbus RTU is a rugged middle path with 120 ms polling latency. It costs less and draws less power than BACnet/IP.</When>
+
+<When expr="bus == zigbee">Zigbee is the cheapest and lowest-power bus, with 250 ms latency. To protect sensor batteries it is limited to 24 zones or fewer.</When>
+
+<When expr="control == mpc">Model-predictive scheduling saves 31 percent energy. It needs a historian backend and mandatory manual override switches as a physical safety interlock.</When>
+
+<When expr="control == hysteresis">Hysteresis control is the cheapest option but saves only 8 percent energy. It is also unsuitable for any future demand-response coupling.</When>
+
+<When expr="telemetry == sd">The local SD ring buffer keeps only 7 days of data. It is therefore limited to deployments under 24 zones and cannot support predictive control.</When>
+
+## Budget Summary
+
+Total monthly cost is <Value>sum(cost)</Value> USD against the 1250 USD ceiling.
+
+Total controller power is <Value>sum(power)</Value> W against the 140 W envelope.
+
+<When expr="override == true">Manual wall bypasses are enabled, so facility staff can take direct HVAC control.</When>

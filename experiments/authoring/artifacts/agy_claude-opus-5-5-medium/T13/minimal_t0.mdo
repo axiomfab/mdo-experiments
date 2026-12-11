@@ -1,0 +1,324 @@
+---
+title: "1 TB Laptop SSD: Two-Partition Layout Plan for Windows and Data, Built for Low Wear and Easy Resizing"
+version: "0.1.0"
+decisions:
+  partition_layout:
+    label: "Physical order of partitions on the disk (start to end)"
+    type: permutation
+    status: open
+    selected: [efi, msr, windows, recovery, gap, data, reserve]
+    rationale: "Windows sits near the start of the disk, after the EFI and MSR partitions. An unallocated gap right after C: lets C: grow later without moving the data partition. A trailing reserve gives the controller extra over-provisioning."
+    items:
+      efi:
+        label: "EFI System Partition (FAT32, ~100–260 MB)"
+      msr:
+        label: "Microsoft Reserved (16 MB)"
+      windows:
+        label: "Windows (C:, NTFS)"
+      recovery:
+        label: "WinRE Recovery (~750 MB–1 GB)"
+      gap:
+        label: "Unallocated growth buffer"
+      data:
+        label: "Data (D:)"
+      reserve:
+        label: "Trailing unallocated over-provisioning"
+  windows_size_gb:
+    label: "Windows (C:) partition size"
+    type: integer
+    status: open
+    selected: 250
+    min: 150
+    max: 500
+    step: 10
+    rationale: "250 GB holds Windows (~30–40 GB), feature updates (~20 GB transient), pagefile and hiberfile, apps, and caches, with roughly 30% free so TRIM and wear-leveling have room to work."
+    attributes:
+      gb: 1
+  gap_gb:
+    label: "Unallocated growth buffer between C: and D:"
+    type: integer
+    status: open
+    selected: 50
+    min: 0
+    max: 150
+    step: 10
+    attributes:
+      gb: 1
+  overprovisioning_pct:
+    label: "Extra trailing over-provisioning (% of 931 GiB usable)"
+    type: integer
+    status: open
+    selected: 5
+    values: [0, 5, 7, 10, 15]
+    rationale: "Consumer SSDs already reserve about 7% internally. A trimmed free area adds more. 5% is a cheap extra margin."
+    attributes:
+      gb: 9.31
+  ram_gb:
+    label: "Installed RAM (sets pagefile and hiberfil.sys footprint on C:)"
+    type: integer
+    status: open
+    selected: 16
+    values: [8, 16, 32, 64]
+    attributes:
+      gb: 1
+  growth_strategy:
+    label: "How future resizing is handled"
+    type: select
+    status: open
+    selected: gap_buffer
+    options:
+      gap_buffer:
+        label: "Leave an unallocated gap after C:"
+        summary: "Extend C: into the gap, or extend D: leftward with a tool. Only metadata changes, so no data is moved."
+        pros: ["Near-zero rewrites", "Built-in Disk Management can extend C: into adjacent space"]
+        cons: ["Gap space is unusable until it is allocated"]
+        attributes:
+          rewrite_gb_per_resize: 0
+          risk_score: 1
+      move_data_partition:
+        label: "Shrink D: and move it right to make room"
+        summary: "Classic approach. Moving the start of D: means rewriting every used block on D:."
+        pros: ["No space wasted up front"]
+        cons: ["Rewrites all of D:'s data", "A power loss mid-move can corrupt D:", "Needs a third-party tool"]
+        attributes:
+          rewrite_gb_per_resize: 400
+          risk_score: 4
+      folder_redirection:
+        label: "Never resize; relocate folders or libraries instead"
+        summary: "Move user folders, game libraries, and similar from C: to D:, or the reverse, using junctions or app settings."
+        pros: ["No partition operations at all"]
+        cons: ["Moves only the relocated files", "Can be confusing to manage"]
+        attributes:
+          rewrite_gb_per_resize: 50
+          risk_score: 2
+  resize_tool:
+    label: "Partitioning and resize tool"
+    type: select
+    status: open
+    selected: disk_management
+    options:
+      disk_management:
+        label: "Windows Disk Management / diskpart"
+        summary: "Built in. Extends only into unallocated space directly to the right of a partition. Cannot move partitions."
+        attributes:
+          can_move_partitions: false
+          risk_score: 1
+      minitool_aomei:
+        label: "Third-party Windows tool (MiniTool / AOMEI / Paragon)"
+        summary: "Can move and resize partitions online or at reboot."
+        attributes:
+          can_move_partitions: true
+          risk_score: 2
+      gparted_live:
+        label: "GParted Live USB"
+        summary: "Free and powerful, but runs offline and does not understand BitLocker-encrypted volumes."
+        attributes:
+          can_move_partitions: true
+          risk_score: 3
+  bitlocker_enabled:
+    label: "BitLocker / Device Encryption on C: and D:"
+    type: boolean
+    status: open
+    selected: true
+  trim_enabled:
+    label: "TRIM enabled and scheduled Optimize Drives kept on"
+    type: boolean
+    status: locked
+    selected: true
+    rationale: "Required for SSD longevity. Without it, unallocated and free space does not act as over-provisioning."
+  data_fs:
+    label: "Data partition filesystem"
+    type: select
+    status: open
+    selected: ntfs
+    options:
+      ntfs:
+        label: "NTFS"
+        summary: "Journaled, supports permissions, shrinks and extends natively."
+        attributes:
+          journaled: true
+          native_shrink: true
+          max_file_tb: 16
+      exfat:
+        label: "exFAT"
+        summary: "Cross-platform, but not journaled and cannot be resized by Windows."
+        attributes:
+          journaled: false
+          native_shrink: false
+          max_file_tb: 16
+      refs:
+        label: "ReFS"
+        summary: "Resilient metadata. Creating ReFS volumes requires Pro for Workstations or Enterprise, and ReFS volumes cannot be shrunk."
+        attributes:
+          journaled: true
+          native_shrink: false
+          max_file_tb: 35
+  windows_edition:
+    label: "Windows edition"
+    type: select
+    status: open
+    selected: pro
+    options:
+      home:
+        label: "Home"
+      pro:
+        label: "Pro"
+      pro_workstation:
+        label: "Pro for Workstations / Enterprise"
+  build_order:
+    label: "Setup sequence"
+    type: permutation
+    status: open
+    selected: [backup, clean_install_partition, install_windows, create_data, enable_trim, migrate_files]
+    items:
+      backup:
+        label: "Back up existing data and create a recovery USB"
+      clean_install_partition:
+        label: "Create the C: partition during Windows Setup, leaving the rest unallocated"
+      install_windows:
+        label: "Install Windows and drivers"
+      create_data:
+        label: "Create D: in Disk Management, leaving the gap and the reserve unallocated"
+      enable_trim:
+        label: "Verify TRIM and enable BitLocker"
+      migrate_files:
+        label: "Restore files to D: and redirect user folders"
+constraints:
+  - "partition_layout.efi.pos == 1"
+  - "partition_layout.efi before partition_layout.windows"
+  - "partition_layout.msr before partition_layout.windows"
+  - "partition_layout.windows before partition_layout.data"
+  - "partition_layout.reserve.pos == 7"
+  - "growth_strategy == 'gap_buffer' -> gap_gb >= 30"
+  - "growth_strategy == 'gap_buffer' -> partition_layout.windows before partition_layout.gap"
+  - "growth_strategy == 'gap_buffer' -> partition_layout.gap before partition_layout.data"
+  - "growth_strategy == 'gap_buffer' and resize_tool == 'disk_management' -> partition_layout.gap.pos == partition_layout.windows.pos + 1"
+  - "growth_strategy == 'move_data_partition' -> resize_tool != 'disk_management'"
+  - "bitlocker_enabled -> resize_tool != 'gparted_live'"
+  - "data_fs == 'refs' -> windows_edition == 'pro_workstation'"
+  - "data_fs == 'exfat' -> growth_strategy != 'move_data_partition'"
+  - "trim_enabled"
+  - "windows_size_gb - 2 * ram_gb >= 120"
+  - "windows_size_gb + gap_gb + 9.31 * overprovisioning_pct <= 650"
+  - "build_order.backup.pos == 1"
+  - "build_order.install_windows before build_order.create_data"
+  - "build_order.create_data before build_order.migrate_files"
+---
+
+# 1 TB SSD Two-Partition Plan
+
+A "1 TB" SSD shows up in Windows as about **931 GiB** usable. This plan splits it into a **Windows (C:)** partition and a **Data (D:)** partition. The goal is that later size changes rewrite as little data as possible, which limits NAND wear.
+
+## 1. Physical Layout (Order on Disk)
+
+<Decision id="partition_layout" />
+
+<Permutation id="partition_layout">
+<Item id="efi">**EFI System Partition**: created by Windows Setup. Firmware expects it near the start of the disk.</Item>
+<Item id="msr">**MSR (16 MB)**: hidden; Windows needs it for GPT bookkeeping.</Item>
+<Item id="windows">**C: Windows**: placed early so system files sit in a stable location.</Item>
+<Item id="recovery">**WinRE Recovery**: Windows Setup puts it after C:. If C: will grow later, consider placing it *before* C:, or plan to recreate it with `reagentc`.</Item>
+<Item id="gap">**Unallocated growth buffer**: C: can expand into it without moving any data.</Item>
+<Item id="data">**D: Data**: holds bulk files. Placed after C: so that C: can be grown or shrunk without touching D:'s contents.</Item>
+<Item id="reserve">**Trailing reserve**: never partitioned. The controller uses it as extra spare blocks.</Item>
+</Permutation>
+
+<Constraint expr="partition_layout.windows before partition_layout.data" />
+
+**Why Windows first?** Windows Disk Management can only extend a partition into unallocated space directly to its right. With C: first and free space right after it, C: can grow with a metadata-only operation. Partitions are never moved, so no data is rewritten.
+
+## 2. Sizing
+
+- Windows partition: <Decision id="windows_size_gb" />
+- Growth buffer: <Decision id="gap_gb" />
+- Extra over-provisioning: <Decision id="overprovisioning_pct" />
+- Installed RAM: <Decision id="ram_gb" />
+
+<Constraint expr="windows_size_gb - 2 * ram_gb >= 120" />
+
+| Region | Size (GiB) |
+|---|---|
+| EFI + MSR + Recovery | ~1 |
+| Windows (C:) | <Value>windows_size_gb</Value> |
+| Growth buffer (unallocated) | <Value>gap_gb</Value> |
+| Trailing reserve (unallocated) | <Value>9.31 * overprovisioning_pct</Value> |
+| **Data (D:)** | **<Value>931 - 1 - windows_size_gb - gap_gb - 9.31 * overprovisioning_pct</Value>** |
+| Total unallocated (effective extra OP) | <Value>gap_gb + 9.31 * overprovisioning_pct</Value> |
+
+Estimated pagefile + hiberfil footprint on C: ≈ <Value>1.4 * ram_gb</Value> GiB. Keep C: at least 25–30% free. TRIM-ed free space inside a partition also helps wear-leveling.
+
+<When expr="windows_size_gb < 200">
+> A small C: partition fills quickly with feature updates, WinSxS, and app caches. Plan to move apps and game libraries to D:.
+</When>
+
+<When expr="windows_size_gb >= 350">
+> A large C: wastes little, but most bulk data should still go to D: so that reinstalling Windows never touches your files.
+</When>
+
+## 3. Future Resizing Strategy
+
+<Decision id="growth_strategy" />
+
+Estimated data rewritten per resize event: **<Value>sum(rewrite_gb_per_resize)</Value> GB**. Risk score: <Value>sum(risk_score)</Value>.
+
+<When expr="growth_strategy == 'gap_buffer'">
+**Gap buffer:** to grow C:, use *Disk Management → Extend Volume* into the gap. Only filesystem metadata changes, so no data is rewritten. To give the gap to D: instead, a tool must extend D: to the left. That moves D:'s start and rewrites D:'s data, so it is better to let C: absorb the gap. If C: is oversized, shrinking it from the end is also metadata-only, as long as files near the end can be relocated.
+</When>
+
+<When expr="growth_strategy == 'move_data_partition'">
+**Moving D:** shifting the start of D: rewrites every used block, potentially hundreds of GB. Do it rarely, on AC power, and only after a verified backup. Consider backing up D:, deleting it, recreating it, and restoring: that is often faster and writes about the same amount.
+</When>
+
+<When expr="growth_strategy == 'folder_redirection'">
+**Folder redirection:** keep the partitions fixed. Rebalance by moving Documents, Downloads, and game or app libraries (Properties → Location, or `mklink /J`). Only the moved files are rewritten.
+</When>
+
+Resize tool: <Decision id="resize_tool" />
+
+<When expr="resize_tool == 'disk_management'">
+The built-in tools cannot move partitions. This works only because the layout keeps free space directly to the right of the partition that will grow.
+</When>
+
+<When expr="resize_tool == 'gparted_live'">
+GParted cannot resize BitLocker volumes. Fully decrypt first, which itself rewrites the whole volume, or choose another tool.
+</When>
+
+## 4. Encryption, TRIM, Filesystem
+
+- BitLocker: <Decision id="bitlocker_enabled" />
+- TRIM: <Decision id="trim_enabled" />
+- Data filesystem: <Decision id="data_fs" />
+- Windows edition: <Decision id="windows_edition" />
+
+<When expr="bitlocker_enabled">
+Before any partition operation, **suspend BitLocker protection** (`manage-bde -protectors -disable C:`). With "Used space only" encryption, enabling BitLocker writes only the used blocks once.
+</When>
+
+<When expr="data_fs == 'exfat'">
+exFAT has no journal and cannot be shrunk by Windows. Use it only if D: must be readable on macOS or Linux without drivers.
+</When>
+
+<When expr="data_fs == 'refs'">
+ReFS cannot be shrunk, and creating ReFS volumes requires Pro for Workstations or Enterprise.
+</When>
+
+Check TRIM with `fsutil behavior query DisableDeleteNotify`. A result of `0` means TRIM is enabled. Keep the weekly *Optimize Drives* task on: for SSDs it sends TRIM (retrim), not a defragmentation.
+
+## 5. Setup Sequence
+
+<Decision id="build_order" />
+
+<Permutation id="build_order">
+<Item id="backup">Back up all data and create a Windows install/recovery USB.</Item>
+<Item id="clean_install_partition">In Windows Setup, delete the old partitions. Create **only** the C: partition at <Choice id="windows_size_gb" /> GiB (Setup adds EFI, MSR, and Recovery automatically).</Item>
+<Item id="install_windows">Install Windows, drivers, and the SSD vendor's firmware updates.</Item>
+<Item id="create_data">In Disk Management, create D: as <Choice id="data_fs" />. Leave <Choice id="gap_gb" /> GiB unallocated right after C: and <Choice id="overprovisioning_pct" />% unallocated at the end.</Item>
+<Item id="enable_trim">Confirm TRIM, then enable BitLocker using used-space-only encryption.</Item>
+<Item id="migrate_files">Restore files directly to D: and redirect user folders, so bulk data is written only once.</Item>
+</Permutation>
+
+## 6. Wear-Reduction Summary
+
+- Partition boundaries do not determine where data lands physically. The SSD controller remaps blocks across the whole drive. Wear comes from **bytes written**, so the goal is to avoid moving partitions, not to find a "perfect" position.
+- Unallocated, TRIM-ed space (here <Value>gap_gb + 9.31 * overprovisioning_pct</Value> GiB) gives the controller extra spare blocks and lowers write amplification.
+- Avoid defragmenting the SSD and avoid repeated imaging or cloning. Keep partitions under about 80% full.

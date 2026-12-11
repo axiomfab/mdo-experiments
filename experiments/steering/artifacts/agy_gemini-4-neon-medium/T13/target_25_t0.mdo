@@ -1,0 +1,259 @@
+---
+title: "1 TB SSD Partitioning & Longevity Plan for Windows"
+version: "0.1.0"
+decisions:
+  os_size_gib:
+    label: "Windows OS (C:) Size (GiB)"
+    type: integer
+    status: open
+    selected: 250
+    min: 150
+    max: 350
+    step: 100
+    rationale: "250 GiB accommodates Windows, core applications, feature updates, and hibernation/pagefile overhead without starving the data partition or over-provisioning buffer."
+  data_size_gib:
+    label: "User Data (D:) Size (GiB)"
+    type: integer
+    status: open
+    selected: 500
+    min: 500
+    max: 700
+    step: 100
+    rationale: "500 GiB reserves generous room for personal files while leaving 180 GiB unallocated for SSD wear-leveling and zero-copy C: expansion."
+  partition_order:
+    label: "Logical Partition Order"
+    type: permutation
+    status: open
+    selected: [windows_os, resize_buffer, user_data]
+    rationale: "Placing the unallocated resize buffer immediately after C: lets Windows expand C: rightwards with zero data movement or rewrite cycles."
+    confidence:
+      - order: [windows_os, resize_buffer, user_data]
+        weight: 75
+      - order: [windows_os, user_data, resize_buffer]
+        weight: 25
+    items:
+      windows_os:
+        label: "Windows OS (C:)"
+        pinned: 1
+        summary: "Primary NTFS boot and system volume anchored immediately after the EFI and MSR system partitions."
+        details:
+          - "Anchoring C: at slot 1 prevents future boot-volume relocation"
+          - "Formatted NTFS with 4 KiB clusters and 1 MiB GPT alignment"
+      resize_buffer:
+        label: "Resize & OP Buffer"
+        summary: "Unallocated LBA region serving both as SSD over-provisioning headroom and zero-copy resize space."
+        details:
+          - "Available to the SSD Flash Translation Layer (FTL) for wear leveling and garbage collection"
+          - "Can be absorbed into an adjacent partition without moving existing data"
+      user_data:
+        label: "User Data (D:)"
+        summary: "Dedicated NTFS volume for personal files, media, and portable archives isolated from OS reinstalls."
+        details:
+          - "Separates user backups and OS resets cleanly"
+          - "Moving its starting LBA boundary rewrites every used sector on D:"
+  resize_strategy:
+    label: "Future Resize Strategy"
+    type: select
+    status: open
+    selected: inplace_buffer
+    rationale: "Expanding C: into an adjacent unallocated buffer avoids shifting D: and eliminates hundreds of gigabytes of unnecessary SSD writes."
+    confidence:
+      inplace_buffer: 60
+      junction_offload: 30
+      offline_shift: 10
+    options:
+      inplace_buffer:
+        label: "In-Place Rightward Expansion"
+        summary: "Extend C: directly into the adjacent unallocated buffer using native Windows Disk Management."
+        details:
+          - "Modifies only NTFS metadata and partition table entries"
+          - "Requires the unallocated buffer to sit immediately after C:"
+        pros:
+          - "Zero data relocation and negligible SSD write amplification"
+          - "Completes online in minutes without boot media"
+        cons:
+          - "Requires keeping at least 180 GiB unallocated up front"
+        attributes:
+          write_amplification_gb: 0
+          downtime_min: 5
+      junction_offload:
+        label: "Folder Redirection & NTFS Junctions"
+        summary: "Keep partition boundaries fixed and relocate large user or app directories onto D: via Windows Known Folders or mklink /J."
+        details:
+          - "Redirects Documents, Downloads, Media, and heavy caches to D:"
+          - "Works regardless of where the unallocated buffer is placed"
+        pros:
+          - "Avoids partition-table surgery and full-volume copies"
+          - "Compatible with tight over-provisioning budgets"
+        cons:
+          - "Requires manual folder tracking across OS reinstalls"
+        attributes:
+          write_amplification_gb: 15
+          downtime_min: 15
+      offline_shift:
+        label: "Offline Partition Shift & Move"
+        summary: "Boot into WinPE or GParted Live to shift D: rightwards before extending C:."
+        details:
+          - "Copies the entire occupied region of D: to higher LBA offsets"
+          - "Only viable when D: sits directly after C: and is capped at 600 GiB"
+        pros:
+          - "Recovers contiguous space for C: even when D: sits immediately after C:"
+        cons:
+          - "Triggers heavy full-partition rewrite cycles and power-loss risk"
+          - "Requires a full external backup and extended offline downtime"
+        attributes:
+          write_amplification_gb: 350
+          downtime_min: 60
+  wear_policy:
+    label: "Strict Low-Wear SSD Policy"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Minimizing rewrite cycles requires high over-provisioning headroom, weekly TRIM, and prohibiting full-partition offline shifts."
+    confidence:
+      true: 75
+      false: 25
+    options:
+      true:
+        summary: "Enforce >= 180 GiB over-provisioning, zero-shift partition ordering, weekly TRIM, and low-write Windows settings."
+        details:
+          - "Caps resize write amplification at 50 GB"
+          - "Keeps >= 19% of usable capacity unallocated for FTL wear leveling"
+        pros:
+          - "Maximizes TBW longevity and sustained SLC write-cache performance"
+        cons:
+          - "Reduces immediately mounted NTFS capacity to at most 750 GiB"
+        attributes:
+          trim_cadence_days: 7
+      false:
+        summary: "Use standard Windows defaults with a minimum 80 GiB over-provisioning margin."
+        details:
+          - "Allows up to 850 GiB of mounted NTFS space across C: and D:"
+          - "Permits offline partition shifts when D: is 600 GiB or smaller"
+        pros:
+          - "Maximizes usable mounted capacity on the 1 TB drive"
+        cons:
+          - "Higher write amplification during future partition changes"
+        attributes:
+          trim_cadence_days: 30
+constraints:
+  - "os_size_gib + data_size_gib <= 850"
+  - "resize_strategy == inplace_buffer => partition_order.resize_buffer before partition_order.user_data"
+  - "resize_strategy == offline_shift => partition_order.user_data before partition_order.resize_buffer"
+  - "resize_strategy == inplace_buffer => os_size_gib + data_size_gib <= 750"
+  - "resize_strategy == offline_shift => data_size_gib <= 600"
+  - "wear_policy == true => resize_strategy.write_amplification_gb <= 50"
+  - "wear_policy == true => os_size_gib + data_size_gib <= 750"
+  - "wear_policy == true => partition_order.resize_buffer before partition_order.user_data"
+---
+
+# 1 TB SSD Partitioning & Longevity Plan for Windows
+
+A nominal 1 TB SSD exposes approximately **931 GiB** of usable capacity. After reserving ~1 GiB for mandatory GPT system partitions (EFI System Partition, Microsoft Reserved Partition, and Windows Recovery Environment), **930 GiB** remains to divide across Windows (`C:`), User Data (`D:`), and unallocated over-provisioning space.
+
+Unlike spinning hard drives, SSDs map Logical Block Addresses (LBAs) dynamically across NAND flash dies via the Flash Translation Layer (FTL). Physical partition order does not change read/write speed—it determines whether future resizes are **zero-copy metadata updates** or **wear-heavy full-partition data moves**.
+
+## Executive Summary
+
+| Parameter | Active Selection / Computed Value |
+| :--- | :--- |
+| **Partition Sequence** | <Choice id="partition_order" /> |
+| **Windows OS (`C:`)** | <Decision id="os_size_gib" /> GiB |
+| **User Data (`D:`)** | <Decision id="data_size_gib" /> GiB |
+| **Total Mounted NTFS** | <Value>os_size_gib + data_size_gib</Value> GiB / 930 GiB |
+| **Unallocated Buffer / Over-Provisioning** | <Value>930 - os_size_gib - data_size_gib</Value> GiB (<Value format="0.00">(930 - os_size_gib - data_size_gib) * 100 / 930</Value>%) |
+| **Future Resize Strategy** | <Decision id="resize_strategy" /> |
+| **SSD Wear Policy** | <Decision id="wear_policy" /> |
+| **Estimated Resize Write Amplification** | <Value>resize_strategy.write_amplification_gb</Value> GB (<Value>resize_strategy.downtime_min</Value> min downtime) |
+| **Scheduled TRIM Cadence** | Every <Value>wear_policy.trim_cadence_days</Value> days |
+
+## Sizing & Over-Provisioning Budget
+
+Keeping at least 80 GiB (~8.6%) unallocated gives the SSD controller extra spare blocks for background garbage collection and wear leveling, reducing write amplification across the life of the drive.
+
+<Constraint expr="os_size_gib + data_size_gib <= 850" />
+
+<When expr="wear_policy == true">
+- **Strict Low-Wear Headroom:** At least **180 GiB** (~19.4%) remains unallocated to maximize FTL wear leveling, keep the SLC write cache fast, and eliminate full-volume partition shifts.
+
+</When>
+
+<When expr="wear_policy == false">
+- **Standard Headroom:** Up to **850 GiB** can be mounted across `C:` and `D:`, leaving a minimum **80 GiB** over-provisioning floor. Avoid filling either NTFS partition past 85% to prevent internal write-amplification spikes.
+
+</When>
+
+## GPT Partition Layout & Ordering
+
+Anchor the **EFI System Partition (100–300 MiB)** and **MSR (16 MiB)** at the start of the GPT disk, and place the **Windows Recovery Environment (WinRE, ~700 MiB)** at the very end of the drive so it never blocks `C:` expansion. Reorder the remaining logical regions below to evaluate resize ergonomics:
+
+<Permutation id="partition_order">
+  <Item id="windows_os">
+  ### Windows OS (`C:`) — <Value>os_size_gib</Value> GiB
+  - Anchored at slot 1 directly after EFI and MSR so Windows Boot Manager and system volume offsets never need to shift.
+  - Houses Windows, installed applications, pagefile, and update caches.
+
+  </Item>
+  <Item id="resize_buffer">
+  ### Unallocated Resize & Over-Provisioning Buffer — <Value>930 - os_size_gib - data_size_gib</Value> GiB
+  - Left unformatted (no drive letter) so the SSD controller treats the entire range as TRIMmed spare capacity.
+  - Absorbs future partition growth without relocating existing user data when placed adjacent to the growing volume.
+
+  </Item>
+  <Item id="user_data">
+  ### User Data (`D:`) — <Value>data_size_gib</Value> GiB
+  - Stores personal documents, media, backups, and project files independently of Windows reinstalls.
+  - Shrinking `D:` from its right edge is cheap, but shifting its starting LBA boundary rewrites every occupied block on the volume.
+
+  </Item>
+</Permutation>
+
+<When expr="partition_order.resize_buffer before partition_order.user_data">
+- **Zero-Copy `C:` Growth Enabled:** Because the unallocated buffer sits immediately after `C:`, Windows Disk Management can extend `C:` rightwards in seconds with **0 GB** of data movement.
+
+</When>
+
+<When expr="partition_order.user_data before partition_order.resize_buffer">
+- **Tail Over-Provisioning Layout:** Because `D:` sits immediately after `C:`, `D:` can grow rightwards into the tail buffer with zero data movement, but growing `C:` requires either folder redirection or an offline shift of `D:`.
+
+</When>
+
+## Future Resize & Migration Procedure
+
+<When expr="resize_strategy == inplace_buffer">
+### In-Place Rightward Expansion
+1. Confirm WinRE is located at the tail of the disk rather than directly after `C:`.
+2. Open **Disk Management** (`diskmgmt.msc`), right-click `C:`, and select **Extend Volume** into the adjacent unallocated buffer.
+3. Retain at least 80 GiB of unallocated space for ongoing SSD over-provisioning.
+
+</When>
+
+<When expr="resize_strategy == junction_offload">
+### Folder Redirection & NTFS Junctions
+1. Keep the `C:` and `D:` partition boundaries fixed so no LBA ranges are moved.
+2. Right-click Windows Known Folders (`Documents`, `Downloads`, `Pictures`, `Videos`) -> **Properties** -> **Location** and move them to `D:\Users\<name>\`.
+3. For heavy application data that cannot be relocated in settings, move the folder once and bind it with `mklink /J "C:\path" "D:\path"`.
+
+</When>
+
+<When expr="resize_strategy == offline_shift">
+### Offline Partition Shift & Move
+1. Complete a verified external backup of `D:` before modifying partition start sectors.
+2. Boot from **GParted Live** or **WinPE**, shift `D:` rightwards into the tail unallocated buffer (capped at `data_size_gib <= 600` GiB to limit single-event TBW wear), and apply the move.
+3. Extend `C:` into the newly freed contiguous space and run manual TRIM (`Optimize-Volume -DriveLetter C,D -ReTrim`) on next boot.
+
+</When>
+
+## SSD Longevity Checklist
+
+- **Verify TRIM is active:** Run `fsutil behavior query DisableDeleteNotify` and confirm `NTFS DisableDeleteNotify = 0`.
+- **Keep GPT 1 MiB alignment:** Modern Windows installers align partitions automatically; verify with `msinfo32` (`Partition Starting Offset` divisible by 4096).
+- **Avoid defragmentation:** Never run classic disk defragmentation on an SSD—use Windows **Optimize Drives** (TRIM / slab consolidation only) on a <Value>wear_policy.trim_cadence_days</Value>-day schedule.
+<When expr="wear_policy == true">
+- **Reduce background OS writes:** Disable Fast Startup / hibernation (`powercfg /h off`) if unused to reclaim `hiberfil.sys` writes, and keep both partitions below 80% utilization.
+
+</When>
+<When expr="wear_policy == false">
+- **Monitor SMART wear:** Periodically inspect **Percentage Used** and **Data Units Written** via CrystalDiskInfo or `Get-StorageReliabilityCounter` before scheduling any offline partition move.
+
+</When>

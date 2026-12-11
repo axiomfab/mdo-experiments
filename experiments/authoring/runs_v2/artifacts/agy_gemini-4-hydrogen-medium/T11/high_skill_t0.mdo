@@ -1,0 +1,425 @@
+---
+title: "St. Louis to Las Vegas 3-Day Budgeted Itinerary ($1,300)"
+version: "0.1.0"
+decisions:
+  transport:
+    label: "Round-Trip Transport (STL ↔ LAS)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      budget_flight: 55
+      major_flight: 35
+      bus_rail: 10
+    rationale: "Non-stop flights preserve scarce daylight across a 3-day trip, whereas overland transit maximizes fare savings."
+    options:
+      bus_rail:
+        label: "Intercity Bus / Rail Combo"
+        summary: "Lowest-cost overland fare at $150 round-trip with 30 hours of transit."
+        details:
+          - "Total cost: $150; round-trip transit: 30 hours; comfort score: 1"
+        pros:
+          - "Lowest round-trip fare, freeing budget for Strip lodging or dining"
+        cons:
+          - "30-hour overland transit leaves insufficient daylight for Red Rock Canyon"
+          - "Cannot be paired with Luxury Strip Suite"
+        attributes:
+          cost_usd: 150
+          transit_hrs: 30
+          comfort: 1
+      budget_flight:
+        label: "Budget Non-Stop Flight (Spirit/Frontier)"
+        summary: "Fast 3.5-hour direct flight each way with carry-on-only baggage."
+        details:
+          - "Total cost: $220; round-trip transit: 7 hours; comfort score: 2"
+        pros:
+          - "Saves 23 hours of transit compared to bus/rail at a modest $70 premium"
+        cons:
+          - "Carry-on only without checked-bag allowance or flexible boarding"
+        attributes:
+          cost_usd: 220
+          transit_hrs: 7
+          comfort: 2
+      major_flight:
+        label: "Major-Carrier Direct Flight (Southwest/Delta)"
+        summary: "Direct daytime schedule with checked bag included and flexible boarding."
+        details:
+          - "Total cost: $390; round-trip transit: 7 hours; comfort score: 5"
+        pros:
+          - "Highest transit comfort score (5) with checked bag and daytime convenience"
+        cons:
+          - "Consumes 30% of the $1,300 trip ceiling before lodging or meals"
+        attributes:
+          cost_usd: 390
+          transit_hrs: 7
+          comfort: 5
+  accommodation:
+    label: "Accommodation (2 Nights)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mid_strip_resort: 55
+      fremont_hotel: 30
+      luxury_suite: 15
+    rationale: "A central Strip resort balances walkability and comfort, while Downtown lodging maximizes budget headroom."
+    options:
+      fremont_hotel:
+        label: "Fremont Street Budget Hotel"
+        summary: "Economical 2-night Downtown stay at $190 total."
+        details:
+          - "Total cost: $190; comfort score: 2; location: Downtown"
+        pros:
+          - "Lowest lodging cost and steps from Fremont Street and Arts District"
+        cons:
+          - "Requires local transit to reach central Strip venues"
+        attributes:
+          cost_usd: 190
+          comfort: 2
+      mid_strip_resort:
+        label: "Mid-Strip Resort"
+        summary: "Central Strip property with walking access to Bellagio and Caesars ($360 total, resort fees included)."
+        details:
+          - "Total cost: $360; comfort score: 4; location: Central Strip"
+        pros:
+          - "Walkable central Strip location with resort fees already included"
+        cons:
+          - "Costs $170 more than Downtown lodging"
+        attributes:
+          cost_usd: 360
+          comfort: 4
+      luxury_suite:
+        label: "Luxury Strip Suite"
+        summary: "Five-star central Strip suite with spa and pool access ($560 total, resort fees included)."
+        details:
+          - "Total cost: $560; comfort score: 6; location: Central Strip"
+        pros:
+          - "Maximum lodging comfort score (6) with spa, pool, and central Strip access"
+        cons:
+          - "Leaves tight budget headroom and cannot be paired with Intercity Bus / Rail Combo"
+        attributes:
+          cost_usd: 560
+          comfort: 6
+  dining:
+    label: "Dining Plan (3 Days)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mid_bistros: 55
+      food_courts: 30
+      chef_tasting: 15
+    rationale: "Mid-range Strip bistros deliver strong comfort per dollar without crowding out excursions."
+    options:
+      food_courts:
+        label: "Food Courts & Casual Diners"
+        summary: "Quick-service meals and coffee shops averaging ~$45/day ($135 total)."
+        details:
+          - "Total cost: $135; comfort score: 2"
+        pros:
+          - "Predictable low meal spend with fast turnaround between blocks"
+        cons:
+          - "Minimal sit-down dining experience"
+        attributes:
+          cost_usd: 135
+          comfort: 2
+      mid_bistros:
+        label: "Mid-Range Strip Bistros"
+        summary: "Sit-down lunches and neighborhood dinners averaging ~$85/day ($255 total)."
+        details:
+          - "Total cost: $255; comfort score: 4"
+        pros:
+          - "Balanced sit-down dining quality and solid comfort score (4)"
+        cons:
+          - "Adds $120 over casual food-court dining"
+        attributes:
+          cost_usd: 255
+          comfort: 4
+      chef_tasting:
+        label: "Celebrity-Chef Tasting Package"
+        summary: "Fine dining reservations along the central Strip averaging ~$140/day ($420 total)."
+        details:
+          - "Total cost: $420; comfort score: 6"
+        pros:
+          - "Highest culinary comfort score (6) along the central Strip"
+        cons:
+          - "High cost and incompatible with pairing Fremont Street Budget Hotel and RTC Deuce Bus Pass"
+        attributes:
+          cost_usd: 420
+          comfort: 6
+  ground_transit:
+    label: "Local Ground Transit (3 Days)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      rideshare: 50
+      deuce_bus: 30
+      rental_car: 20
+    rationale: "Rideshare covers airport, Strip, Downtown, and Red Rock Canyon without parking fees."
+    options:
+      deuce_bus:
+        label: "RTC Deuce Bus Pass"
+        summary: "Unlimited 3-day Strip/Downtown corridor bus pass ($20 total)."
+        details:
+          - "Total cost: $20; comfort score: 2"
+        pros:
+          - "Nearly negligible $20 cost for Strip and Downtown corridor hops"
+        cons:
+          - "Does not reach Red Rock Canyon and slows late-night returns to Downtown"
+        attributes:
+          cost_usd: 20
+          comfort: 2
+      rideshare:
+        label: "Rideshare Allowance (Uber/Lyft)"
+        summary: "Door-to-door rides across airport, Strip, Downtown, and canyon drop-off ($95 total)."
+        details:
+          - "Total cost: $95; comfort score: 4"
+        pros:
+          - "Door-to-door flexibility including Red Rock Canyon access without parking fees"
+        cons:
+          - "Costs $75 more than the RTC Deuce Bus Pass"
+        attributes:
+          cost_usd: 95
+          comfort: 4
+      rental_car:
+        label: "Compact Rental Car + Parking"
+        summary: "Full regional mobility including desert parks and resort garage fees ($185 total)."
+        details:
+          - "Total cost: $185; comfort score: 5"
+        pros:
+          - "Maximum regional independence for desert overlooks and Red Rock Canyon"
+        cons:
+          - "Highest ground-transit cost at $185 including garage parking"
+        attributes:
+          cost_usd: 185
+          comfort: 5
+  cirque_show:
+    label: "Evening Cirque / Headliner Show"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 55
+      false: 45
+    rationale: "A premier Strip production adds 4 comfort points while capping the discretionary reserve at $200."
+    options:
+      true:
+        summary: "Reserved main-floor seat at a premier Strip evening production ($145)."
+        pros:
+          - "Adds 4 comfort/enjoyment points to the evening entertainment block"
+        cons:
+          - "Costs $145 and caps Discretionary Reserve at $200"
+        attributes:
+          cost_usd: 145
+          comfort: 4
+      false:
+        summary: "Omit the ticketed Strip headliner show ($0)."
+        attributes:
+          cost_usd: 0
+          comfort: 0
+  red_rock:
+    label: "Red Rock Canyon Half-Day Excursion"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 45
+      false: 55
+    rationale: "Timed scenic-loop entry and guided morning overlook hike west of Las Vegas."
+    options:
+      true:
+        summary: "Timed scenic-loop entry and guided morning overlook hike ($85)."
+        pros:
+          - "Adds 3 comfort/enjoyment points with a guided desert morning"
+        cons:
+          - "Requires non-stop flight and Rideshare or Rental Car transit"
+        attributes:
+          cost_usd: 85
+          comfort: 3
+      false:
+        summary: "Omit the Red Rock Canyon excursion ($0)."
+        attributes:
+          cost_usd: 0
+          comfort: 0
+  neon_museum:
+    label: "Neon Museum & Arts District Tour"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 60
+      false: 40
+    rationale: "Curated historical neon boneyard tour near Downtown and Fremont Street."
+    options:
+      true:
+        summary: "Curated historical neon boneyard tour near Fremont Street ($55)."
+        pros:
+          - "Adds 2 comfort/enjoyment points for a modest $55 fee"
+        cons:
+          - "Requires scheduling Fremont Street & Downtown before Evening Entertainment"
+        attributes:
+          cost_usd: 55
+          comfort: 2
+      false:
+        summary: "Omit the Neon Museum & Arts District tour ($0)."
+        attributes:
+          cost_usd: 0
+          comfort: 0
+  reserve:
+    label: "Discretionary Reserve (USD)"
+    type: integer
+    status: open
+    selected: null
+    min: 50
+    max: 250
+    step: 50
+    rationale: "Cash buffer for tips, incidentals, light gaming, or souvenirs; capped at $200 when a headliner show is booked."
+    attributes:
+      cost_usd: 1
+  block_order:
+    label: "Sightseeing Block Sequence"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [strip_walk, fremont_downtown, evening_entertainment]
+        weight: 60
+      - order: [fremont_downtown, strip_walk, evening_entertainment]
+        weight: 40
+    rationale: "Daytime Strip and Downtown sightseeing blocks anchor the schedule ahead of signature evening dining and shows."
+    items: [strip_walk, fremont_downtown, evening_entertainment]
+constraints:
+  - "transport.cost_usd + accommodation.cost_usd + dining.cost_usd + ground_transit.cost_usd + cirque_show.cost_usd + red_rock.cost_usd + neon_museum.cost_usd + reserve <= 1300"
+  - "transport.comfort + accommodation.comfort + dining.comfort + ground_transit.comfort + cirque_show.comfort + red_rock.comfort + neon_museum.comfort >= 10"
+  - "red_rock == true => ground_transit != deuce_bus"
+  - "transport == bus_rail => red_rock == false"
+  - "!(transport == bus_rail && accommodation == luxury_suite)"
+  - "cirque_show == true => reserve <= 200"
+  - "!(accommodation == fremont_hotel && ground_transit == deuce_bus && dining == chef_tasting)"
+  - "block_order.strip_walk before block_order.evening_entertainment"
+  - "neon_museum == true => block_order.fremont_downtown before block_order.evening_entertainment"
+---
+
+# St. Louis to Las Vegas 3-Day Budgeted Itinerary ($1,300)
+
+This interactive specification models a 3-day (2-night) solo trip departing **St. Louis, MO (STL)** for **Las Vegas, NV (LAS)** from **March 29 to March 31, 2022** under a strict **$1,300** spending ceiling and a minimum **10-point** comfort floor. Every transport, lodging, dining, transit, activity, reserve, and sequencing choice updates total spend, remaining budget headroom, and logistical compatibility in real time.
+
+At the current configuration, total trip spend is <Value expr="transport.cost_usd + accommodation.cost_usd + dining.cost_usd + ground_transit.cost_usd + cirque_show.cost_usd + red_rock.cost_usd + neon_museum.cost_usd + reserve" format="$0.00" /> with <Value expr="1300 - (transport.cost_usd + accommodation.cost_usd + dining.cost_usd + ground_transit.cost_usd + cirque_show.cost_usd + red_rock.cost_usd + neon_museum.cost_usd + reserve)" format="$0.00" /> of remaining headroom and a total comfort score of <Value expr="transport.comfort + accommodation.comfort + dining.comfort + ground_transit.comfort + cirque_show.comfort + red_rock.comfort + neon_museum.comfort" />.
+
+## Core Travel, Lodging, Dining & Ground Transit
+
+Round-trip travel uses <Decision id="transport" />, paired with two nights at <Decision id="accommodation" />, three days of meals via <Decision id="dining" />, and local mobility through <Decision id="ground_transit" />.
+
+<When expr="transport == bus_rail">
+- **Overland Transit (30 hrs):** The Intercity Bus / Rail Combo keeps round-trip travel at $150, but long overland hours rule out the Red Rock Canyon excursion and Luxury Strip Suite pairing.
+
+</When>
+
+<When expr="transport == budget_flight">
+- **Budget Non-Stop Air (7 hrs):** Spirit or Frontier direct flights save 23 hours over overland travel for $220 round-trip with carry-on-only baggage.
+
+</When>
+
+<When expr="transport == major_flight">
+- **Major-Carrier Direct Air (7 hrs):** Southwest or Delta direct flights provide daytime convenience, a checked bag, and 5 comfort points for $390.
+
+</When>
+
+<When expr="accommodation == fremont_hotel">
+- **Downtown Base ($190):** Staying on Fremont Street keeps 2-night lodging economical while placing Downtown and Arts District stops within walking distance.
+
+</When>
+
+<When expr="accommodation == mid_strip_resort">
+- **Central Strip Resort ($360):** Walking access to Bellagio, Caesars, and central dining with resort fees included and 4 comfort points.
+
+</When>
+
+<When expr="accommodation == luxury_suite">
+- **Luxury Strip Suite ($560):** Five-star Strip accommodations with spa and pool access (6 comfort points), requiring air travel rather than bus/rail.
+
+</When>
+
+<When expr="dining == food_courts">
+- **Casual Dining ($135):** Quick-service food courts and coffee shops (~$45/day) preserve budget for activities or upgrades.
+
+</When>
+
+<When expr="dining == mid_bistros">
+- **Mid-Range Bistros ($255):** Sit-down lunches and neighborhood dinners (~$85/day) add balanced comfort across all three days.
+
+</When>
+
+<When expr="dining == chef_tasting">
+- **Celebrity-Chef Tasting ($420):** Fine dining reservations along the central Strip (~$140/day); cannot be combined with both Fremont Street Budget Hotel and the RTC Deuce Bus Pass.
+
+</When>
+
+<When expr="ground_transit == deuce_bus">
+- **RTC Deuce Bus Pass ($20):** Covers the Strip and Downtown corridor for 3 days, but does not reach Red Rock Canyon.
+
+</When>
+
+<When expr="ground_transit == rideshare">
+- **Rideshare Allowance ($95):** Door-to-door Uber/Lyft coverage across the airport, Strip, Downtown, and Red Rock Canyon drop-off.
+
+</When>
+
+<When expr="ground_transit == rental_car">
+- **Compact Rental Car + Parking ($185):** Full regional mobility for desert parks and resort garages.
+
+</When>
+
+## Optional Excursions & Discretionary Reserve
+
+Beyond core logistics, the traveler can toggle <Decision id="cirque_show" />, <Decision id="red_rock" />, and <Decision id="neon_museum" />, and size the cash buffer with <Decision id="reserve" />.
+
+<When expr="cirque_show == true">
+- **Headliner Show Enabled ($145):** Includes a main-floor Strip show seat (+4 comfort) and caps Discretionary Reserve at $200.
+
+</When>
+
+<When expr="red_rock == true">
+- **Red Rock Canyon Enabled ($85):** Includes timed scenic-loop entry and a guided morning overlook hike (+3 comfort), requiring air travel and Rideshare or Rental Car transit.
+
+</When>
+
+<When expr="neon_museum == true">
+- **Neon Museum Enabled ($55):** Includes the curated historical neon boneyard tour (+2 comfort) and requires Fremont Street & Downtown to precede Evening Entertainment.
+
+</When>
+
+## Sightseeing Block Sequence
+
+Across the 3-day stay, daytime sightseeing—complemented by any desert overlook or canyon excursion—precedes the signature evening dining and entertainment block. Reorder the itinerary blocks below:
+
+<Permutation id="block_order">
+  <Item id="strip_walk">
+  ### Strip Landmark Walk & Bellagio Fountains
+
+  Mid-Strip orientation covering the Bellagio Conservatory, fountain viewing, and central resort promenades. This block must occur before Evening Entertainment & Dining.
+  </Item>
+  <Item id="fremont_downtown">
+  ### Fremont Street & Downtown
+
+  Old Vegas canopy walk, Container Park, and Arts District exploration. When the Neon Museum tour is enabled, this block must be scheduled before Evening Entertainment & Dining.
+  </Item>
+  <Item id="evening_entertainment">
+  ### Evening Entertainment & Dining
+
+  Signature dinner reservation paired with Strip nightlife or the Evening Cirque / Headliner Show.
+  </Item>
+</Permutation>
+
+## Budget & Comfort Summary
+
+| Metric | Live Value |
+| :--- | :--- |
+| **Fixed Base Cost (Transport + Lodging + Dining + Transit)** | <Value expr="transport.cost_usd + accommodation.cost_usd + dining.cost_usd + ground_transit.cost_usd" format="$0.00" /> |
+| **Optional Activities Subtotal** | <Value expr="cirque_show.cost_usd + red_rock.cost_usd + neon_museum.cost_usd" format="$0.00" /> |
+| **Total Trip Cost (Ceiling: $1,300)** | <Value expr="transport.cost_usd + accommodation.cost_usd + dining.cost_usd + ground_transit.cost_usd + cirque_show.cost_usd + red_rock.cost_usd + neon_museum.cost_usd + reserve" format="$0.00" /> |
+| **Average Daily Spend (3 Days)** | <Value expr="(transport.cost_usd + accommodation.cost_usd + dining.cost_usd + ground_transit.cost_usd + cirque_show.cost_usd + red_rock.cost_usd + neon_museum.cost_usd + reserve) / 3" format="$0.00" /> |
+| **Remaining Budget Headroom** | <Value expr="1300 - (transport.cost_usd + accommodation.cost_usd + dining.cost_usd + ground_transit.cost_usd + cirque_show.cost_usd + red_rock.cost_usd + neon_museum.cost_usd + reserve)" format="$0.00" /> |
+| **Total Comfort Score (Floor: 10)** | <Value expr="transport.comfort + accommodation.comfort + dining.comfort + ground_transit.comfort + cirque_show.comfort + red_rock.comfort + neon_museum.comfort" /> |
+| **Round-Trip Transit Duration (hrs)** | <Value expr="transport.transit_hrs" /> |

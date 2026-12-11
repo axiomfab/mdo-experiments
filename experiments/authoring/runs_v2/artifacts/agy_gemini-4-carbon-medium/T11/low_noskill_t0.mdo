@@ -1,0 +1,244 @@
+---
+title: "Budgeted 3-Day Itinerary: St. Louis to Las Vegas ($1,300)"
+version: "1.0.0"
+decisions:
+  transport:
+    label: "Round-Trip Transport (STL to LAS)"
+    type: "select"
+    status: "open"
+    selected: "budget_flight"
+    rationale: "Balances fast 7-hour round-trip air transit against fare cost so daytime sightseeing remains intact."
+    options:
+      bus_rail:
+        label: "Intercity Bus / Rail Combo"
+        summary: "Lowest fare overland route taking 30 hours round-trip with reduced daylight time on site."
+        pros:
+          - "Lowest $150 round-trip fare"
+        cons:
+          - "30 hours of overland transit cuts into Las Vegas daylight"
+        attributes:
+          cost: 150
+          transit_hrs: 30
+          comfort: 1
+      budget_flight:
+        label: "Budget Non-Stop Flight (Spirit/Frontier)"
+        summary: "Carry-on only; fast 3.5-hour direct flight each way (7 hours round-trip)."
+        pros:
+          - "Fast non-stop schedule at $220"
+        cons:
+          - "Carry-on bag only with basic seating"
+        attributes:
+          cost: 220
+          transit_hrs: 7
+          comfort: 2
+      major_flight:
+        label: "Major-Carrier Direct Flight (Southwest/Delta)"
+        summary: "Checked bag included, flexible boarding, and convenient daytime schedule."
+        pros:
+          - "Highest transit comfort with checked bag included"
+        cons:
+          - "Requires $390 of the $1,300 trip budget"
+        attributes:
+          cost: 390
+          transit_hrs: 7
+          comfort: 5
+  lodging:
+    label: "Accommodation (2 Nights Total)"
+    type: "select"
+    status: "open"
+    selected: "mid_strip"
+    rationale: "Central Strip placement enables walkable access to major landmarks with resort fees included."
+    options:
+      fremont_budget:
+        label: "Fremont Street Budget Hotel"
+        summary: "Economical Downtown stay; requires ground transit to reach the central Strip."
+        pros:
+          - "Saves budget at $190 total for two nights"
+        cons:
+          - "Requires transit transfers to visit the Strip"
+        attributes:
+          cost: 190
+          comfort: 2
+          location: "Downtown"
+      mid_strip:
+        label: "Mid-Strip Resort"
+        summary: "Central Strip resort with walking access to Bellagio, Caesars, and central dining; resort fees included."
+        pros:
+          - "Walkable Central Strip base with resort fees included"
+        cons:
+          - "Mid-tier $360 lodging outlay"
+        attributes:
+          cost: 360
+          comfort: 4
+          location: "Central Strip"
+      luxury_suite:
+        label: "Luxury Strip Suite"
+        summary: "Five-star Central Strip suite with spa and pool access; resort fees included."
+        pros:
+          - "Top 6-point comfort score with five-star amenities"
+        cons:
+          - "High $560 cost narrows dining and transit flexibility"
+        attributes:
+          cost: 560
+          comfort: 6
+          location: "Central Strip"
+  dining:
+    label: "Dining Plan (3 Days Total)"
+    type: "select"
+    status: "open"
+    selected: "bistros"
+    rationale: "Sit-down lunches and neighborhood dinners provide solid comfort without exhausting the $1,300 cap."
+    options:
+      casual:
+        label: "Food Courts & Casual Diners"
+        summary: "Roughly $45/day for quick-service meals and coffee shops."
+        pros:
+          - "Keeps three-day food spending to $135"
+        cons:
+          - "Minimal sit-down dining experience"
+        attributes:
+          cost: 135
+          comfort: 2
+      bistros:
+        label: "Mid-Range Strip Bistros"
+        summary: "Roughly $85/day for sit-down lunches and neighborhood dinners."
+        pros:
+          - "Balanced $255 cost and 4-point comfort score"
+        cons:
+          - "Excludes flagship celebrity-chef tasting menus"
+        attributes:
+          cost: 255
+          comfort: 4
+      tasting:
+        label: "Celebrity-Chef Tasting Package"
+        summary: "Roughly $140/day for fine-dining reservations along the central Strip."
+        pros:
+          - "Signature Las Vegas culinary experience (+6 comfort)"
+        cons:
+          - "Commits $420 to meals across three days"
+        attributes:
+          cost: 420
+          comfort: 6
+  local_transit:
+    label: "Local Ground Transit (3 Days Total)"
+    type: "select"
+    status: "open"
+    selected: "rideshare"
+    rationale: "Door-to-door Uber/Lyft coverage connects the airport, Strip, Downtown, and Red Rock Canyon without garage fees."
+    options:
+      rtc_bus:
+        label: "RTC Deuce Bus Pass"
+        summary: "Unlimited 3-day Strip/Downtown corridor bus pass; does not reach Red Rock Canyon."
+        pros:
+          - "Ultra-low $20 cost for corridor travel"
+        cons:
+          - "Cannot reach Red Rock Canyon and slower at night"
+        attributes:
+          cost: 20
+          comfort: 2
+      rideshare:
+        label: "Rideshare Allowance (Uber/Lyft)"
+        summary: "Door-to-door rides across airport, Strip, Downtown, and canyon drop-off."
+        pros:
+          - "Direct point-to-point coverage including canyon access"
+        cons:
+          - "Moderate $95 three-day allowance"
+        attributes:
+          cost: 95
+          comfort: 4
+      rental_car:
+        label: "Compact Rental Car + Parking"
+        summary: "Full regional mobility including desert parks and resort garage fees."
+        pros:
+          - "Maximum regional autonomy (+5 comfort)"
+        cons:
+          - "Highest $185 local transit cost including parking"
+        attributes:
+          cost: 185
+          comfort: 5
+  red_rock:
+    label: "Red Rock Canyon Half-Day Excursion"
+    type: "boolean"
+    status: "open"
+    selected: true
+    rationale: "Adds a scenic morning hike west of the city when air arrival and car/rideshare transit are active."
+    options:
+      "true":
+        summary: "Timed scenic-loop entry and guided morning overlook hike west of the city."
+        pros:
+          - "Adds scenic desert hiking and +3 enjoyment points"
+        cons:
+          - "Costs $85 and requires flights plus rideshare or rental car"
+        attributes:
+          cost: 85
+          comfort: 3
+      "false":
+        summary: "Omit the half-day canyon hike to preserve Strip time and budget headroom."
+        pros:
+          - "Saves $85 and remains compatible with all transit modes"
+        cons:
+          - "Adds 0 excursion enjoyment points"
+        attributes:
+          cost: 0
+          comfort: 0
+constraints:
+  - "sum(cost) + 150 <= 1300"
+  - "sum(comfort) >= 10"
+  - "red_rock == true => (local_transit != rtc_bus && transport != bus_rail)"
+  - "lodging == luxury_suite => transport != bus_rail"
+---
+# 3-Day Las Vegas Itinerary Specification (STL to LAS)
+
+This specification configures a solo 3-day, 2-night trip from **St. Louis (STL)** to **Las Vegas (LAS)** for **March 29–31, 2022**, governed by a hard spending ceiling of **$1,300** and a minimum comfort floor of **10 points**. To keep core trade-offs focused, the **Discretionary Reserve** is fixed at **$150** for tips, incidentals, and souvenirs, while the paid Cirque headliner show and Neon Museum tour are omitted ($0 cost, 0 comfort).
+
+## Core Itinerary Decisions
+
+### 1. Round-Trip Transport & Lodging
+
+Long-haul arrival timing and hotel placement jointly determine how much daylight and walking convenience remain for Strip sightseeing.
+
+<Decision id="transport" />
+
+<When expr="transport == bus_rail">
+Selecting the overland bus and rail combo consumes 30 hours of round-trip transit, leaving insufficient daylight for the Red Rock Canyon excursion and ruling out pairing with the Luxury Strip Suite.
+</When>
+
+<When expr="transport != bus_rail">
+Flying non-stop between St. Louis and Las Vegas completes round-trip transit in 7 hours (3.5 hours each way), preserving full daytime sightseeing windows on arrival and departure days.
+</When>
+
+<Decision id="lodging" />
+
+<When expr="lodging == fremont_budget">
+Staying downtown on Fremont Street keeps two-night lodging at $190 near the Old Vegas canopy, though reaching central Strip landmarks requires local corridor transit.
+</When>
+
+<When expr="lodging != fremont_budget">
+Central Strip resort lodging includes resort fees and provides direct walking access to the Bellagio conservatory, Caesars, and nearby restaurants.
+</When>
+
+### 2. Dining, Local Mobility & Canyon Excursion
+
+Three-day meal tiers, ground transit passes, and desert excursions trade off culinary comfort and regional reach against remaining budget headroom.
+
+<Decision id="dining" />
+
+<When expr="dining == tasting">
+The Celebrity-Chef Tasting Package allocates $420 (~$140/day) for fine-dining reservations along the central Strip during evening blocks.
+</When>
+
+<Decision id="local_transit" />
+
+<Decision id="red_rock" />
+
+<When expr="red_rock == true">
+Enabling the Red Rock Canyon Half-Day Excursion ($85) adds a timed scenic-loop drive and guided morning overlook hike west of Las Vegas, requiring rideshare or rental-car mobility rather than the RTC Deuce bus pass.
+</When>
+
+## Fixed Sightseeing Sequence & Live Budget Summary
+
+Across the stay, sightseeing follows a fixed daylight-before-evening sequence: **(1) Strip Landmark Walk & Bellagio Fountains**, **(2) Fremont Street & Downtown**, **(3) Hoover Dam / Desert Overlook**, and **(4) Evening Entertainment & Dining**. Scheduling both the Strip walk and the Hoover Dam desert overlook before evening dining preserves uninterrupted daytime visibility.
+
+- **Active Configuration:** <Choice id="transport" />, <Choice id="lodging" />, <Choice id="dining" />, <Choice id="local_transit" />, Red Rock Excursion: <Choice id="red_rock" />.
+- **Total Trip Cost (including $150 reserve):** $<Value expr="sum(cost) + 150" /> of $1,300 ceiling ($<Value expr="1300 - sum(cost) - 150" /> remaining).
+- **Total Comfort Score:** <Value expr="sum(comfort)" /> points (minimum 10 required).

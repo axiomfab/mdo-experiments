@@ -1,0 +1,272 @@
+---
+title: "Program Progress Roll-Up: Program Master Schedule Method for Dependent vs. Independent Projects"
+version: "0.1.0"
+decisions:
+  weighting_basis:
+    label: "Progress Weighting Basis"
+    type: select
+    status: open
+    selected: null
+    rationale: "The Program Master Schedule (PMS) rolls each project's % complete into one program figure. The weights you choose decide how much each project counts. Weighting by duration matches the PMS schedule logic. Weighting by cost (budget) matches Earned Value practice."
+    confidence:
+      duration_weighted: 50
+      cost_weighted: 35
+      equal_weighted: 15
+    options:
+      duration_weighted:
+        label: "Duration-Weighted"
+        summary: "Each project's weight = its planned duration / sum of all project durations."
+        details:
+          - "Scenario 1 roll-up: 19.2 of 36 project-weeks earned = 53.3%"
+          - "Scenario 2 roll-up: 40 of 70 project-weeks earned = 57.1%"
+        pros:
+          - "Uses only data already in the Program Master Schedule"
+          - "Long projects count for more"
+        cons:
+          - "Ignores differences in cost and resource intensity"
+        attributes:
+          s1_progress: 53.3
+          s2_progress: 57.1
+          data_effort: 2
+      cost_weighted:
+        label: "Cost-Weighted (Budget at Completion)"
+        summary: "Each project's weight = its budget (BAC) / total program budget."
+        details:
+          - "Scenario 1 roll-up: 620k USD earned of 1,250k USD = 49.6%"
+          - "Scenario 2 roll-up: 875k USD earned of 1,500k USD = 58.3%"
+        pros:
+          - "Directly compatible with Earned Value Management (EVM)"
+          - "Reflects where money and effort are actually spent"
+        cons:
+          - "Needs a cost-loaded baseline for every project"
+        attributes:
+          s1_progress: 49.6
+          s2_progress: 58.3
+          data_effort: 4
+      equal_weighted:
+        label: "Equal-Weighted (Simple Average)"
+        summary: "Arithmetic mean of the four project % complete values."
+        details:
+          - "Scenario 1 roll-up: (100 + 60 + 40 + 0) / 4 = 50.0%"
+          - "Scenario 2 roll-up: (50 + 80 + 30 + 60) / 4 = 55.0%"
+        pros:
+          - "Trivial to compute and explain"
+        cons:
+          - "A 6-week project counts the same as a 25-week project"
+        attributes:
+          s1_progress: 50.0
+          s2_progress: 55.0
+          data_effort: 1
+  show_critical_path_index:
+    label: "Report Critical-Path Progress Index"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "When projects depend on each other, progress along the critical path shows whether the program end date is safe. The weighted average alone can hide this."
+  alternative_method:
+    label: "Recommended Alternative Method"
+    type: select
+    status: open
+    selected: null
+    rationale: "Choose a method that handles both dependent and independent projects and also measures schedule performance, not just % complete."
+    confidence:
+      evm: 50
+      earned_schedule: 35
+      milestone_weighted: 15
+    options:
+      evm:
+        label: "Earned Value Management (EVM)"
+        summary: "Program % complete = sum of EV / sum of BAC, with SPI = EV/PV and CPI = EV/AC."
+        details:
+          - "Defined in the ANSI/EIA-748 standard and the PMI Practice Standard for EVM"
+          - "Works the same way whether or not projects have dependencies, because value is additive"
+        pros:
+          - "Industry-standard, auditable, and integrates cost and schedule"
+        cons:
+          - "Cost-based SPI tends toward 1.0 late in a project, even when the project is late"
+        attributes:
+          accuracy_score: 4
+          data_effort: 5
+          handles_dependencies: true
+      earned_schedule:
+        label: "Earned Schedule (ES)"
+        summary: "Extends EVM by converting EV into time: SPI(t) = ES / Actual Time."
+        details:
+          - "Lipke (2003), Schedule is Different, The Measurable News"
+          - "Gives time-based forecasts of the program finish date"
+        pros:
+          - "Fixes the late-project SPI problem of classic EVM"
+          - "Works for both dependent and independent project portfolios"
+        cons:
+          - "Less familiar to stakeholders; needs a time-phased PV baseline"
+        attributes:
+          accuracy_score: 5
+          data_effort: 4
+          handles_dependencies: true
+      milestone_weighted:
+        label: "Weighted Milestone Method"
+        summary: "Progress is credited only when predefined, weighted milestones are completed."
+        details:
+          - "Common in the GAO Schedule Assessment Guide (GAO-16-89G) context"
+        pros:
+          - "Objective; avoids subjective % complete estimates"
+        cons:
+          - "Progress moves in jumps between milestones"
+        attributes:
+          accuracy_score: 3
+          data_effort: 2
+          handles_dependencies: false
+  reporting_cadence_weeks:
+    label: "Status Reporting Cadence (weeks)"
+    type: integer
+    status: open
+    selected: 2
+    min: 1
+    max: 4
+    step: 1
+    rationale: "How often each project submits % complete for the PMS roll-up. Cost-loaded methods need more frequent updates."
+  report_order:
+    label: "Report Section Order"
+    type: permutation
+    status: open
+    selected: [scenario_dependent, scenario_independent, method_comparison]
+    items: [scenario_dependent, scenario_independent, method_comparison]
+constraints:
+  - "alternative_method == evm => weighting_basis == cost_weighted"
+  - "weighting_basis == equal_weighted => show_critical_path_index == true"
+  - "weighting_basis == cost_weighted => reporting_cadence_weeks <= 2"
+  - "report_order.method_comparison after report_order.scenario_dependent"
+---
+
+# Program Progress Roll-Up Using the Program Master Schedule Method
+
+**Weighting basis:** <Decision id="weighting_basis" /> · **Critical-path index:** <Decision id="show_critical_path_index" /> · **Alternative method:** <Decision id="alternative_method" /> · **Reporting cadence:** every <Decision id="reporting_cadence_weeks" /> week(s)
+
+## How the Program Master Schedule (PMS) Method Works
+
+1. **Integrate** the four project schedules into one Program Master Schedule. Add inter-project finish-to-start (FS) dependencies where they exist.
+2. **Baseline** each project's planned duration (and its budget, if weighting by cost). Compute the program critical path.
+3. **Collect** each project's actual percent complete at the status date.
+4. **Weight** each project: weight = project size / total size, where size is duration, cost, or 1 (equal weighting).
+5. **Roll up:** program percent = sum of (weight × project percent complete).
+6. **Compare** against the planned percent at the status date. Where dependencies exist, also check progress along the critical path.
+
+<When expr="weighting_basis == duration_weighted">
+Selected weighting: **duration-weighted**. Weight = project duration / total of all durations.
+</When>
+
+<When expr="weighting_basis == cost_weighted">
+Selected weighting: **cost-weighted**. Weight = project BAC / total BAC, which equals EVM's EV / BAC.
+</When>
+
+<When expr="weighting_basis == equal_weighted">
+Selected weighting: **equal-weighted**. Each project counts 25%.
+</When>
+
+<Permutation id="report_order">
+  <Item id="scenario_dependent">
+  ## Scenario 1: Four Projects with Dependencies
+
+  **Status date: end of week 15.**
+
+  | Project | Depends on | Planned weeks | Start–Finish | Budget (BAC, USD) | Actual % | Planned % at wk 15 |
+  |---|---|---|---|---|---|---|
+  | A: Requirements and Design | none | 8 | wk 0–8 | 200k | 100% | 100% |
+  | B: Core Platform Build | A (FS) | 12 | wk 8–20 | 500k | 60% | 58.3% |
+  | C: Data Migration | A (FS) | 10 | wk 8–18 | 300k | 40% | 70% |
+  | D: Integration and Go-Live | B, C (FS) | 6 | wk 20–26 | 250k | 0% | 0% |
+
+  **Network paths:** A→B→D takes 26 weeks and is the critical path. A→C→D takes 24 weeks, so C has 2 weeks of float. Program duration = 26 weeks.
+
+  **Duration-weighted roll-up:** earned weeks = 8×1.00 + 12×0.60 + 10×0.40 + 6×0.00 = 19.2. Program progress = 19.2 / 36 = **53.3%**. Planned progress = (8 + 7 + 7 + 0) / 36 = 61.1%, so the program is about 7.8 points behind.
+
+  **Cost-weighted roll-up:** EV = 200 + 300 + 120 + 0 = 620k USD. Program progress = 620 / 1,250 = **49.6%**. PV = 701.7k USD, so SPI is about 0.88.
+
+  **Equal-weighted roll-up:** (100 + 60 + 40 + 0) / 4 = **50.0%**.
+
+  **Critical-path progress index:** completed critical-path weeks = 8 (A) + 7.2 (B) + 0 (D) = 15.2 of 26 = 58.5%. The critical path is on track. Project C is 30 points behind plan and has 2 weeks of float. If C slips another 3 weeks, it becomes critical and delays D.
+
+  </Item>
+
+  <Item id="scenario_independent">
+  ## Scenario 2: Four Independent Projects (No Dependencies)
+
+  **Status date: end of week 12.** All projects start at week 0 and run in parallel.
+
+  | Project | Planned weeks | Budget (BAC, USD) | Actual % | Earned weeks | EV (USD) |
+  |---|---|---|---|---|---|
+  | P1: CRM Upgrade | 20 | 400k | 50% | 10.0 | 200k |
+  | P2: Office Relocation | 15 | 300k | 80% | 12.0 | 240k |
+  | P3: Training Program | 10 | 150k | 30% | 3.0 | 45k |
+  | P4: ERP Rollout | 25 | 650k | 60% | 15.0 | 390k |
+  | Total | 70 | 1,500k | n/a | 40.0 | 875k |
+
+  Program duration = longest project = 25 weeks (P4). With no dependencies there is no inter-project critical path. Each project's schedule drives only its own finish date.
+
+  **Duration-weighted:** 40 / 70 = **57.1%**. **Cost-weighted:** 875 / 1,500 = **58.3%**. **Equal-weighted:** (50 + 80 + 30 + 60) / 4 = **55.0%**.
+
+  **Program-finish driver:** P4 sets the program end date and is 60% complete. P3 is past its planned 10-week finish at only 30% complete, so it needs a recovery plan.
+
+  </Item>
+
+  <Item id="method_comparison">
+  ## Alternatives That Handle Both Scenarios
+
+  **Earned Value Management (EVM):** program percent complete = total EV / total BAC. Because EV is additive, the method works the same with or without dependencies. It also adds SPI and CPI. Scenario 1 gives 49.6% with SPI 0.88. Scenario 2 gives 58.3%.
+
+  **Earned Schedule (ES):** ES = the time at which the current EV should have been earned, and SPI(t) = ES / AT. In Scenario 1, ES is about 12.9 weeks against AT = 15 weeks, so SPI(t) is about 0.86 and the forecast finish is about week 30. This time-based measure works for both scenarios.
+
+  **Weighted Milestone Method:** progress is credited only when weighted milestones are completed. It is objective, but progress moves in jumps and the method cannot forecast a finish date.
+
+  </Item>
+</Permutation>
+
+## References
+
+- Project Management Institute (2017). The Standard for Program Management, 4th ed. PMI.
+- Project Management Institute (2019). The Standard for Earned Value Management. PMI.
+- SAE/ANSI EIA-748 (2019). Earned Value Management Systems.
+- Lipke, W. (2003). Schedule is Different. The Measurable News, PMI College of Performance Management.
+- Fleming, Q. and Koppelman, J. (2010). Earned Value Project Management, 4th ed. PMI.
+- U.S. GAO (2015). Schedule Assessment Guide: Best Practices for Project Schedules (GAO-16-89G).
+
+## Live Roll-Up for the Selected Configuration
+
+- Scenario 1 program progress (selected weighting): **<Value expr="weighting_basis.s1_progress" format="0.0" />%**
+- Scenario 2 program progress (selected weighting): **<Value expr="weighting_basis.s2_progress" format="0.0" />%**
+- Accuracy score of the selected alternative method (1–5): **<Value expr="alternative_method.accuracy_score" format="0" />**
+- Combined data-collection effort index: **<Value expr="weighting_basis.data_effort + alternative_method.data_effort" format="0" />**
+
+<When expr="show_critical_path_index == true">
+The critical-path index is reported next to the weighted roll-up: 58.5% for Scenario 1 (path A→B→D) and 60% for P4, which drives the Scenario 2 program finish.
+</When>
+
+<When expr="show_critical_path_index == false">
+Only the weighted roll-up is reported. Track float on Scenario 1 Project C manually, because it is behind plan.
+</When>
+
+<When expr="alternative_method == evm">
+**Recommendation: EVM.** Report cost-weighted EV / BAC as the program percent complete. Pair it with critical-path analysis for dependent programs, because cost-based SPI tends toward 1.0 late in a project.
+</When>
+
+<When expr="alternative_method == earned_schedule">
+**Recommendation: Earned Schedule.** Report SPI(t) and time-based finish forecasts. In Scenario 1, SPI(t) is about 0.86, which projects a finish near week 30 instead of week 26.
+</When>
+
+<When expr="alternative_method == milestone_weighted">
+**Recommendation: Weighted Milestones.** Use them alongside the PMS, not as a replacement, because the method cannot represent dependencies.
+</When>
+
+## Reporting Cadence
+
+Status is collected every <Choice id="reporting_cadence_weeks" /> week(s). Cost-weighted roll-ups require a cadence of 2 weeks or less.
+
+<When expr="reporting_cadence_weeks <= 2">
+High-frequency reporting supports cost-loaded EV/ES tracking and catches float erosion on non-critical projects early.
+</When>
+
+<When expr="reporting_cadence_weeks > 2">
+Lower-frequency reporting reduces overhead and suits duration- or equal-weighted PMS roll-ups, but schedule slips are detected later.
+</When>
+
+<Constraint expr="weighting_basis == cost_weighted => reporting_cadence_weeks <= 2" />

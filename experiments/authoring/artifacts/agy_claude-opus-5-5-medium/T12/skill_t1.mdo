@@ -1,0 +1,361 @@
+---
+title: "Budgeted 5-Day Itinerary: Key West to Indiana ($2000)"
+version: "0.1.0"
+decisions:
+  outbound_transport:
+    label: "Outbound Transport (Key West to Indiana)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      flight: 65
+      self_drive: 35
+    rationale: "A connecting flight via MIA or ATL into IND saves about 14 hours. Self-driving roughly halves the transport cost."
+    options:
+      flight:
+        label: "Connecting Flight (EYW to IND)"
+        summary: "One-stop economy fare on March 10, 2022, landing at Indianapolis International."
+        details:
+          - "About 6 hours door to door, including the connection"
+          - "Lands at IND, so the itinerary starts in Indianapolis"
+        pros:
+          - "Leaves most of Day 1 free for sightseeing"
+        cons:
+          - "Rules out self-driving for every other leg (no mixing flights with self-drive)"
+        attributes:
+          cost_usd: 420
+          travel_hours: 6
+      self_drive:
+        label: "Self-Drive (US-1 / I-75 / I-65)"
+        summary: "About 1,350 miles by personal vehicle, priced on fuel."
+        details:
+          - "About 20 hours of driving, split across a long Day 1"
+        pros:
+          - "Cheapest way to reach Indiana, and a car is available for every later leg"
+        cons:
+          - "Uses up nearly all of Day 1 and requires driving home too"
+        attributes:
+          cost_usd: 210
+          travel_hours: 20
+  return_transport:
+    label: "Return Transport (Indiana to Key West)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      flight: 65
+      self_drive: 35
+    rationale: "The return leg has to use the same mode family as the outbound leg so there is no stranded car and no mixed modes."
+    options:
+      flight:
+        label: "Connecting Flight (IND to EYW)"
+        summary: "One-stop economy fare on March 14, 2022."
+        details:
+          - "About 6 hours door to door"
+        attributes:
+          cost_usd: 360
+          travel_hours: 6
+      self_drive:
+        label: "Self-Drive Home"
+        summary: "Drive the same vehicle back, about 1,350 miles."
+        details:
+          - "About 20 hours of driving on Day 5"
+        attributes:
+          cost_usd: 210
+          travel_hours: 20
+  partner_city:
+    label: "Second Indiana City"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      fort_wayne: 40
+      south_bend: 35
+      evansville: 25
+    rationale: "Indianapolis is fixed as the hub city. The second city decides the intercity distance and the local extras."
+    options:
+      fort_wayne:
+        label: "Fort Wayne"
+        summary: "About 125 miles northeast of Indianapolis via I-69."
+        details:
+          - "Science Central, Fort Wayne Children's Zoo, Botanical Conservatory"
+        attributes:
+          cost_usd: 30
+          distance_mi: 125
+      south_bend:
+        label: "South Bend"
+        summary: "About 145 miles north of Indianapolis via US-31."
+        details:
+          - "University of Notre Dame campus, Studebaker National Museum"
+        attributes:
+          cost_usd: 40
+          distance_mi: 145
+      evansville:
+        label: "Evansville"
+        summary: "About 170 miles southwest of Indianapolis via I-69."
+        details:
+          - "Ohio Riverfront, Mesker Park Zoo, Reitz Home Museum"
+        pros:
+          - "Lies on the southern approach for drivers coming up from Florida"
+        cons:
+          - "Taxis are impractical for the long intercity hop"
+        attributes:
+          cost_usd: 50
+          distance_mi: 170
+  intercity_transport:
+    label: "Intercity Transport (Indianapolis to Second City)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      taxi: 55
+      self_drive: 45
+    rationale: "Taxis work with flights. Self-driving is only allowed when the whole trip is driven."
+    options:
+      taxi:
+        label: "Taxi / Rideshare"
+        summary: "Point-to-point ride between the two Indiana cities."
+        details:
+          - "About 2-3 hours per transfer"
+        attributes:
+          cost_usd: 150
+          travel_hours: 3
+      self_drive:
+        label: "Self-Drive (Own Vehicle)"
+        summary: "Use the personal vehicle that was driven up from Key West."
+        details:
+          - "Fuel only, about 2-3 hours"
+        attributes:
+          cost_usd: 60
+          travel_hours: 3
+  lodging_tier:
+    label: "Accommodation Tier (4 Nights)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      budget: 30
+      midrange: 55
+      upscale: 15
+    rationale: "Lodging is the largest flexible cost. A midrange tier usually fits under the ceiling."
+    options:
+      budget:
+        label: "Budget Private Rooms"
+        summary: "Private rooms at about $70 per night."
+        details:
+          - "Two nights in Indianapolis and two in the second city"
+        attributes:
+          cost_usd: 280
+          nightly_usd: 70
+      midrange:
+        label: "Midrange Hotels"
+        summary: "Entire apartments or 3-star hotels at about $130 per night."
+        attributes:
+          cost_usd: 520
+          nightly_usd: 130
+      upscale:
+        label: "Upscale Hotels"
+        summary: "Downtown 4-star properties at about $220 per night."
+        pros:
+          - "Central locations cut down on local transit"
+        cons:
+          - "Takes up nearly half of the total budget"
+        attributes:
+          cost_usd: 880
+          nightly_usd: 220
+  dining_package:
+    label: "Daily Dining Package (5 Days)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      street_casual: 30
+      local_mix: 50
+      fine_dining: 20
+    options:
+      street_casual:
+        label: "Casual and Street Food"
+        summary: "About $30 per day across breakfast, lunch, and dinner."
+        attributes:
+          cost_usd: 150
+      local_mix:
+        label: "Local Restaurant Mix"
+        summary: "About $60 per day at sit-down restaurants with local cuisine."
+        attributes:
+          cost_usd: 300
+      fine_dining:
+        label: "Fine Dining Evenings"
+        summary: "About $120 per day, including tasting-menu dinners."
+        attributes:
+          cost_usd: 600
+  activity_package:
+    label: "Attraction and Activity Package"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      free_parks: 25
+      museums: 55
+      premium_tours: 20
+    options:
+      free_parks:
+        label: "Free Parks and Landmarks"
+        summary: "White River State Park, Monument Circle, riverfront walks."
+        attributes:
+          cost_usd: 0
+      museums:
+        label: "Museum Pass Bundle"
+        summary: "Children's Museum of Indianapolis, Eiteljorg, plus one museum in the second city."
+        attributes:
+          cost_usd: 120
+      premium_tours:
+        label: "Premium Guided Tours"
+        summary: "Indianapolis Motor Speedway grounds tour, guided city tours, and ticketed events."
+        attributes:
+          cost_usd: 300
+  daily_misc:
+    label: "Daily Incidentals Allowance (USD/day)"
+    type: number
+    status: open
+    selected: null
+    values: [20, 40, 60]
+    rationale: "Covers local transit, parking, and souvenirs over 5 days, so the cost is value x 5."
+    attributes:
+      cost_usd: 5
+  travel_insurance:
+    label: "Trip Insurance"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 40
+      false: 60
+    options:
+      true:
+        summary: "Covers cancellation and interruption for the 5-day trip."
+        attributes:
+          cost_usd: 60
+      false:
+        summary: "Travel uninsured."
+        attributes:
+          cost_usd: 0
+  visit_order:
+    label: "City Visit Sequence"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      indianapolis:
+        label: "Indianapolis"
+        summary: "State capital and hub city, about 2 nights."
+        attributes:
+          cost_usd: 0
+      partner_city:
+        label: "Second Indiana City"
+        summary: "The selected second city, about 2 nights."
+        attributes:
+          cost_usd: 0
+    confidence:
+      - order: [indianapolis, partner_city]
+        weight: 70
+      - order: [partner_city, indianapolis]
+        weight: 30
+constraints:
+  - "sum(cost_usd) <= 2000"
+  - "outbound_transport == self_drive <=> return_transport == self_drive"
+  - "outbound_transport == flight => intercity_transport != self_drive"
+  - "return_transport == flight => intercity_transport != self_drive"
+  - "partner_city == evansville => intercity_transport == self_drive"
+  - "outbound_transport == flight => visit_order.indianapolis before visit_order.partner_city"
+  - "outbound_transport == self_drive && partner_city == evansville => visit_order.partner_city before visit_order.indianapolis"
+  - "lodging_tier == upscale => dining_package != street_casual"
+  - "activity_package == premium_tours => travel_insurance == true"
+---
+
+# Budgeted 5-Day Itinerary: Key West to Indiana ($2000)
+
+**Traveler:** 1 person · **Dates:** March 10–14, 2022 · **Origin:** Key West, FL · **Destinations:** Indianapolis + <Decision id="partner_city" /> · **Budget ceiling:** $2,000
+
+## 1. Budget Envelope
+
+Projected total spend: <Value expr="sum(cost_usd)" format="$0.00" />, which must stay at or below $2,000.
+
+<Constraint expr="sum(cost_usd) <= 2000" />
+
+| Line item | Choice | Cost |
+|---|---|---|
+| Outbound | <Decision id="outbound_transport" /> | <Value expr="outbound_transport.cost_usd" format="$0.00" /> |
+| Intercity | <Decision id="intercity_transport" /> | <Value expr="intercity_transport.cost_usd" format="$0.00" /> |
+| Return | <Decision id="return_transport" /> | <Value expr="return_transport.cost_usd" format="$0.00" /> |
+| Second-city extras | <Decision id="partner_city" /> | <Value expr="partner_city.cost_usd" format="$0.00" /> |
+| Lodging | <Decision id="lodging_tier" /> | <Value expr="lodging_tier.cost_usd" format="$0.00" /> |
+| Dining | <Decision id="dining_package" /> | <Value expr="dining_package.cost_usd" format="$0.00" /> |
+| Activities | <Decision id="activity_package" /> | <Value expr="activity_package.cost_usd" format="$0.00" /> |
+| Incidentals | <Decision id="daily_misc" /> per day | <Value expr="daily_misc * 5" format="$0.00" /> |
+| Insurance | <Decision id="travel_insurance" /> | <Value expr="travel_insurance.cost_usd" format="$0.00" /> |
+
+Total transport time: <Value expr="outbound_transport.travel_hours + intercity_transport.travel_hours + return_transport.travel_hours" format="0" /> hours.
+
+## 2. Transport Policy
+
+You can't mix flights and self-driving on the same trip. If you drive up, you drive home. If you fly any leg, the Indiana transfer goes by taxi.
+
+<When expr="outbound_transport == flight">
+- **Flight itinerary:** Depart EYW on the morning of March 10, connect through MIA or ATL, and land at IND in the afternoon. The trip starts in Indianapolis. Return on March 14 from IND to EYW. Move between cities by taxi.
+</When>
+
+<When expr="outbound_transport == self_drive">
+- **Road-trip itinerary:** Leave Key West before dawn on March 10 and drive about 1,350 miles via US-1, I-75, and I-65 (or I-69). Plan for roughly 20 hours behind the wheel, so start early and take rest stops. The same car brings you home on March 14.
+</When>
+
+<When expr="partner_city == evansville">
+- **Evansville routing:** The 170-mile hop is too far for a taxi, so it needs your own vehicle. Drivers coming from the south reach Evansville first.
+</When>
+
+<When expr="partner_city != evansville">
+- **Northern routing:** <Choice id="partner_city" /> sits north or northeast of Indianapolis, so a taxi or a short drive covers the transfer.
+</When>
+
+## 3. Day-by-Day Sequence
+
+Order of stops: <Choice id="visit_order" />
+
+**Day 1 (Mar 10):** Travel from Key West to the first city and check in.
+
+<Permutation id="visit_order">
+  <Item id="indianapolis">
+  ### Indianapolis Stay (2 nights)
+  Monument Circle, the Canal Walk, and White River State Park. <When expr="activity_package == museums">Visit the Children's Museum of Indianapolis and the Eiteljorg Museum.</When><When expr="activity_package == premium_tours">Take the Indianapolis Motor Speedway grounds tour and a guided downtown tour.</When>
+  </Item>
+
+**Transfer day (Day 3, Mar 12):** Move between cities by <Choice id="intercity_transport" />.
+
+  <Item id="partner_city">
+  ### <Choice id="partner_city" /> Stay (2 nights)
+  <When expr="partner_city == fort_wayne">Science Central, the Botanical Conservatory, and Promenade Park.</When><When expr="partner_city == south_bend">The Notre Dame campus and Grotto, plus the Studebaker National Museum.</When><When expr="partner_city == evansville">The Ohio Riverfront, Mesker Park Zoo, and the Reitz Home Museum.</When>
+  </Item>
+</Permutation>
+
+**Day 5 (Mar 14):** Check out and go home to Key West by <Choice id="return_transport" />.
+
+## 4. Lodging & Dining
+
+All 4 nights are booked at the <Choice id="lodging_tier" /> tier. Meals follow the <Choice id="dining_package" /> plan.
+
+<When expr="lodging_tier == upscale">
+- **Upscale guardrail:** Upscale lodging is paired with sit-down dining, not street-food plans, so the trip stays consistent.
+</When>
+
+<When expr="lodging_tier == budget">
+- **Budget lodging:** Pick private rooms with good reviews close to transit. This frees up money for activities.
+</When>
+
+## 5. Risk Coverage
+
+<When expr="travel_insurance == true">
+- **Insured:** Cancellation and interruption cover ($60) protects prepaid tours and lodging. It's required whenever premium tours are booked.
+</When>
+
+<When expr="travel_insurance == false">
+- **Uninsured:** Book refundable lodging where you can to limit losses if a March weather delay hits.
+</When>

@@ -1,0 +1,184 @@
+---
+title: "THEMAS Building Thermal and Energy Management Architecture"
+version: "0.1.0"
+decisions:
+  control_strategy:
+    label: "Zone Control Strategy"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      pid_feedback: 50
+      mpc_scheduling: 35
+      rule_hysteresis: 15
+    rationale: "PID feedback balances 18% energy savings with OpenADR demand-response compatibility across mid-to-large zone counts."
+    options:
+      rule_hysteresis:
+        label: "Rule-Based Hysteresis"
+        summary: "Dead-band thermostat thresholds with minimal controller compute."
+        pros:
+          - "Lowest recurring control cost ($90/mo) and 10 W power draw"
+        cons:
+          - "Limited to 8% energy savings and incompatible with utility demand-response signaling"
+        attributes:
+          cost_usd: 90
+          power_w: 10
+          savings_pct: 8
+      pid_feedback:
+        label: "PID Feedback"
+        summary: "Continuous proportional-integral-derivative feedback loop per thermal zone."
+        pros:
+          - "Delivers 18% energy savings with steady thermal tracking and OpenADR support"
+        cons:
+          - "Moderate compute load (18 W) and $210/mo software cost"
+        attributes:
+          cost_usd: 210
+          power_w: 18
+          savings_pct: 18
+      mpc_scheduling:
+        label: "Model-Predictive Scheduling"
+        summary: "Weather- and occupancy-aware horizon optimization backed by historical telemetry."
+        pros:
+          - "Achieves 31% HVAC energy savings via predictive thermal pre-conditioning"
+        cons:
+          - "Draws 42 W at $380/mo and requires hardware manual override switches"
+        attributes:
+          cost_usd: 380
+          power_w: 42
+          savings_pct: 31
+  manual_override:
+    label: "Local Manual Override Switches"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 65
+      false: 35
+    rationale: "Wall-mounted hardware bypasses give facility staff direct damper and heater control and are mandatory for model-predictive scheduling."
+    options:
+      true:
+        summary: "Install hardware wall bypasses allowing facility staff to take direct HVAC control."
+        pros:
+          - "Provides physical fail-safe takeover required for model-predictive scheduling"
+        cons:
+          - "Adds $95/mo and 4 W to controller overhead"
+        attributes:
+          cost_usd: 95
+          power_w: 4
+      false:
+        summary: "Rely on supervisory controller actuation without local wall bypass switches."
+        details:
+          - "Contributes $0/mo and 0 W while restricting control to hysteresis or PID loops"
+        attributes:
+          cost_usd: 0
+          power_w: 0
+  grid_link:
+    label: "Demand-Response Utility Grid Link"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 60
+      false: 40
+    rationale: "Automated OpenADR signaling coordinates curtailment during utility peak-pricing events when paired with PID or predictive control."
+    options:
+      true:
+        summary: "Enable automated OpenADR utility signaling for peak-demand curtailment events."
+        pros:
+          - "Automates utility peak-pricing dispatch without manual operator intervention"
+        cons:
+          - "Adds $110/mo and 6 W and cannot pair with rule-based hysteresis"
+        attributes:
+          cost_usd: 110
+          power_w: 6
+      false:
+        summary: "Trigger peak-load curtailment exclusively from local building meter thresholds."
+        details:
+          - "Contributes $0/mo and 0 W and remains compatible with all zone control modes"
+        attributes:
+          cost_usd: 0
+          power_w: 0
+  co2_sensors:
+    label: "Occupancy & CO2 Multi-Sensor Upgrade"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      false: 55
+      true: 45
+    rationale: "Presence and indoor air-quality sensing enables adaptive ventilation when budget and power envelopes leave sufficient zone headroom."
+    options:
+      true:
+        summary: "Add presence and CO2 multi-sensor telemetry to every monitored zone."
+        pros:
+          - "Supports adaptive ventilation and occupancy-aware perimeter heating management"
+        cons:
+          - "Adds $130/mo and 9 W across the controller bus"
+        attributes:
+          cost_usd: 130
+          power_w: 9
+      false:
+        summary: "Deploy standard dry-bulb temperature sensing only across all zones."
+        details:
+          - "Contributes $0/mo and 0 W, preserving budget for up to 32 thermal zones"
+        attributes:
+          cost_usd: 0
+          power_w: 0
+  thermal_zones:
+    label: "Monitored Thermal Zones"
+    type: integer
+    status: open
+    selected: null
+    min: 4
+    max: 32
+    step: 4
+    rationale: "Independently metered HVAC zones scale in increments of 4 at $15/mo and 2 W per zone."
+    attributes:
+      cost_usd: 15
+      power_w: 2
+constraints:
+  - "control_strategy == mpc_scheduling => manual_override == true"
+  - "grid_link == true => control_strategy != rule_hysteresis"
+  - "sum(cost_usd) + 580 <= 1250"
+  - "sum(power_w) + 63 <= 140"
+---
+
+# Building Thermal and Energy Management System (THEMAS)
+
+## 1. Baseline Infrastructure & Core Sizing
+
+THEMAS regulates room temperatures, HVAC dampers, perimeter heating, and peak-demand load curtailment across <Decision id="thermal_zones" /> independently metered zones. To eliminate wireless sensor battery constraints and support high-density telemetry, the field layer standardizes on a wired **BACnet/IP** Ethernet backbone ($420/month, 35 W, 40 ms latency) sampled at a fixed 10-second polling interval ($0/month, 0 W). Operational history is archived on a dedicated **On-Premises Time-Series Server** ($160/month, 28 W, 365-day retention), establishing a fixed $580/month and 63 W platform baseline that satisfies storage prerequisites for both predictive control and large zone counts.
+
+<When expr="thermal_zones >= 24">
+Large-scale deployments of 24 to 32 zones consume $360 to $480/month and 48 to 64 W in zone metering alone, relying on the 365-day local historian because embedded SD ring buffers are prohibited at this scale.
+</When>
+
+## 2. Zone Control & Optional Capabilities
+
+Thermal actuation across all zones uses <Decision id="control_strategy" />, paired with <Decision id="manual_override" /> for facility wall-bypass takeover, <Decision id="grid_link" /> for utility curtailment dispatch, and <Decision id="co2_sensors" /> for indoor air-quality monitoring.
+
+<When expr="control_strategy == rule_hysteresis">
+**Rule-Based Hysteresis** applies dead-band thermostat thresholds yielding 8% HVAC energy savings at minimal compute load, but cannot participate in automated utility grid bidding.
+</When>
+
+<When expr="control_strategy == pid_feedback">
+**PID Feedback** runs continuous proportional-integral-derivative loops per zone, achieving 18% energy savings with steady setpoint tracking and full OpenADR compatibility.
+</When>
+
+<When expr="control_strategy == mpc_scheduling">
+**Model-Predictive Scheduling** optimizes multi-hour weather and occupancy horizons for 31% energy savings, enforcing physical manual override switches as a mandatory safety interlock.
+</When>
+
+<When expr="grid_link == true">
+With automated OpenADR signaling active, utility peak-pricing events trigger coordinated zone setpoint relaxation alongside staged electrical curtailment.
+</When>
+
+<When expr="co2_sensors == true">
+Zone-level occupancy and CO2 telemetry modulates outdoor air dampers for adaptive ventilation and occupancy-aware perimeter heating setbacks.
+</When>
+
+## 3. Peak-Load Shedding & Resource Envelope
+
+During utility peak-demand events, the controller sheds non-critical loads in a fixed four-stage sequence that preserves IT thermal safety under every sensor configuration: (1) **Lobby & Common Lighting**, (2) **Auxiliary Perimeter Heating**, (3) **Conference Room HVAC**, and (4) **Server Closet Cooling**.
+
+Across all active selections and baseline infrastructure, projected operating expenditure is <Value expr="sum(cost_usd) + 580" /> USD/month (ceiling: $1,250/month), or <Value expr="(sum(cost_usd) + 580) / thermal_zones" format="$0.00" /> per monitored zone, with a total controller and bus power draw of <Value expr="sum(power_w) + 63" /> W (envelope: 140 W).

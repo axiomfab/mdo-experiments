@@ -1,0 +1,231 @@
+---
+title: "Mobile Device Hardware BOM (MobilePhone_4)"
+version: "0.1.0"
+decisions:
+  battery_pack:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: li_ion_1400
+    confidence:
+      li_ion_1150: 15
+      li_ion_1400: 55
+      li_poly_1800: 30
+    rationale: "The 1400 mAh pack satisfies upstream LTE requirements without the cost overhead of the 1800 mAh cell."
+    options:
+      li_ion_1150:
+        label: "Li-Ion 1150 mAh"
+        summary: "Compact entry battery cell for low-power base builds."
+        pros:
+          - "Lowest BOM cost (+10 USD)"
+        cons:
+          - "Insufficient peak current for LTE Cellular Radio or Quad-Core Processor"
+        attributes:
+          cost: 10
+          battery: 60
+          productivity: 0
+          security: 0
+      li_ion_1400:
+        label: "Li-Ion 1400 mAh"
+        summary: "Standard battery pack required by upstream MobilePhone_4 for LTE operation."
+        pros:
+          - "Balances cost (+15 USD) with LTE and moderate Quad-Core compatibility"
+        cons:
+          - "Tight battery-life margin when combining Quad-Core with high-drain panels"
+        attributes:
+          cost: 15
+          battery: 70
+          productivity: 0
+          security: 0
+      li_poly_1800:
+        label: "Li-Polymer 1800 mAh"
+        summary: "Extended high-density cell for demanding compute and display tiers."
+        pros:
+          - "Highest battery-life score (+85) supporting all compute and display combinations"
+        cons:
+          - "Highest battery BOM cost (+26 USD)"
+        attributes:
+          cost: 26
+          battery: 85
+          productivity: 0
+          security: 0
+  display_tier:
+    label: "Display & Chassis Tier"
+    type: select
+    status: open
+    selected: hd_ips
+    confidence:
+      compact_lcd: 25
+      hd_ips: 45
+      low_power_oled: 30
+    rationale: "HD IPS balances productivity gains against the $235 BOM ceiling."
+    options:
+      compact_lcd:
+        label: "Compact LCD"
+        summary: "Entry-level TFT panel with minimal cost and backlight draw."
+        pros:
+          - "Lowest display cost (+18 USD) and lowest display power draw (-4)"
+        cons:
+          - "Modest productivity score (+6)"
+        attributes:
+          cost: 18
+          battery: -4
+          productivity: 6
+          security: 0
+      hd_ips:
+        label: "HD IPS Panel"
+        summary: "High-brightness wide-angle LCD suited for mainstream productivity."
+        pros:
+          - "Strong productivity (+16) at mid-tier cost (+32 USD)"
+        cons:
+          - "Highest display backlight drain (-9 battery)"
+        attributes:
+          cost: 32
+          battery: -9
+          productivity: 16
+          security: 0
+      low_power_oled:
+        label: "Low-Power OLED"
+        summary: "Active-matrix OLED with integrated privacy-filter polarization."
+        pros:
+          - "Top display productivity (+22) and privacy-filter security boost (+4)"
+        cons:
+          - "Highest panel cost (+46 USD) and requires at least 4 GB of system RAM"
+        attributes:
+          cost: 46
+          battery: -6
+          productivity: 22
+          security: 4
+  lte_radio:
+    label: "LTE Cellular Radio"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 65
+      false: 35
+    rationale: "LTE provides substantial broadband productivity for a small BOM increment."
+    options:
+      true:
+        summary: "Enables high-speed 4G LTE broadband alongside the mandatory GSM modem."
+        pros:
+          - "Adds +16 productivity for only +3 USD BOM cost"
+        cons:
+          - "Requires a 1400 mAh or larger battery and incurs -3 security"
+        attributes:
+          cost: 3
+          battery: -1
+          productivity: 16
+          security: -3
+      false:
+        summary: "Omits 4G LTE hardware, relying on GSM and WiFi connectivity."
+        details:
+          - "Zero incremental cost, battery draw, or RF attack surface"
+        attributes:
+          cost: 0
+          battery: 0
+          productivity: 0
+          security: 0
+  quad_core:
+    label: "Quad-Core Processor"
+    type: boolean
+    status: open
+    selected: false
+    confidence:
+      true: 35
+      false: 65
+    rationale: "Defaulting off preserves BOM and battery headroom unless heavy compute is required."
+    options:
+      true:
+        summary: "High-throughput Quad-Core SoC for compute-intensive workloads."
+        pros:
+          - "Largest single productivity gain (+30)"
+        cons:
+          - "Adds +25 USD cost, -10 battery draw, and requires at least 4 GB RAM and 1400 mAh battery"
+        attributes:
+          cost: 25
+          battery: -10
+          productivity: 30
+          security: 0
+      false:
+        summary: "Standard baseline application processor without Quad-Core upgrade."
+        details:
+          - "Preserves battery headroom and keeps BOM cost well below ceiling"
+        attributes:
+          cost: 0
+          battery: 0
+          productivity: 0
+          security: 0
+  ram_gb:
+    label: "System RAM (GB)"
+    type: integer
+    status: open
+    selected: 4
+    values: [2, 4, 6, 8]
+    rationale: "4 GB satisfies Quad-Core and OLED framebuffer floors while controlling LPDDR cost."
+    attributes:
+      cost: 4
+      battery: -1
+      productivity: 5
+      security: 0
+constraints:
+  - "sum(cost) + 127 <= 235"
+  - "sum(battery) - 15 >= 35"
+  - "(lte_radio == true || quad_core == true) => battery_pack != li_ion_1150"
+  - "(quad_core == true || display_tier == low_power_oled) => ram_gb >= 4"
+---
+
+# Mobile Device Hardware BOM Specification
+
+This hardware Bill of Materials (BOM) defines the core configurable subsystems for the `MobilePhone_4` handset platform. Every configuration balances four quantitative targets: total BOM cost (ceiling \$235), net battery-life score (minimum 35), productivity score (minimum 55), and security score (minimum 10).
+
+## Fixed Platform Baseline
+
+Every handset includes the mandatory Base Connectivity (+101 USD, -12 battery, +14 productivity, +43 security) and GSM Modem (+1 USD, -2 battery, +2 productivity, -10 security). To keep this compact specification focused on core power, display, and compute trade-offs, three secondary modules are fixed: **Bluetooth 4.0** (+2 USD, -1 battery, +16 productivity, -2 security), **WiFi Radio** (+20 USD, -10 battery, +20 productivity, -15 security), and **USB Interface** (+3 USD, +10 battery, +20 productivity, 0 security). Together, these establish a fixed baseline of **\$127** cost, **-15** battery, **+72** productivity, and **+16** security—automatically satisfying wireless security compliance as well as the productivity and security floors.
+
+## Configurable Hardware Subsystems
+
+The handset pairs <Decision id="battery_pack" /> with <Decision id="display_tier" /> and <Decision id="ram_gb" /> GB of LPDDR memory, plus optional <Decision id="lte_radio" /> and <Decision id="quad_core" /> upgrades.
+
+<When expr="battery_pack == li_ion_1150">
+- **Entry Power Envelope:** The 1150 mAh Li-Ion cell restricts peak current draw, precluding both LTE broadband and the Quad-Core SoC while limiting high-drain display and memory pairings.
+
+</When>
+
+<When expr="battery_pack == li_ion_1400">
+- **Standard Power Envelope:** The 1400 mAh Li-Ion pack unlocks LTE cellular broadband and moderate Quad-Core configurations while maintaining a compact chassis footprint.
+
+</When>
+
+<When expr="battery_pack == li_poly_1800">
+- **Extended Power Envelope:** The 1800 mAh Li-Polymer cell eliminates battery-life bottlenecks across all display and compute tiers, leaving BOM cost as the binding limit.
+
+</When>
+
+<When expr="display_tier == low_power_oled">
+- **OLED Framebuffer & Privacy:** The active-matrix OLED panel integrates privacy-filter polarization (+4 security) and requires at least 4 GB of system RAM for framebuffer bandwidth.
+
+</When>
+
+<When expr="lte_radio == true">
+- **LTE Broadband Integration:** Enabling the 4G LTE radio adds +16 productivity at a -3 security penalty and requires at least a 1400 mAh battery pack.
+
+</When>
+
+<When expr="quad_core == true">
+- **Quad-Core Compute Profile:** Enabling the Quad-Core SoC boosts productivity by +30 but draws -10 battery score, requiring at least 4 GB of RAM and a 1400 mAh or larger battery.
+
+</When>
+
+## Live Platform Metrics
+
+| Metric | Current / Feasible Value | Hard Requirement |
+| :--- | :---: | :---: |
+| Total BOM Cost | <Value expr="sum(cost) + 127" format="$0.00" /> | `<= $235` |
+| Net Battery-Life Score | <Value expr="sum(battery) - 15" /> | `>= 35` |
+| Productivity Score | <Value expr="sum(productivity) + 72" /> | `>= 55` |
+| Security Score | <Value expr="sum(security) + 16" /> | `>= 10` |
+
+## Cold-Boot POST Bring-Up Sequence
+
+Firmware executes a fixed four-stage Power-On Self-Test order: (1) Power Management IC (PMIC) rail stabilization, (2) Baseband & RF calibration, (3) Application Processor & RAM training, and (4) Display & Touch controller initialization. This sequence satisfies all power-before-compute, compute-before-display, and LTE RF rail precedence rules.

@@ -1,0 +1,383 @@
+---
+title: "Mobile Device Hardware BOM (Battery, Security, Productivity, Cost)"
+version: "0.1.0"
+decisions:
+  bluetooth:
+    label: "Bluetooth Radio"
+    type: select
+    status: locked
+    selected: bt_20_edr
+    confidence:
+      bt_20_edr: 15
+      bt_21_edr: 35
+      bt_40_le: 50
+    rationale: "Bluetooth 4.0 LE minimizes standby battery drain and eliminates legacy pairing weaknesses."
+    options:
+      bt_20_edr:
+        label: "Bluetooth 2.0 + EDR"
+        summary: "Legacy classic radio with minimal BOM cost and basic data rate."
+        details:
+          - "Supports SPP and A2DP profiles without low-energy advertising"
+        cons:
+          - "Higher continuous draw and weaker legacy PIN pairing security"
+        attributes:
+          batterylife: -4
+          productivity: 1
+          security: -15
+          cost: 1
+      bt_21_edr:
+        label: "Bluetooth 2.1 + EDR"
+        summary: "Secure Simple Pairing classic radio with improved throughput."
+        details:
+          - "Adds Secure Simple Pairing (SSP) and extended inquiry response"
+        pros:
+          - "Better peripheral pairing ergonomics than 2.0 + EDR"
+        cons:
+          - "Lacks BLE GATT low-power duty cycling"
+        attributes:
+          batterylife: -2
+          productivity: 4
+          security: -8
+          cost: 4
+      bt_40_le:
+        label: "Bluetooth 4.0 LE"
+        summary: "Dual-mode classic and Low Energy radio with AES-CCM link encryption."
+        details:
+          - "Supports both classic audio profiles and low-power GATT sensors"
+        pros:
+          - "Lowest battery impact and positive security posture"
+        cons:
+          - "Highest transceiver BOM cost in the Bluetooth tier"
+        attributes:
+          batterylife: -1
+          productivity: 6
+          security: 2
+          cost: 9
+  wifi_radio:
+    label: "WiFi Subsystem"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      wifi_g: 15
+      wifi_n: 55
+      wifi_ac: 30
+    rationale: "802.11n dual-band balances productivity gains against battery draw and BOM cost."
+    options:
+      wifi_g:
+        label: "802.11g Single-Band"
+        summary: "2.4 GHz baseline WiFi radio for low-cost configurations."
+        details:
+          - "54 Mbps PHY rate with WPA2-PSK support"
+          - "Fallback risk: 2.4 GHz co-channel interference degrades throughput in dense offices and triggers cellular data offload"
+        pros:
+          - "Lowest WiFi power draw and BOM cost"
+        cons:
+          - "Congested 2.4 GHz spectrum limits enterprise productivity"
+        attributes:
+          batterylife: -8
+          productivity: 10
+          security: 5
+          cost: 12
+      wifi_n:
+        label: "802.11n Dual-Band"
+        summary: "2.4/5 GHz single-stream WiFi with WPA2-Enterprise support."
+        details:
+          - "150 Mbps PHY rate with 5 GHz channel offload"
+          - "Operational fallback: automatically steps down to 2.4 GHz 802.11g/n rates when 5 GHz coverage attenuates"
+        pros:
+          - "Balanced throughput, security, and power efficiency"
+        attributes:
+          batterylife: -12
+          productivity: 18
+          security: 12
+          cost: 22
+      wifi_ac:
+        label: "802.11ac MIMO"
+        summary: "High-throughput 5 GHz MIMO WiFi with hardware cryptographic offload."
+        details:
+          - "Up to 867 Mbps PHY rate with 2x2 spatial streams"
+          - "Operational fallback: drops from 2x2 MIMO to 1x1 802.11n/a under thermal throttling or weak 5 GHz RSSI"
+        pros:
+          - "Highest productivity and enterprise wireless security"
+        cons:
+          - "Highest active radio power draw and requires at least 8 GB RAM"
+        attributes:
+          batterylife: -16
+          productivity: 26
+          security: 18
+          cost: 34
+  display_panel:
+    label: "Display Panel"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      lcd_qhd: 20
+      oled_fhd: 55
+      amoled_qhd: 25
+    rationale: "5.5-inch OLED FHD delivers strong productivity per watt without forcing the largest battery."
+    options:
+      lcd_qhd:
+        label: "5.0-inch LCD qHD"
+        summary: "Entry-level IPS LCD panel with modest resolution and BOM cost."
+        details:
+          - "960x540 resolution with constant LED backlight"
+        pros:
+          - "Lowest display BOM cost"
+        cons:
+          - "Lower screen density limits document and multitasking productivity"
+        attributes:
+          batterylife: -14
+          productivity: 12
+          security: 0
+          cost: 28
+      oled_fhd:
+        label: "5.5-inch OLED FHD"
+        summary: "Full HD OLED panel with per-pixel power gating."
+        details:
+          - "1920x1080 resolution with dark-mode power savings"
+        pros:
+          - "Best battery efficiency among all display options"
+        attributes:
+          batterylife: -10
+          productivity: 22
+          security: 0
+          cost: 48
+      amoled_qhd:
+        label: "6.0-inch AMOLED QHD"
+        summary: "Large high-DPI Quad HD AMOLED panel for maximum workspace."
+        details:
+          - "2560x1440 resolution with wide color gamut"
+        pros:
+          - "Maximum productivity score for split-screen workflows"
+        cons:
+          - "Highest display cost and battery drain; incompatible with 2200 mAh pack"
+        attributes:
+          batterylife: -18
+          productivity: 30
+          security: 0
+          cost: 68
+  battery_pack:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      li_ion_2200: 15
+      li_ion_3200: 50
+      li_po_4500: 35
+    rationale: "3200 mAh covers most display and radio combinations within the BOM budget."
+    options:
+      li_ion_2200:
+        label: "2200 mAh Compact Pack"
+        summary: "Lightweight entry battery pack for low-drain configurations."
+        details:
+          - "8.4 Wh nominal energy capacity"
+        pros:
+          - "Lowest battery BOM cost"
+        cons:
+          - "Insufficient headroom for QHD AMOLED or high-drain radio stacks"
+        attributes:
+          batterylife: 32
+          productivity: 0
+          security: 0
+          cost: 15
+      li_ion_3200:
+        label: "3200 mAh Standard Pack"
+        summary: "Mainstream lithium-ion pack for full-day mixed usage."
+        details:
+          - "12.2 Wh nominal energy capacity"
+        pros:
+          - "Balanced capacity and cost across mid-tier configurations"
+        attributes:
+          batterylife: 46
+          productivity: 0
+          security: 0
+          cost: 26
+      li_po_4500:
+        label: "4500 mAh High-Density Pack"
+        summary: "Extended-endurance lithium-polymer pack for power-heavy builds."
+        details:
+          - "17.1 Wh nominal energy capacity"
+        pros:
+          - "Supports simultaneous MIMO WiFi, QHD AMOLED, and discrete security"
+        cons:
+          - "Highest battery BOM cost"
+        attributes:
+          batterylife: 64
+          productivity: 0
+          security: 0
+          cost: 42
+  security_enclave:
+    label: "Security Module"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      sw_keystore: 15
+      tee_trustzone: 55
+      discrete_se: 30
+    rationale: "Hardware TEE TrustZone provides strong key isolation without discrete silicon cost."
+    options:
+      sw_keystore:
+        label: "Software Keystore"
+        summary: "OS-managed encrypted key storage without hardware isolation."
+        details:
+          - "Uses kernel-space keyrings and software AES"
+        pros:
+          - "Minimal cost and negligible power draw"
+        cons:
+          - "Incompatible with hardware NFC credential flows"
+        attributes:
+          batterylife: -1
+          productivity: 2
+          security: 15
+          cost: 2
+      tee_trustzone:
+        label: "Hardware TEE TrustZone"
+        summary: "SoC-integrated Trusted Execution Environment for isolated key operations."
+        details:
+          - "Hardware-backed attestation and biometric template protection"
+        pros:
+          - "Strong security-per-dollar ratio"
+        attributes:
+          batterylife: -3
+          productivity: 5
+          security: 38
+          cost: 14
+      discrete_se:
+        label: "Discrete Secure Element"
+        summary: "Dedicated tamper-resistant Common Criteria EAL6+ security chip."
+        details:
+          - "Isolated cryptographic co-processor with physical side-channel resistance"
+        pros:
+          - "Highest security rating for regulated enterprise deployments"
+        cons:
+          - "Adds dedicated silicon BOM cost and board area"
+        attributes:
+          batterylife: -4
+          productivity: 6
+          security: 58
+          cost: 28
+  nfc_controller:
+    label: "NFC Controller"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 60
+      false: 40
+    rationale: "Enables tap-to-pay and hardware badge authentication when paired with hardware security."
+    options:
+      true:
+        summary: "Include ISO 14443 NFC controller for contactless credentials and payments."
+        details:
+          - "Requires Hardware TEE TrustZone or Discrete Secure Element"
+        attributes:
+          batterylife: -2
+          productivity: 8
+          security: 6
+          cost: 7
+      false:
+        summary: "Omit NFC hardware to save standby power and BOM cost."
+        details:
+          - "No contactless payment or hardware badge tap support"
+        attributes:
+          batterylife: 0
+          productivity: 0
+          security: 0
+          cost: 0
+  ram_gb:
+    label: "System RAM (GB)"
+    type: integer
+    status: open
+    selected: null
+    min: 4
+    max: 16
+    step: 4
+    rationale: "Scales multitasking productivity and WiFi packet buffering at 4 USD per GB."
+    attributes:
+      batterylife: -1
+      productivity: 3
+      security: 1
+      cost: 4
+constraints:
+  - "sum(cost) <= 185"
+  - "sum(batterylife) >= 4"
+  - "sum(security) >= 20"
+  - "display_panel == amoled_qhd => battery_pack != li_ion_2200"
+  - "nfc_controller == true => security_enclave != sw_keystore"
+comments:
+  - id: "rev_r2_1"
+    target: "wifi_radio"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'wifi_radio' and reflect it in the body prose without modifying locked decision 'bluetooth'."
+---
+
+# Mobile Device Hardware BOM Specification
+
+This specification models the hardware bill-of-materials (BOM) and system sizing trade-offs for the mobile phone platform, extending the `MobilePhone_4.cfr` baseline connectivity subsystem (`cost = 101`, `productivity = 14`, `batterylife = -12`, `security = 43`).
+
+## System Totals & Budget Envelope
+
+| Metric | Live Computed Value | Hard Constraint |
+| --- | --- | --- |
+| **Total BOM Cost (`total_cost`)** | $<Value>101 + sum(cost)</Value> | $\le 286$ (`sum(cost) <= 185`) |
+| **Net Battery Score (`total_batterylife`)** | <Value>-12 + sum(batterylife)</Value> | $\ge -8$ (`sum(batterylife) >= 4`) |
+| **Total Productivity (`total_productivity`)** | <Value>14 + sum(productivity)</Value> | Unconstrained |
+| **Total Security (`total_security`)** | <Value>43 + sum(security)</Value> | $\ge 63$ (`sum(security) >= 20`) |
+
+## Connectivity & Wireless Subsystems
+
+The device pairs its base cellular connectivity module with <Decision id="bluetooth" /> and <Decision id="wifi_radio" />.
+
+<When expr="bluetooth == bt_20_edr">
+- **Bluetooth 2.0 + EDR:** Uses legacy PIN pairing (`security: -15`); compensate with stronger security enclave or WiFi security to meet the `sum(security) >= 20` floor.
+</When>
+<When expr="bluetooth == bt_21_edr">
+- **Bluetooth 2.1 + EDR:** Enables Secure Simple Pairing (`security: -8`) with moderate throughput (`productivity: 4`).
+</When>
+<When expr="bluetooth == bt_40_le">
+- **Bluetooth 4.0 LE:** Supports low-energy GATT peripherals with AES-CCM encryption (`security: 2`, `batterylife: -1`).
+</When>
+
+<When expr="wifi_radio == wifi_g">
+- **WiFi Operational Risk (802.11g Single-Band):** Operates solely in the congested 2.4 GHz band; co-channel interference in dense environments forces fallback to cellular data offload.
+</When>
+<When expr="wifi_radio == wifi_n">
+- **WiFi Fallback Behavior (802.11n Dual-Band):** Prioritizes 5 GHz channels for throughput and automatically steps down to 2.4 GHz 802.11g/n rates when 5 GHz coverage attenuates.
+</When>
+<When expr="wifi_radio == wifi_ac">
+- **WiFi Fallback Behavior (802.11ac MIMO):** Sustains 2x2 spatial streams at peak link quality and drops back to 1x1 802.11n/a under thermal throttling or weak 5 GHz RSSI.
+</When>
+
+<Constraint expr="wifi_radio == wifi_ac => ram_gb >= 8" />
+
+## Display, Memory & Battery Sizing
+
+Visual output is driven by <Decision id="display_panel" />, backed by <Decision id="ram_gb" /> GB of LPDDR memory and powered by <Decision id="battery_pack" />.
+
+<When expr="ram_gb >= 12">
+- **High-Memory Tier:** <Choice id="ram_gb" /> GB RAM supports heavy split-screen productivity (`+3` productivity/GB) and 802.11ac MIMO DMA rings, at `-1` battery and `+4` BOM cost per GB.
+</When>
+
+<When expr="battery_pack == li_po_4500">
+- **Extended Endurance Pack:** The 4500 mAh pack (`+64` battery) provides sufficient thermal and power headroom for QHD AMOLED and 802.11ac MIMO builds.
+</When>
+
+## Security Architecture & Contactless I/O
+
+Platform trust is anchored by <Decision id="security_enclave" />, with contactless capability governed by <Decision id="nfc_controller" />.
+
+<When expr="nfc_controller == true">
+- **NFC Enabled:** Hardware contactless payment and badge emulation require <Choice id="security_enclave" /> to provide hardware-backed key storage (Software Keystore is excluded).
+</When>
+<When expr="nfc_controller == false">
+- **NFC Omitted:** Eliminates contactless RF hardware (`cost: 0`, `batterylife: 0`), allowing Software Keystore if budget-constrained.
+</When>
+
+<When expr="security_enclave == discrete_se">
+- **Discrete Secure Element:** Adds Common Criteria EAL6+ tamper resistance (`security: 58`) for regulated enterprise deployments.
+</When>

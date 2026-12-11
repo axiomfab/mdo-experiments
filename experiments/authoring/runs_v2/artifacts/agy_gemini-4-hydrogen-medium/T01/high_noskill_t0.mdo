@@ -1,0 +1,387 @@
+---
+title: "THEMAS: Building Thermal and Energy Management System Architecture"
+version: "0.1.0"
+decisions:
+  sensor_bus:
+    label: "Sensor Bus Topology"
+    type: select
+    status: open
+    selected: modbus_rtu
+    rationale: "Selects the field-level communication backbone linking zone thermostats, dampers, and environmental sensors to the central controller."
+    confidence:
+      bacnet_ip: 0.35
+      modbus_rtu: 0.45
+      zigbee_mesh: 0.20
+    options:
+      bacnet_ip:
+        label: "BACnet/IP"
+        summary: "Ethernet-backed building automation backbone with high throughput and no battery limits."
+        pros:
+          - "Lowest polling latency (40 ms) across large zone counts."
+          - "No wireless battery maintenance or polling-rate restrictions."
+        cons:
+          - "Highest monthly operating cost ($420/mo) and controller power draw (35 W)."
+        attributes:
+          cost: 420
+          power: 35
+          latency_ms: 40
+      modbus_rtu:
+        label: "Modbus RTU"
+        summary: "RS-485 serial bus with rugged industrial cabling and moderate polling speed."
+        pros:
+          - "Balanced monthly cost ($240/mo) and deterministic wired reliability."
+          - "Supports fast 5 s and 10 s polling intervals up to 32 zones."
+        cons:
+          - "Moderate polling latency (120 ms) compared to Ethernet."
+        attributes:
+          cost: 240
+          power: 22
+          latency_ms: 120
+      zigbee_mesh:
+        label: "Wireless Zigbee Mesh"
+        summary: "Low-cost retrofit mesh with battery-powered room sensors."
+        pros:
+          - "Lowest monthly cost ($180/mo) and minimal controller power draw (8 W)."
+        cons:
+          - "Highest polling latency (250 ms)."
+          - "Restricted to >= 30 s polling intervals and <= 24 monitored zones."
+        attributes:
+          cost: 180
+          power: 8
+          latency_ms: 250
+
+  control_strategy:
+    label: "Zone Control Strategy"
+    type: select
+    status: open
+    selected: pid
+    rationale: "Determines how zone thermal setpoints and damper/heating actuators are regulated."
+    confidence:
+      hysteresis: 0.20
+      pid: 0.50
+      mpc: 0.30
+    options:
+      hysteresis:
+        label: "Rule-Based Hysteresis"
+        summary: "Dead-band thermostat thresholds with minimal compute overhead."
+        pros:
+          - "Lowest monthly cost ($90/mo) and compute power (10 W)."
+        cons:
+          - "Lowest energy savings (8%) and incompatible with Demand-Response Utility Grid Link."
+        attributes:
+          cost: 90
+          power: 10
+          energy_savings_pct: 8
+      pid:
+        label: "PID Feedback"
+        summary: "Continuous proportional-integral-derivative loop per zone for steady thermal tracking."
+        pros:
+          - "Solid 18% energy savings with moderate cost ($210/mo) and power (18 W)."
+          - "Compatible with Demand-Response Utility Grid Link."
+        cons:
+          - "Lacks weather- and occupancy-horizon optimization."
+        attributes:
+          cost: 210
+          power: 18
+          energy_savings_pct: 18
+      mpc:
+        label: "Model-Predictive Scheduling"
+        summary: "Weather- and occupancy-aware horizon optimization."
+        pros:
+          - "Highest energy savings (31%) and proactive peak-demand pre-conditioning."
+        cons:
+          - "Highest cost ($380/mo) and power draw (42 W)."
+          - "Requires Local Manual Override Switches and persistent historical telemetry."
+        attributes:
+          cost: 380
+          power: 42
+          energy_savings_pct: 31
+
+  telemetry_backend:
+    label: "Telemetry & Archive Backend"
+    type: select
+    status: open
+    selected: on_prem_ts
+    rationale: "Defines where zone temperature, actuator, and energy telemetry are stored and queried."
+    confidence:
+      sd_buffer: 0.15
+      on_prem_ts: 0.55
+      managed_cloud: 0.30
+    options:
+      sd_buffer:
+        label: "Local SD Ring Buffer"
+        summary: "Embedded flash storage on the controller with a 7-day retention window."
+        pros:
+          - "Minimal monthly cost ($40/mo) and controller power draw (5 W)."
+        cons:
+          - "Cannot be used with Model-Predictive Scheduling or >= 24 monitored zones."
+        attributes:
+          cost: 40
+          power: 5
+          retention_days: 7
+      on_prem_ts:
+        label: "On-Premises Time-Series Server"
+        summary: "Dedicated local historian VM with 365-day retention and full data privacy."
+        pros:
+          - "Full 1-year local retention with fast local queries for MPC."
+        cons:
+          - "Highest backend power draw (28 W) at $160/mo."
+        attributes:
+          cost: 160
+          power: 28
+          retention_days: 365
+      managed_cloud:
+        label: "Managed Cloud Analytics"
+        summary: "Off-site SaaS telemetry and fleet diagnostics with 5-year retention."
+        pros:
+          - "Low local controller power draw (12 W) and 1,825-day retention."
+        cons:
+          - "Highest recurring subscription cost ($290/mo)."
+        attributes:
+          cost: 290
+          power: 12
+          retention_days: 1825
+
+  manual_override:
+    label: "Local Manual Override Switches"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Hardware wall bypasses allowing facility staff to take direct HVAC control."
+    options:
+      true:
+        summary: "Enabled (+$95/mo, +4 W); required when Model-Predictive Scheduling is active."
+        attributes:
+          cost: 95
+          power: 4
+      false:
+        summary: "Disabled ($0/mo, 0 W); software-only control."
+        attributes:
+          cost: 0
+          power: 0
+
+  demand_response:
+    label: "Demand-Response Utility Grid Link"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Automated OpenADR signaling for utility peak-pricing and curtailment events."
+    options:
+      true:
+        summary: "Enabled (+$110/mo, +6 W); requires PID Feedback or Model-Predictive Scheduling."
+        attributes:
+          cost: 110
+          power: 6
+      false:
+        summary: "Disabled ($0/mo, 0 W); manual peak-shedding triggers only."
+        attributes:
+          cost: 0
+          power: 0
+
+  occupancy_co2:
+    label: "Occupancy & CO2 Multi-Sensor Upgrade"
+    type: boolean
+    status: open
+    selected: false
+    rationale: "Adds presence and indoor air-quality telemetry to every zone for adaptive ventilation."
+    options:
+      true:
+        summary: "Enabled (+$130/mo, +9 W); relaxes perimeter heating shedding priority."
+        attributes:
+          cost: 130
+          power: 9
+      false:
+        summary: "Disabled ($0/mo, 0 W); requires Auxiliary Perimeter Heating to shed before Server Closet Cooling."
+        attributes:
+          cost: 0
+          power: 0
+
+  monitored_zones:
+    label: "Monitored Thermal Zones"
+    type: integer
+    status: open
+    selected: 16
+    min: 4
+    max: 32
+    step: 4
+    rationale: "Total independently metered HVAC zones in the commercial building."
+    attributes:
+      cost: 15
+      power: 2
+
+  polling_interval:
+    label: "Sensor Polling Interval (s)"
+    type: integer
+    status: open
+    selected: 10
+    values: [5, 10, 30, 60]
+    rationale: "Sampling period across all monitored thermal zones; shorter intervals improve transient response."
+    attributes:
+      cost: 0
+      power: 0
+
+  shedding_order:
+    label: "Peak-Load Shedding Priority Sequence"
+    type: permutation
+    status: open
+    selected:
+      - lobby_lighting
+      - perimeter_heating
+      - conference_hvac
+      - server_cooling
+    rationale: "Curtailment order during utility peak-demand events (1 = shed first, 4 = shed last)."
+    items:
+      lobby_lighting:
+        label: "Lobby & Common Lighting"
+        summary: "Architectural and corridor lighting dimmed to code minimum."
+      perimeter_heating:
+        label: "Auxiliary Perimeter Heating"
+        summary: "Electric baseboard boost strips along exterior glazing."
+      conference_hvac:
+        label: "Conference Room HVAC"
+        summary: "Intermittent meeting-room cooling and heating units."
+      server_cooling:
+        label: "Server Closet Cooling"
+        summary: "Dedicated IT rack cooling with highest operational criticality."
+
+constraints:
+  - "sum(cost) <= 1250"
+  - "sum(power) <= 140"
+  - "control_strategy == mpc => manual_override == true"
+  - "control_strategy == mpc => telemetry_backend != sd_buffer"
+  - "sensor_bus == zigbee_mesh => (polling_interval >= 30 && monitored_zones <= 24)"
+  - "demand_response == true => control_strategy != hysteresis"
+  - "monitored_zones >= 24 => telemetry_backend != sd_buffer"
+  - "shedding_order.lobby_lighting before shedding_order.conference_hvac"
+  - "shedding_order.conference_hvac before shedding_order.server_cooling"
+  - "occupancy_co2 == false => shedding_order.perimeter_heating before shedding_order.server_cooling"
+
+comments:
+  - id: c1
+    target: sensor_bus
+    text: "Verify whether existing RS-485 risers support 10 s polling across 16 zones without bus contention."
+    author: "Facilities Engineering"
+    resolved: false
+  - id: c2
+    target: shedding_order
+    text: "Server Closet Cooling must remain last in the curtailment sequence to protect IT rack thermal limits."
+    author: "IT Operations"
+    resolved: true
+---
+
+# THEMAS Architecture & Peak-Load Shedding Specification
+
+This specification models the coupled sensing, control, telemetry, and peak-load curtailment architecture for the **Building Thermal and Energy Management System (THEMAS)**. Every architectural choice interacts with the facility's **$1,250/month** operating budget ceiling and **140 W** controller power envelope.
+
+## 1. Sensor Bus Topology & Zone Sizing
+
+The field network connects all independently metered thermal zones to the central THEMAS controller.
+
+- **Sensor Bus Topology:** <Decision id="sensor_bus" /> (Active: <Choice id="sensor_bus" />)
+- **Monitored Thermal Zones:** <Decision id="monitored_zones" /> (Active: <Choice id="monitored_zones" /> zones)
+- **Sensor Polling Interval:** <Decision id="polling_interval" /> (Active: <Choice id="polling_interval" /> s)
+
+At the current configuration, sensor bus polling latency is **<Value expr="sensor_bus.latency_ms" /> ms**, and per-zone instrumentation contributes **$<Value expr="monitored_zones * 15" />/mo** to the operating budget.
+
+<When expr="sensor_bus == bacnet_ip">
+**BACnet/IP Backbone Selected:** High-speed Ethernet polling delivers 40 ms latency with no battery constraints, supporting 5 s or 10 s polling across all zone counts, at the expense of $420/mo and 35 W controller draw.
+</When>
+
+<When expr="sensor_bus == modbus_rtu">
+**Modbus RTU Serial Bus Selected:** Rugged RS-485 cabling provides 120 ms latency at $240/mo and 22 W, balancing wired determinism with budget headroom for additional zones or analytics.
+</When>
+
+<When expr="sensor_bus == zigbee_mesh">
+**Wireless Zigbee Mesh Selected:** Battery-powered retrofit sensors reduce bus cost to $180/mo and 8 W, but require a polling interval of at least 30 s and cap deployment at 24 monitored zones to preserve sensor battery life.
+</When>
+
+<When expr="monitored_zones >= 24">
+**Large-Deployment Storage Guard Active:** Because 24 or more thermal zones are monitored, the Local SD Ring Buffer is disqualified; either the On-Premises Time-Series Server or Managed Cloud Analytics must be provisioned.
+</When>
+
+## 2. Control Strategy & Telemetry Backend
+
+Zone thermal regulation and historical archiving are tightly coupled through compute, retention, and safety requirements.
+
+- **Zone Control Strategy:** <Decision id="control_strategy" /> (Active: <Choice id="control_strategy" />)
+- **Telemetry & Archive Backend:** <Decision id="telemetry_backend" /> (Active: <Choice id="telemetry_backend" />)
+
+The selected control loop delivers an estimated **<Value expr="control_strategy.energy_savings_pct" />%** HVAC energy savings, backed by a **<Value expr="telemetry_backend.retention_days" />-day** telemetry retention window.
+
+<When expr="control_strategy == hysteresis">
+**Rule-Based Hysteresis Active:** Dead-band thermostat thresholds minimize compute cost ($90/mo, 10 W) and yield 8% energy savings, but cannot participate in automated Demand-Response Utility Grid Link bidding.
+</When>
+
+<When expr="control_strategy == pid">
+**PID Feedback Active:** Continuous per-zone proportional-integral-derivative loops provide 18% energy savings and support automated Demand-Response grid signaling without requiring hardware manual overrides.
+</When>
+
+<When expr="control_strategy == mpc">
+**Model-Predictive Scheduling Active:** Horizon optimization achieves 31% energy savings ($380/mo, 42 W), and enforces both Local Manual Override Switches for physical safety and persistent historical telemetry (disqualifying the Local SD Ring Buffer).
+</When>
+
+<When expr="telemetry_backend == sd_buffer">
+**Local SD Ring Buffer Active:** Embedded flash logging costs only $40/mo and 5 W with 7-day retention, suitable only for deployments under 24 zones running Hysteresis or PID control.
+</When>
+
+<When expr="telemetry_backend == on_prem_ts">
+**On-Premises Time-Series Server Active:** A dedicated local historian VM retains 365 days of telemetry with full site privacy, supporting Model-Predictive Scheduling and large zone counts at $160/mo and 28 W.
+</When>
+
+<When expr="telemetry_backend == managed_cloud">
+**Managed Cloud Analytics Active:** Off-site SaaS archiving provides 5-year (1,825-day) retention with only 12 W local power draw, trading a $290/mo subscription for lower controller thermal load.
+</When>
+
+## 3. Optional Capabilities & Safety Interlocks
+
+- **Local Manual Override Switches:** <Decision id="manual_override" />
+- **Demand-Response Utility Grid Link:** <Decision id="demand_response" />
+- **Occupancy & CO2 Multi-Sensor Upgrade:** <Decision id="occupancy_co2" />
+
+<When expr="manual_override == true">
+**Manual Override Switches Enabled:** Hardware wall bypasses (+$95/mo, +4 W) allow facility technicians to take direct HVAC control, satisfying the Model-Predictive Scheduling safety interlock.
+</When>
+
+<When expr="demand_response == true">
+**Demand-Response Grid Link Enabled:** OpenADR utility signaling (+$110/mo, +6 W) automates peak-pricing curtailment and requires PID Feedback or Model-Predictive Scheduling.
+</When>
+
+<When expr="occupancy_co2 == true">
+**Occupancy & CO2 Multi-Sensors Enabled:** Zone-level presence and air-quality telemetry (+$130/mo, +9 W) enable adaptive ventilation and allow Auxiliary Perimeter Heating to be positioned flexibly in the shedding sequence.
+</When>
+
+<When expr="occupancy_co2 == false">
+**Standard Zone Sensing (No Occupancy/CO2 Upgrade):** Without occupancy telemetry, Auxiliary Perimeter Heating must be shed before Server Closet Cooling during peak-demand events.
+</When>
+
+## 4. Peak-Load Shedding Priority Sequence
+
+During utility peak-demand curtailment, THEMAS sheds electrical load groups in the configured order below (1 = shed first, 4 = shed last). Lobby & Common Lighting must precede Conference Room HVAC, and Conference Room HVAC must precede Server Closet Cooling.
+
+- **Configured Sequence:** <Choice id="shedding_order" />
+
+<Permutation id="shedding_order">
+  <Item id="lobby_lighting">
+    **Lobby & Common Lighting:** Architectural and corridor lighting dimmed to code minimum; must always shed before Conference Room HVAC.
+  </Item>
+  <Item id="perimeter_heating">
+    **Auxiliary Perimeter Heating:** Electric baseboard boost strips along exterior glazing; must shed before Server Closet Cooling unless Occupancy & CO2 Multi-Sensors are enabled.
+  </Item>
+  <Item id="conference_hvac">
+    **Conference Room HVAC:** Intermittent meeting-room cooling and heating units; sheds after Lobby & Common Lighting and before Server Closet Cooling.
+  </Item>
+  <Item id="server_cooling">
+    **Server Closet Cooling:** Dedicated IT rack cooling with the highest operational criticality, protected until the final curtailment stage.
+  </Item>
+</Permutation>
+
+<When expr="shedding_order.perimeter_heating before shedding_order.lobby_lighting">
+**Aggressive Envelope Shedding:** Auxiliary Perimeter Heating is scheduled for curtailment ahead of Lobby & Common Lighting, maximizing early kW reduction during brief peak spikes.
+</When>
+
+## 5. Resource Budget & Power Envelope Summary
+
+All architectural selections and zone counts are continuously validated against the two hard system ceilings:
+
+- **Total Monthly Operating Cost:** **$<Value expr="sum(cost)" />/mo** (Ceiling: $1,250/mo; Remaining Headroom: **$<Value expr="1250 - sum(cost)" />/mo**)
+- **Total Controller & Bus Power Draw:** **<Value expr="sum(power)" /> W** (Envelope: 140 W; Remaining Margin: **<Value expr="140 - sum(power)" /> W**)

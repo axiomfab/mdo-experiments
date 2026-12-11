@@ -1,0 +1,132 @@
+---
+title: "MobilePhone_4 Handset BOM"
+version: "0.1.0"
+decisions:
+  battery:
+    label: "Battery pack"
+    type: select
+    status: open
+    selected: li1400
+    rationale: "Pack capacity gates LTE and Quad-Core."
+    options:
+      li1150:
+        label: "Li-Ion 1150 mAh"
+        summary: "Compact entry pack."
+        attributes: { cost: 10, battery: 60, productivity: 0, security: 0 }
+      li1400:
+        label: "Li-Ion 1400 mAh"
+        summary: "Standard pack required for LTE."
+        attributes: { cost: 15, battery: 70, productivity: 0, security: 0 }
+      lipo1800:
+        label: "Li-Polymer 1800 mAh"
+        summary: "Extended high-density cell."
+        attributes: { cost: 26, battery: 85, productivity: 0, security: 0 }
+  display:
+    label: "Display and chassis tier"
+    type: select
+    status: open
+    selected: compact
+    options:
+      compact:
+        label: "Compact LCD"
+        summary: "Lowest BOM cost and draw."
+        attributes: { cost: 18, battery: -4, productivity: 6, security: 0 }
+      hd:
+        label: "HD IPS Panel"
+        summary: "Elevated backlight drain."
+        attributes: { cost: 32, battery: -9, productivity: 16, security: 0 }
+      oled:
+        label: "Low-Power OLED"
+        summary: "Privacy filter; needs RAM framebuffer bandwidth."
+        attributes: { cost: 46, battery: -6, productivity: 22, security: 4 }
+  lte:
+    label: "LTE Cellular Radio"
+    type: boolean
+    status: open
+    selected: true
+    options:
+      true:
+        label: "LTE enabled"
+        attributes: { cost: 3, battery: -1, productivity: 16, security: -3 }
+      false:
+        label: "LTE disabled"
+        attributes: { cost: 0, battery: 0, productivity: 0, security: 0 }
+  quad:
+    label: "Quad-Core Processor"
+    type: boolean
+    status: open
+    selected: false
+    options:
+      true:
+        label: "Quad-Core enabled"
+        attributes: { cost: 25, battery: -10, productivity: 30, security: 0 }
+      false:
+        label: "Quad-Core disabled"
+        attributes: { cost: 0, battery: 0, productivity: 0, security: 0 }
+  ram:
+    label: "System RAM (GB)"
+    type: integer
+    status: open
+    selected: 4
+    values: [2, 4, 6, 8]
+    attributes: { cost: 4, battery: -1, productivity: 5, security: 0 }
+constraints:
+  - "lte == true => battery != li1150"
+  - "quad == true => (ram >= 4 && battery != li1150)"
+  - "display == oled => ram >= 4"
+  - "sum(cost) <= 128"
+---
+
+# MobilePhone_4 Handset BOM
+
+This handset balances BOM cost, battery life, productivity and security. Every unit includes the mandatory Base Connectivity and GSM Modem subsystem. Together they cost 102 USD and score -14 battery, +16 productivity and +33 security.
+
+To keep the design space compact, three secondary choices are fixed. The Bluetooth module is Bluetooth 4.0, the USB interface is fitted, and the WiFi radio is omitted. Together these add 5 USD of cost, a net +9 battery score, +36 productivity and -2 security. Leaving WiFi out also avoids any conflict with legacy Bluetooth 2.0 certification rules.
+
+## Core choices
+
+Battery pack: <Decision id="battery" />
+
+Display tier: <Decision id="display" />
+
+LTE radio: <Decision id="lte" />
+
+Quad-Core processor: <Decision id="quad" />
+
+System RAM: <Decision id="ram" />
+
+The current selection is a <Choice id="battery" /> pack, a <Choice id="display" /> panel and <Choice id="ram" /> GB of RAM.
+
+## Consequences
+
+<When expr="battery == li1150">
+The 1150 mAh pack is the cheapest at 10 USD, but its peak current is too low for LTE or Quad-Core. Both stay disabled with this pack.
+</When>
+
+<When expr="lte == true">
+LTE adds 3 USD and +16 productivity. It requires the 1400 mAh or 1800 mAh pack. During cold boot the PMIC must also initialize before Baseband and RF Calibration.
+</When>
+
+<When expr="quad == true">
+Quad-Core adds 25 USD and +30 productivity, at a cost of -10 battery. It requires at least 4 GB of RAM and a pack larger than 1150 mAh.
+</When>
+
+<When expr="display == oled">
+The OLED adds 46 USD and its privacy filter gives +4 security. Its framebuffer needs at least 4 GB of RAM.
+</When>
+
+<When expr="battery == lipo1800">
+The 1800 mAh Li-Polymer cell costs 26 USD and gives the most battery headroom. That headroom suits a heavier display and compute build.
+</When>
+
+## Derived totals
+
+Total BOM cost in USD, including the 107 USD fixed baseline: <Value expr="sum(cost) + 107" />. The ceiling is 235 USD.
+
+Net battery-life score, including the -5 fixed baseline: <Value expr="sum(battery) - 5" />. The minimum is 35. Every configuration that satisfies the rules meets this minimum.
+
+Productivity score, including the +52 fixed baseline: <Value expr="sum(productivity) + 52" />. The minimum is 55 and is always met. Security also stays above its minimum of 10 in every allowed configuration.
+
+## POST bring-up order
+
+The PMIC always initializes first, then the Application Processor and RAM, then the Display and Touch Controller. Baseband and RF Calibration can run at any point after the PMIC.

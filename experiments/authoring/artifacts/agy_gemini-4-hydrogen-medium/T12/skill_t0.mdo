@@ -1,0 +1,263 @@
+---
+title: "5-Day Budgeted Itinerary: Key West to Indiana"
+version: "0.1.0"
+decisions:
+  transport_mode:
+    label: "Key West to Indiana Transport"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      roundtrip_flight: 50
+      mia_hub_flight: 35
+      interstate_drive: 15
+    rationale: "Flying out of EYW saves a full travel day, while routing via MIA or driving preserves budget for lodging and dining."
+    options:
+      roundtrip_flight:
+        label: "Direct/Connecting Flight (EYW to IND) + Compact Rental"
+        summary: "Round-trip airfare from Key West International Airport to Indianapolis with a 5-day compact car rental."
+        details:
+          - "Includes round-trip EYW-IND airfare and local rental car between Indiana cities"
+        pros:
+          - "Minimizes transit fatigue on a 5-day schedule"
+        cons:
+          - "Highest base transport cost and requires trip protection"
+        attributes:
+          cost_usd: 780
+          transit_hours: 10
+      mia_hub_flight:
+        label: "Keys Shuttle to MIA + Flight (MIA to IND) + Local Transit"
+        summary: "Shuttle from Key West to Miami International for lower hub airfare into Indianapolis."
+        details:
+          - "Combines Key West-Miami shuttle with round-trip MIA-IND flights and regional bus/rideshare"
+        pros:
+          - "Saves $240 over flying directly out of EYW"
+        cons:
+          - "Adds 6 hours of ground transfer overhead"
+        attributes:
+          cost_usd: 540
+          transit_hours: 16
+      interstate_drive:
+        label: "Round-Trip Road Drive (Key West to Indiana)"
+        summary: "End-to-end highway drive up I-75 and I-65 with fuel and tolls budgeted."
+        details:
+          - "Covers ~2,700 miles round-trip including fuel, tolls, and highway parking"
+        pros:
+          - "Full vehicle autonomy across both Indiana cities with no baggage fees"
+        cons:
+          - "Consumes 38 hours in transit and precludes evening VIP events"
+        attributes:
+          cost_usd: 620
+          transit_hours: 38
+  accommodation_tier:
+    label: "4-Night Lodging Tier"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      budget_inn: 25
+      midscale_hotel: 55
+      boutique_stay: 20
+    rationale: "Midscale hotels balance downtown walkability and cost across the March 10-14 stay."
+    options:
+      budget_inn:
+        label: "Economy Motel or Hostel"
+        summary: "Clean, no-frills roadside or campus-adjacent rooms for 4 nights."
+        details:
+          - "Average $90/night across Indianapolis and Bloomington"
+        attributes:
+          cost_usd: 360
+          nightly_usd: 90
+          comfort_score: 2
+      midscale_hotel:
+        label: "Midscale Business Hotel"
+        summary: "Centrally located 3-star hotels with breakfast included for 4 nights."
+        details:
+          - "Average $160/night with complimentary Wi-Fi and breakfast"
+        attributes:
+          cost_usd: 640
+          nightly_usd: 160
+          comfort_score: 4
+      boutique_stay:
+        label: "Downtown Boutique Hotel"
+        summary: "Walkable boutique properties near Monument Circle and Kirkwood Avenue."
+        details:
+          - "Average $240/night in prime dining and cultural districts"
+        pros:
+          - "Steps away from evening dining and landmarks"
+        cons:
+          - "Consumes nearly half of the $2,000 trip ceiling"
+        attributes:
+          cost_usd: 960
+          nightly_usd: 240
+          comfort_score: 5
+  dining_package:
+    label: "5-Day Dining Package"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      casual_eats: 30
+      local_bistros: 55
+      chef_tasting: 15
+    rationale: "Regional bistros capture Indiana specialties without crowding out lodging."
+    options:
+      casual_eats:
+        label: "Casual Diners & Groceries"
+        summary: "Breakfast groceries, food courts, and quick-service local stops ($45/day)."
+        attributes:
+          cost_usd: 225
+          daily_usd: 45
+      local_bistros:
+        label: "Regional Bistros & Coffee Shops"
+        summary: "Sit-down lunches, local tenderloin spots, and Fountain Square cafes ($80/day)."
+        attributes:
+          cost_usd: 400
+          daily_usd: 80
+      chef_tasting:
+        label: "Upscale Dining & Tasting Menus"
+        summary: "Reserved evening dining rooms and craft pairings ($130/day)."
+        attributes:
+          cost_usd: 650
+          daily_usd: 130
+  activity_pass:
+    label: "Sightseeing & Activity Pass"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      free_parks: 25
+      city_explorer: 55
+      vip_experiences: 20
+    rationale: "The City Explorer pass covers flagship museums and campus attractions within budget."
+    options:
+      free_parks:
+        label: "Parks, Trails & Free Museums"
+        summary: "White River State Park, Cultural Trail, IU campus walks, and Monroe Lake."
+        attributes:
+          cost_usd: 60
+      city_explorer:
+        label: "Museums, Speedway & Campus Tours"
+        summary: "Indianapolis Motor Speedway Museum, Eiteljorg Museum, and guided campus tours."
+        attributes:
+          cost_usd: 180
+      vip_experiences:
+        label: "Guided Tours & Evening Performances"
+        summary: "Private trackside tour, conservatory tickets, and evening theater seats."
+        attributes:
+          cost_usd: 340
+  travel_insurance:
+    label: "Trip Cancellation & Delay Protection"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 60
+      false: 40
+    rationale: "Recommended when booking non-refundable Key West flights."
+    options:
+      true:
+        summary: "Add comprehensive flight and lodging cancellation coverage ($95)."
+        attributes:
+          cost_usd: 95
+      false:
+        summary: "Self-insure against itinerary changes or weather delays ($0)."
+        attributes:
+          cost_usd: 0
+  nights_in_indy:
+    label: "Nights in Indianapolis"
+    type: integer
+    status: open
+    selected: null
+    min: 1
+    max: 3
+    step: 1
+    rationale: "Splits the 4-night stay (March 10-14) between Indianapolis and Bloomington."
+  city_sequence:
+    label: "Indiana City Visit Sequence"
+    type: permutation
+    status: open
+    selected: null
+    items: [indianapolis, bloomington]
+    confidence:
+      - order: [indianapolis, bloomington]
+        weight: 65
+      - order: [bloomington, indianapolis]
+        weight: 35
+    rationale: "Landing in Indianapolis first avoids an immediate extra transfer on Day 1, though heading straight to Bloomington saves the final morning drive."
+constraints:
+  - "sum(cost_usd) <= 2000"
+  - "transport_mode == roundtrip_flight => travel_insurance == true"
+  - "accommodation_tier == boutique_stay => dining_package != casual_eats"
+  - "transport_mode == interstate_drive => activity_pass != vip_experiences"
+---
+
+# Budgeted 5-Day Itinerary: Key West to Indiana
+
+- **Travel Dates:** March 10–14, 2022 (5 days, 4 nights)
+- **Origin:** Key West, FL
+- **Destinations:** 2 cities in Indiana (`Indianapolis` and `Bloomington`)
+- **Total Estimated Spend:** <Value expr="sum(cost_usd)" format="$0.00" /> (Budget Ceiling: **$2,000.00**, Remaining Buffer: <Value expr="2000 - sum(cost_usd)" format="$0.00" />)
+
+## Core Trip Configuration
+
+- **Transport Mode:** <Decision id="transport_mode" />
+- **Lodging Tier (4 Nights):** <Decision id="accommodation_tier" />
+- **Dining Package (5 Days):** <Decision id="dining_package" />
+- **Activity Pass:** <Decision id="activity_pass" />
+- **Trip Protection:** <Decision id="travel_insurance" />
+- **Night Allocation:** <Decision id="nights_in_indy" /> nights in Indianapolis and <Value expr="4 - nights_in_indy" /> nights in Bloomington.
+
+## Day 1 (March 10): Departure from Key West
+
+<When expr="transport_mode == roundtrip_flight">
+Depart **Key West International Airport (EYW)** on a morning flight to **Indianapolis International Airport (IND)**, pick up the compact rental car, and check in with full trip protection (<Choice id="travel_insurance" />).
+</When>
+
+<When expr="transport_mode == mia_hub_flight">
+Take the early shuttle north along US-1 to **Miami International Airport (MIA)**, board the IND flight, and use regional bus/rideshare transfers on arrival.
+</When>
+
+<When expr="transport_mode == interstate_drive">
+Begin the northward highway drive from **Key West** up I-75 toward northern Georgia/Tennessee for an overnight highway stop en route to Indiana.
+</When>
+
+<When expr="accommodation_tier == boutique_stay">
+- **Boutique Lodging Note:** Downtown boutique check-in includes evening pairing with <Choice id="dining_package" />.
+</When>
+
+## Days 1–4 (March 10–13): Indiana City Sequence
+
+Reorder the two Indiana stopovers directly below (<Choice id="city_sequence" />):
+
+<Permutation id="city_sequence">
+  <Item id="indianapolis">
+  ### Indianapolis Stopover (<Choice id="nights_in_indy" /> Nights)
+  Explore Monument Circle, the Indianapolis Cultural Trail, Fountain Square, and White River State Park under the <Choice id="activity_pass" /> plan.
+  </Item>
+
+*Inter-city transfer via I-69 / SR-37 (~1 hour) between the two Indiana destinations.*
+
+  <Item id="bloomington">
+  ### Bloomington Stopover (<Value expr="4 - nights_in_indy" /> Nights)
+  Walk the Indiana University campus, browse Kirkwood Avenue, and visit nearby Monroe Lake trails with <Choice id="dining_package" /> meals.
+  </Item>
+</Permutation>
+
+## Day 5 (March 14): Return to Key West
+
+<When expr="city_sequence.indianapolis before city_sequence.bloomington">
+Wrap up the final morning in **Bloomington** and head north to **IND** (or begin the southbound drive) for the return to Key West.
+</When>
+
+<When expr="city_sequence.bloomington before city_sequence.indianapolis">
+Wrap up the final morning in downtown **Indianapolis** with a short transfer to **IND** (or begin the southbound drive) for the return to Key West.
+</When>
+
+<When expr="travel_insurance == true">
+- **Protection Active:** Flight/lodging cancellation and weather-delay coverage is included in the total spend.
+</When>
+
+<When expr="travel_insurance == false">
+- **Self-Insured:** No trip cancellation policy is included; confirm flexible hotel cancellation windows before March 10.
+</When>

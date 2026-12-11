@@ -1,0 +1,356 @@
+---
+title: "Budgeted 5-Day Itinerary: Key West to Indiana ($2000)"
+version: "0.1.0"
+decisions:
+  transport_mode:
+    label: "Long-haul transport (Key West ⇄ Indiana)"
+    type: select
+    status: open
+    selected: flight_roundtrip
+    rationale: "Key West (EYW) to Indianapolis is about 1,250 road miles. Self-driving each way would use up most of a 5-day window, so flights are the realistic baseline."
+    confidence:
+      flight_roundtrip: 0.6
+      flight_open_jaw: 0.35
+      self_drive: 0.05
+    options:
+      flight_roundtrip:
+        label: "Round-trip flight EYW ⇄ IND"
+        summary: "Fly into and out of Indianapolis with one connection (for example, via ATL or CLT)."
+        pros:
+          - "Lowest airfare of the flight options"
+          - "Single airport, so the plan is simple"
+        cons:
+          - "You must drive back to Indianapolis from the second city before flying home"
+        attributes:
+          cost_usd: 640
+          travel_hours: 13
+          ground_legs: 2
+      flight_open_jaw:
+        label: "Open-jaw flight EYW → IND, second city → EYW"
+        summary: "Arrive in Indianapolis and fly home from the second city's regional airport (SBN, EVV, or FWA)."
+        pros:
+          - "No backtracking to Indianapolis"
+          - "Works with a one-way taxi between cities"
+        cons:
+          - "Regional airport fares cost more"
+          - "Fixes the visit order (Indianapolis first)"
+        attributes:
+          cost_usd: 720
+          travel_hours: 14
+          ground_legs: 1
+      self_drive:
+        label: "Self-drive (own car) both ways"
+        summary: "About 2,500 miles round trip, roughly 38 hours behind the wheel."
+        pros:
+          - "Cheapest in fuel"
+          - "Car available in Indiana"
+        cons:
+          - "Takes about 3–4 of the 5 days just driving"
+        attributes:
+          cost_usd: 380
+          travel_hours: 38
+          ground_legs: 2
+  city_pair:
+    label: "Indiana city pair (2 cities)"
+    type: select
+    status: open
+    selected: ind_sbn
+    options:
+      ind_sbn:
+        label: "Indianapolis + South Bend"
+        summary: "State capital plus the Notre Dame / East Race district."
+        attributes:
+          cost_usd: 0
+          intercity_miles: 150
+          has_airport: true
+      ind_evv:
+        label: "Indianapolis + Evansville"
+        summary: "Capital plus the Ohio River waterfront in southern Indiana."
+        attributes:
+          cost_usd: 0
+          intercity_miles: 170
+          has_airport: true
+      ind_fwa:
+        label: "Indianapolis + Fort Wayne"
+        summary: "Capital plus the Three Rivers / Promenade Park area."
+        attributes:
+          cost_usd: 0
+          intercity_miles: 125
+          has_airport: true
+  intercity_mode:
+    label: "Ground transport within Indiana"
+    type: select
+    status: open
+    selected: rental_car
+    options:
+      rental_car:
+        label: "Rental car (4 days, including fuel)"
+        summary: "Picked up and returned at IND."
+        attributes:
+          cost_usd: 230
+      taxi:
+        label: "One-way taxi between cities, plus local rides"
+        summary: "About $2/mile intercity plus about $40 local fares."
+        attributes:
+          cost_usd: 320
+      own_car:
+        label: "Own car (only with self-drive)"
+        summary: "Extra in-state fuel only."
+        attributes:
+          cost_usd: 45
+  accommodation_tier:
+    label: "Accommodation tier (4 nights: Mar 10–13)"
+    type: select
+    status: open
+    selected: midrange
+    options:
+      budget:
+        label: "Budget (about $85/night)"
+        summary: "Private room or economy chain hotel."
+        attributes:
+          cost_usd: 340
+          comfort_score: 2
+      midrange:
+        label: "Mid-range (about $140/night)"
+        summary: "Entire apartment or well-rated chain hotel."
+        attributes:
+          cost_usd: 560
+          comfort_score: 3
+      upscale:
+        label: "Upscale (about $230/night)"
+        summary: "Boutique downtown hotel."
+        attributes:
+          cost_usd: 920
+          comfort_score: 5
+  dining_package:
+    label: "Daily dining package (5 days)"
+    type: select
+    status: open
+    selected: standard
+    options:
+      economy:
+        label: "Economy (about $35/day)"
+        summary: "Cafés, diners, fast-casual."
+        attributes:
+          cost_usd: 175
+      standard:
+        label: "Standard (about $60/day)"
+        summary: "Mix of casual and sit-down restaurants."
+        attributes:
+          cost_usd: 300
+      premium:
+        label: "Premium (about $100/day)"
+        summary: "Includes one or more upscale dinners."
+        attributes:
+          cost_usd: 500
+  paid_attractions:
+    label: "Number of paid attractions"
+    type: integer
+    status: open
+    selected: 4
+    min: 0
+    max: 8
+    step: 1
+    attributes:
+      cost_usd: 22
+  travel_insurance:
+    label: "Travel insurance"
+    type: boolean
+    status: open
+    selected: true
+    options:
+      "true":
+        label: "Insured"
+        attributes:
+          cost_usd: 58
+      "false":
+        label: "Uninsured"
+        attributes:
+          cost_usd: 0
+  hotel_parking:
+    label: "Hotel parking add-on (4 nights)"
+    type: boolean
+    status: open
+    selected: true
+    options:
+      "true":
+        label: "Parking reserved"
+        attributes:
+          cost_usd: 60
+      "false":
+        label: "No parking"
+        attributes:
+          cost_usd: 0
+  nights_in_first_city:
+    label: "Nights in first Indiana city"
+    type: integer
+    status: open
+    selected: 2
+    min: 1
+    max: 3
+    step: 1
+  city_order:
+    label: "Visit sequence of the two Indiana cities"
+    type: permutation
+    status: open
+    selected: [hub, secondary]
+    items:
+      hub:
+        label: "Indianapolis (hub)"
+      secondary:
+        label: "Second city (South Bend / Evansville / Fort Wayne)"
+constraints:
+  - "sum(cost_usd) <= 2000"
+  - "sum(travel_hours) <= 30"
+  - "transport_mode == \"flight_open_jaw\" -> city_order.hub before city_order.secondary"
+  - "transport_mode == \"flight_roundtrip\" -> intercity_mode == \"rental_car\""
+  - "transport_mode == \"self_drive\" -> intercity_mode == \"own_car\""
+  - "intercity_mode == \"own_car\" -> transport_mode == \"self_drive\""
+  - "intercity_mode == \"taxi\" -> transport_mode == \"flight_open_jaw\""
+  - "intercity_mode == \"taxi\" -> city_pair != \"ind_evv\""
+  - "(intercity_mode == \"rental_car\" || intercity_mode == \"own_car\") -> hotel_parking"
+  - "intercity_mode == \"taxi\" -> !hotel_parking"
+  - "dining_package == \"premium\" -> accommodation_tier != \"budget\""
+  - "accommodation_tier == \"upscale\" -> dining_package != \"economy\""
+  - "paid_attractions >= 2"
+---
+
+# Budgeted 5-Day Itinerary: Key West → Indiana (Mar 10–14, 2022)
+
+**Source:** TravelPlanner `validation[29]` (easy) · **Travelers:** 1 · **Budget ceiling:** $2,000 · **Cities:** 2 in Indiana
+
+> Upstream query: *"Can you help me devise a travel plan that begins in Key West and covers 2 cities in Indiana? The travel dates are from March 10th to March 14th, 2022, and the budget for the trip is $2,000."*
+
+## 1. Long-Haul Transport
+
+<Decision id="transport_mode" />
+
+Selected: **<Choice id="transport_mode" />**, about <Value>transport_mode.travel_hours</Value> hours in transit.
+
+<Constraint expr="sum(travel_hours) <= 30" />
+
+<When expr="transport_mode == &quot;flight_roundtrip&quot;">
+Fly EYW → IND on the morning of **Mar 10** and IND → EYW on **Mar 14**. The plan has to end back in Indianapolis, so a **rental car** is required. It covers the drive out to the second city and back.
+</When>
+
+<When expr="transport_mode == &quot;flight_open_jaw&quot;">
+Fly EYW → IND on **Mar 10** and fly home from the second city's regional airport on **Mar 14**. Indianapolis therefore has to come **first**. A one-way taxi or a rental car (with a drop-off arrangement) covers the transfer between cities.
+</When>
+
+<When expr="transport_mode == &quot;self_drive&quot;">
+Self-driving means about 38 hours on the road and goes over the 30-hour transit limit. It is listed for completeness, but the constraint rules it out for a 5-day window.
+</When>
+
+## 2. Indiana City Pair
+
+<Decision id="city_pair" />
+
+Selected pair: **<Choice id="city_pair" />**. The cities are <Value>city_pair.intercity_miles</Value> miles apart.
+
+<When expr="city_pair == &quot;ind_sbn&quot;">
+**South Bend:** Notre Dame campus and Basilica, East Race Waterway, Studebaker National Museum.
+</When>
+
+<When expr="city_pair == &quot;ind_evv&quot;">
+**Evansville:** Riverfront walk, Evansville Museum, Mesker Park Zoo. It is the farthest from Indianapolis, so taxi transfers are not allowed.
+</When>
+
+<When expr="city_pair == &quot;ind_fwa&quot;">
+**Fort Wayne:** Promenade Park, Fort Wayne Children's Zoo, Botanical Conservatory.
+</When>
+
+## 3. Ground Transport in Indiana
+
+<Decision id="intercity_mode" />
+
+<Constraint expr="transport_mode == &quot;flight_roundtrip&quot; -> intercity_mode == &quot;rental_car&quot;" />
+<Constraint expr="intercity_mode == &quot;taxi&quot; -> transport_mode == &quot;flight_open_jaw&quot;" />
+
+<Decision id="hotel_parking" />
+
+<Constraint expr="(intercity_mode == &quot;rental_car&quot; || intercity_mode == &quot;own_car&quot;) -> hotel_parking" />
+
+<When expr="intercity_mode == &quot;rental_car&quot;">
+Pick up the car at IND on arrival and return it at IND (round-trip flight) or arrange a drop-off (open-jaw). Reserve hotel parking for all 4 nights.
+</When>
+
+<When expr="intercity_mode == &quot;taxi&quot;">
+One-way taxi between cities on the transfer day. Use rideshare or walking for local trips. Hotel parking is not needed.
+</When>
+
+## 4. Accommodation
+
+<Decision id="accommodation_tier" />
+
+Selected: **<Choice id="accommodation_tier" />**. Accommodation cost: $<Value>accommodation_tier.cost_usd</Value> for 4 nights.
+
+<Decision id="nights_in_first_city" />
+
+You spend <Value>nights_in_first_city</Value> night(s) in the first city and <Value>4 - nights_in_first_city</Value> night(s) in the second.
+
+## 5. Dining & Activities
+
+<Decision id="dining_package" />
+
+<Constraint expr="dining_package == &quot;premium&quot; -> accommodation_tier != &quot;budget&quot;" />
+<Constraint expr="accommodation_tier == &quot;upscale&quot; -> dining_package != &quot;economy&quot;" />
+
+<Decision id="paid_attractions" />
+
+<Constraint expr="paid_attractions >= 2" />
+
+Attractions subtotal: $<Value>paid_attractions * 22</Value>.
+
+<Decision id="travel_insurance" />
+
+## 6. Visit Sequence
+
+<Decision id="city_order" />
+
+<Permutation id="city_order">
+<Item id="hub">
+**Indianapolis.** Indianapolis Motor Speedway Museum, Indianapolis Museum of Art at Newfields, White River State Park, Monument Circle. Eat at Bluebeard or St. Elmo (premium) or City Market (economy).
+</Item>
+<Item id="secondary">
+**Second city (<Choice id="city_pair" />).** Covers the attractions listed in §2. On the transfer day, check out mid-morning, drive or take a taxi, and check in by mid-afternoon.
+</Item>
+</Permutation>
+
+<Constraint expr="transport_mode == &quot;flight_open_jaw&quot; -> city_order.hub before city_order.secondary" />
+
+### Day-by-Day Skeleton
+
+| Day | Date | Plan |
+|---|---|---|
+| 1 | Mar 10 | Fly or travel from Key West; arrive in first city; check in |
+| 2 | Mar 11 | Explore first city (paid attractions) |
+| 3 | Mar 12 | Transfer between cities (per `nights_in_first_city`); evening in new city |
+| 4 | Mar 13 | Explore second city |
+| 5 | Mar 14 | Return to Key West |
+
+## 7. Budget Summary
+
+| Line item | Cost (USD) |
+|---|---|
+| Long-haul transport | <Value>transport_mode.cost_usd</Value> |
+| Ground transport | <Value>intercity_mode.cost_usd</Value> |
+| Accommodation | <Value>accommodation_tier.cost_usd</Value> |
+| Dining | <Value>dining_package.cost_usd</Value> |
+| Paid attractions | <Value>paid_attractions * 22</Value> |
+| Insurance | <Value>travel_insurance.cost_usd</Value> |
+| Parking | <Value>hotel_parking.cost_usd</Value> |
+| **Total** | **<Value>sum(cost_usd)</Value>** |
+
+Remaining headroom: $<Value>2000 - sum(cost_usd)</Value>
+
+<Constraint expr="sum(cost_usd) <= 2000" />
+
+<When expr="sum(cost_usd) > 1900">
+The plan is within $100 of the ceiling. Downgrade the dining package or cut paid attractions to absorb fare changes.
+</When>
+
+<When expr="sum(cost_usd) <= 1600">
+There is plenty of headroom. Consider upgrading accommodation or dining, as long as the preference constraints still hold.
+</When>
+
+The baseline selection (round-trip flight, Indianapolis + South Bend, rental car, mid-range hotel, standard dining, 4 attractions, insurance, parking) totals **$1,936**. That meets the hard `sum(cost_usd) <= 2000` budget constraint and the 30-hour transit limit.

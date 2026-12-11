@@ -1,0 +1,372 @@
+---
+title: "Automotive Subsystem Configuration (Cost, Mass, Comfort, Fuel)"
+version: "1.0.0"
+decisions:
+  transmission:
+    label: "Transmission"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      automatic: 55
+      manual: 45
+    rationale: "Automatic transmission improves cabin comfort and supports 3-zone rear HVAC packaging, while manual transmission minimizes BOM cost and fuel penalty."
+    options:
+      automatic:
+        label: "Automatic Transmission"
+        summary: "Electronically controlled automatic gearbox with torque-converter lockup."
+        details:
+          - "Supports high-output alternator packaging required for 3-zone climate control"
+        pros:
+          - "Higher driving comfort in stop-and-go traffic"
+        cons:
+          - "Adds 2 fuel penalty units and 1 additional BOM cost unit over manual"
+        attributes:
+          cost: 4
+          mass: 1
+          comfort: 2
+          fuel: 2
+      manual:
+        label: "Manual Transmission"
+        summary: "Six-speed mechanical gearbox with direct driver clutch actuation."
+        details:
+          - "Zero incremental fuel consumption penalty"
+        pros:
+          - "Lowest powertrain BOM cost and fuel footprint"
+        cons:
+          - "Lower comfort rating and incompatible with 3-zone HVAC packaging"
+        attributes:
+          cost: 3
+          mass: 1
+          comfort: 1
+          fuel: 0
+  abs:
+    label: "Anti-Lock Braking System (ABS)"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 80
+      false: 20
+    rationale: "ABS is required for Forward Collision Avoidance emergency braking and improves wet-surface stopping stability."
+    options:
+      true:
+        summary: "Four-channel wheel-speed sensing and hydraulic brake pressure modulation."
+        details:
+          - "Enables autonomous emergency brake actuation for FCA"
+        pros:
+          - "Maintains steering control during maximum-effort braking"
+        cons:
+          - "Adds 2 BOM cost units and 1 curb mass unit"
+        attributes:
+          cost: 2
+          mass: 1
+          comfort: 1
+          fuel: 0
+      false:
+        summary: "Conventional hydraulic braking circuit without wheel-lock modulation."
+        details:
+          - "Eliminates ABS hydraulic control unit and wheel speed sensors"
+        attributes:
+          cost: 0
+          mass: 0
+          comfort: 0
+          fuel: 0
+  fca:
+    label: "Forward Collision Avoidance (FCA)"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 60
+      false: 40
+    rationale: "FCA couples forward obstacle detection with automated braking to reduce frontal collision severity, at a notable mass, cost, and fuel overhead."
+    options:
+      true:
+        summary: "Active forward obstacle tracking with pre-crash alert and emergency brake intervention."
+        details:
+          - "Requires ABS hydraulic actuation and an active forward perception sensor"
+        pros:
+          - "Significant active-safety and driver-confidence comfort gain"
+        cons:
+          - "Consumes substantial cost, mass, and fuel budgets"
+        attributes:
+          cost: 4
+          mass: 2
+          comfort: 2
+          fuel: 2
+      false:
+        summary: "No automated forward collision intervention subsystem."
+        details:
+          - "Preserves cost, mass, and fuel headroom for cabin comfort upgrades"
+        attributes:
+          cost: 0
+          mass: 0
+          comfort: 0
+          fuel: 0
+  sensor:
+    label: "Forward Perception Sensor"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      none: 40
+      radar: 40
+      lidar: 20
+    rationale: "Radar balances cost and all-weather range for FCA, while LiDAR provides higher spatial resolution within tighter cost and mass margins."
+    options:
+      none:
+        label: "No Forward Sensor"
+        summary: "Omit forward perception hardware when FCA is not installed."
+        details:
+          - "Zero BOM, mass, and electrical load overhead"
+        attributes:
+          cost: 0
+          mass: 0
+          comfort: 0
+          fuel: 0
+      radar:
+        label: "77 GHz Millimeter-Wave Radar"
+        summary: "Bumper-mounted forward radar measuring relative range and velocity."
+        details:
+          - "Resilient to rain, fog, and low-visibility highway conditions"
+        pros:
+          - "Lower cost and mass than LiDAR"
+        cons:
+          - "Lower lateral angular resolution for stationary roadside objects"
+        attributes:
+          cost: 3
+          mass: 1
+          comfort: 1
+          fuel: 1
+      lidar:
+        label: "Solid-State Front LiDAR"
+        summary: "High-resolution optical point-cloud scanner for dense 3D obstacle mapping."
+        details:
+          - "Improves pedestrian and cyclist classification confidence"
+        pros:
+          - "Superior spatial precision and smoother intervention comfort"
+        cons:
+          - "Highest sensor cost and mass footprint"
+        attributes:
+          cost: 5
+          mass: 2
+          comfort: 2
+          fuel: 1
+  alert:
+    label: "Driver Warning Alert"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      audible: 45
+      haptic: 25
+      hud: 30
+    rationale: "Select the primary driver notification channel balancing intrusiveness, cockpit ergonomics, and bus dependencies."
+    options:
+      audible:
+        label: "Audible Chime Alert"
+        summary: "Cabin speaker tone generator for standard status and hazard warnings."
+        details:
+          - "Zero additional curb mass and minimal wiring complexity"
+        attributes:
+          cost: 1
+          mass: 0
+          comfort: 1
+          fuel: 0
+      haptic:
+        label: "Haptic Steering Alert"
+        summary: "Tactile steering-column vibration actuator triggered by FCA events."
+        details:
+          - "Wired directly to the FCA controller for silent eyes-on-road alerts"
+        pros:
+          - "Unmistakable driver feedback without startling passengers"
+        cons:
+          - "Available only when FCA is enabled"
+        attributes:
+          cost: 2
+          mass: 1
+          comfort: 2
+          fuel: 0
+      hud:
+        label: "Head-Up Display (HUD)"
+        summary: "Windshield-projected optical cluster showing speed, navigation, and warnings."
+        details:
+          - "Requires the Connected Infotainment graphics bus"
+        pros:
+          - "Highest ergonomic comfort rating with eyes-up visibility"
+        cons:
+          - "Adds projector mass, cost, and electrical fuel load"
+        attributes:
+          cost: 3
+          mass: 1
+          comfort: 3
+          fuel: 1
+  climate_zones:
+    label: "Climate Control Zones"
+    type: integer
+    status: open
+    selected: null
+    min: 1
+    max: 3
+    step: 1
+    rationale: "Each independent HVAC temperature zone adds 1 unit of cost, mass, comfort, and auxiliary fuel load; 3-zone rear ducting requires the automatic transmission package."
+    attributes:
+      cost: 1
+      mass: 1
+      comfort: 1
+      fuel: 1
+  infotainment:
+    label: "Infotainment Tier"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      standard: 50
+      connected: 50
+    rationale: "Connected Infotainment unlocks the high-bandwidth cockpit graphics bus needed by the Head-Up Display."
+    options:
+      standard:
+        label: "Standard Audio Unit"
+        summary: "Baseline AM/FM and Bluetooth head unit with segmented instrument display."
+        details:
+          - "Lowest electrical draw and zero incremental curb mass"
+        attributes:
+          cost: 1
+          mass: 0
+          comfort: 1
+          fuel: 0
+      connected:
+        label: "Connected Navigation & Telematics"
+        summary: "High-resolution touchscreen cockpit unit with embedded navigation and HUD bus."
+        details:
+          - "Provides optical graphics feed required for Head-Up Display integration"
+        pros:
+          - "Higher cabin comfort and required enabler for HUD alerts"
+        cons:
+          - "Adds 2 BOM cost units, 1 mass unit, and 1 fuel penalty unit over standard"
+        attributes:
+          cost: 3
+          mass: 1
+          comfort: 2
+          fuel: 1
+constraints:
+  - "fca == true => abs == true"
+  - "fca == true <=> sensor != none"
+  - "alert == haptic => fca == true"
+  - "alert == hud => infotainment == connected"
+  - "climate_zones == 3 => transmission == automatic"
+---
+
+# Automotive Subsystem Configuration (Cost, Mass, Comfort, Fuel)
+
+This specification models the four-dimensional automotive hardware feature trade-off (`cost`, `mass`, `comfort`, and `fuel`) adapted from the ClaferMoo `Car4D` benchmark. All subsystem selections must satisfy both cross-subsystem compatibility rules and platform-level quantitative budgets.
+
+## Live 4D Platform Rollup
+
+| Metric | Live Aggregate | Platform Target |
+| --- | --- | --- |
+| Total BOM Cost (`total_cost`) | <Value expr="sum(cost)" /> units | `<= 18` units |
+| Total Curb Mass Overhead (`total_mass`) | <Value expr="sum(mass)" /> units | `<= 8` units |
+| Total Comfort Score (`total_comfort`) | <Value expr="sum(comfort)" /> pts | `>= 8` pts |
+| Total Fuel Penalty (`total_fuel`) | <Value expr="sum(fuel)" /> units | `<= 6` units |
+| Comfort-per-Cost Efficiency | <Value expr="sum(comfort) / sum(cost)" format="0.00" /> pts/unit | Maximize |
+
+### Quantitative 4D Budget Constraints
+
+<Constraint expr="sum(cost) <= 18" />
+<Constraint expr="sum(mass) <= 8" />
+<Constraint expr="sum(fuel) <= 6" />
+<Constraint expr="sum(comfort) >= 8" />
+
+## Powertrain & Chassis Safety
+
+The vehicle powertrain uses <Decision id="transmission" /> paired with <Decision id="abs" /> and <Decision id="fca" />.
+
+<When expr="transmission == automatic">
+- **Automatic Powertrain Integration:** Calibrate shift-map torque reduction and provision the high-output alternator harness capable of supporting up to 3 HVAC zones.
+
+</When>
+
+<When expr="transmission == manual">
+- **Manual Powertrain Integration:** Retain the compact mechanical shift linkage and base alternator; restrict cabin HVAC packaging to at most 2 temperature zones.
+
+</When>
+
+<When expr="abs == true">
+- **ABS Hydraulic Unit:** Mount the 4-channel modulator in the engine bay and route wheel-speed sensor harnesses to all four corners.
+
+</When>
+
+<When expr="abs == false">
+- **Base Hydraulic Braking:** Use the standard dual-diagonal master cylinder circuit; active forward collision braking (FCA) is disabled.
+
+</When>
+
+## Forward Perception & Driver Alerts
+
+Forward obstacle detection is configured with <Decision id="sensor" /> and notifies the driver via <Decision id="alert" />.
+
+<When expr="fca == true">
+- **Active FCA Pipeline:** Route <Choice id="sensor" /> object tracks into the longitudinal brake controller with automatic emergency intervention through the ABS modulator.
+
+</When>
+
+<When expr="fca == false">
+- **No FCA Subsystem:** Omit the forward collision ECU and front perception sensor harness to reserve cost, mass, and fuel margin for cockpit amenities.
+
+</When>
+
+<When expr="sensor == radar">
+- **Radar Calibration:** Perform static bumper-fascia alignment for the 77 GHz millimeter-wave transceiver during end-of-line inspection.
+
+</When>
+
+<When expr="sensor == lidar">
+- **LiDAR Calibration:** Provision front-grille thermal de-icing and optical boresight verification for the solid-state LiDAR module.
+
+</When>
+
+<When expr="sensor == none">
+- **No Front Sensor Mount:** Install the blank aerodynamic grille insert with no perception wiring harness.
+
+</When>
+
+<When expr="alert == audible">
+- **Audible Alert Channel:** Emit prioritized warning chimes over the front cabin speaker amplifier.
+
+</When>
+
+<When expr="alert == haptic">
+- **Haptic Steering Channel:** Couple the steering-column vibration actuator directly to the FCA pre-collision warning bus.
+
+</When>
+
+<When expr="alert == hud">
+- **Head-Up Display Projection:** Drive the windshield combiner over the high-speed graphics link from the Connected Infotainment unit.
+
+</When>
+
+## Cabin Climate & Infotainment
+
+Cabin thermal comfort is sized to <Decision id="climate_zones" /> independent zone(s), complemented by <Decision id="infotainment" />.
+
+<When expr="climate_zones == 3">
+- **Three-Zone Rear HVAC:** Route dedicated center-console rear evaporator ducts and third-zone temperature actuators, supported by the automatic powertrain electrical package.
+
+</When>
+
+<When expr="climate_zones < 3">
+- **Front-Row HVAC Architecture:** Limit climate actuation to front-cabin air-mix doors, reducing auxiliary compressor fuel draw and dashboard mass.
+
+</When>
+
+<When expr="infotainment == connected">
+- **Connected Cockpit Bus:** Install the embedded telematics modem, high-resolution display controller, and optional HUD video output channel.
+
+</When>
+
+<When expr="infotainment == standard">
+- **Standard Audio Architecture:** Install the standalone Bluetooth audio head unit without external HUD graphics output.
+
+</When>

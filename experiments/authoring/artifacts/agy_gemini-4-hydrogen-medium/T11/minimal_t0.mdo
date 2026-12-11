@@ -1,0 +1,353 @@
+---
+title: "Budgeted 3-Day Itinerary: St. Louis to Las Vegas ($1,300 Ceiling)"
+version: "0.1.0"
+decisions:
+  transport_mode:
+    label: "Round-Trip Transport & Local Mobility (STL <-> LAS)"
+    type: select
+    status: open
+    selected: null
+    rationale: "Balances airfare, total transit time for a 3-day window (Mar 29–31, 2022), and local mobility in Las Vegas."
+    options:
+      economy_flight_transit:
+        label: "Economy Flight + RTC/Monorail Pass"
+        summary: "1-stop or basic economy round-trip STL–LAS with a 3-day Strip bus/monorail pass."
+        pros:
+          - "Lowest total transport cost ($360)"
+          - "Avoids Strip parking fees"
+        cons:
+          - "Longer airport layover or restricted carry-on"
+          - "No private vehicle for off-Strip excursions"
+        attributes:
+          cost_usd: 360
+          transit_hours: 8.0
+          has_car: false
+      nonstop_flight_rideshare:
+        label: "Nonstop Flight + Rideshare Allowance"
+        summary: "Nonstop round-trip STL–LAS plus budgeted Uber/Lyft transfers between airport, Strip, and Downtown."
+        pros:
+          - "Maximizes time on the ground in Las Vegas"
+          - "Door-to-door convenience without parking hassle"
+        cons:
+          - "Higher fare than economy 1-stop"
+          - "Surge pricing risk during evening peak"
+        attributes:
+          cost_usd: 480
+          transit_hours: 6.5
+          has_car: false
+      nonstop_flight_rental:
+        label: "Nonstop Flight + 3-Day Compact Rental Car"
+        summary: "Nonstop round-trip STL–LAS with a compact rental car, fuel, and basic parking allowance."
+        pros:
+          - "Full flexibility for Red Rock Canyon or Hoover Dam"
+          - "Fastest point-to-point off-Strip travel"
+        cons:
+          - "Highest transport cost ($610)"
+          - "Strip hotel parking fees and traffic congestion"
+        attributes:
+          cost_usd: 610
+          transit_hours: 6.5
+          has_car: true
+
+  accommodation_tier:
+    label: "2-Night Lodging Tier (March 29–31, 2022)"
+    type: select
+    status: open
+    selected: null
+    rationale: "Covers 2 hotel nights in Las Vegas; resort fees are included in the total cost attribute."
+    options:
+      off_strip_budget:
+        label: "Off-Strip Budget Hotel (2 Nights)"
+        summary: "Clean 2-star lodging near Downtown or Tropicana Ave with zero resort fees."
+        pros:
+          - "Frees up significant budget for dining and shows"
+          - "No hidden resort fees"
+        cons:
+          - "Requires bus or rideshare to reach Center Strip"
+          - "Minimal on-site amenities"
+        attributes:
+          cost_usd: 170
+          resort_fee_usd: 0
+          strip_walkable: false
+          star_rating: 2
+      midstrip_standard:
+        label: "Mid-Strip 3-Star Resort (2 Nights)"
+        summary: "Central Las Vegas Boulevard resort within walking distance of major attractions, including resort fees."
+        pros:
+          - "Walkable access to Bellagio, Caesars, and High Roller"
+          - "Good balance of comfort and price"
+        cons:
+          - "Includes $80 total in mandatory resort fees"
+        attributes:
+          cost_usd: 310
+          resort_fee_usd: 80
+          strip_walkable: true
+          star_rating: 3
+      luxury_strip_suite:
+        label: "Luxury 5-Star Strip Resort (2 Nights)"
+        summary: "Premier Strip resort room for 2 nights including resort fees."
+        pros:
+          - "Top-tier pools, spa access, and room quality"
+          - "Prime Strip frontage"
+        cons:
+          - "Consumes nearly half of the $1,300 trip budget"
+        attributes:
+          cost_usd: 640
+          resort_fee_usd: 100
+          strip_walkable: true
+          star_rating: 5
+
+  dining_package:
+    label: "3-Day Dining & Refreshment Plan"
+    type: select
+    status: open
+    selected: null
+    rationale: "Total food and beverage allocation across March 29–31."
+    options:
+      casual_food_court:
+        label: "Casual Cafes & Food Courts"
+        summary: "Quick-service breakfasts, Strip food courts, and casual Downtown spots."
+        pros:
+          - "Low cost ($150 total) and zero reservation overhead"
+        cons:
+          - "No signature Vegas buffet or sit-down fine dining"
+        attributes:
+          cost_usd: 150
+          meal_tier: 1
+      mixed_bistro_buffet:
+        label: "Casual Lunches + 1 Buffet & 1 Sit-Down Dinner"
+        summary: "Balanced mix of casual daytime meals, one classic Vegas buffet, and one mid-scale dinner."
+        pros:
+          - "Experiences iconic Vegas dining without blowing the budget"
+        cons:
+          - "Requires advance booking for evening dinner"
+        attributes:
+          cost_usd: 270
+          meal_tier: 2
+      fine_dining_tasting:
+        label: "Celebrity Chef & Steakhouse Dining"
+        summary: "Upscale sit-down dinners and tasting menus across the Strip."
+        pros:
+          - "Flagship culinary experience"
+        cons:
+          - "High cost ($480) limits transport and lodging headroom"
+        attributes:
+          cost_usd: 480
+          meal_tier: 3
+
+  activity_package:
+    label: "Primary Sightseeing & Excursion Package"
+    type: select
+    status: open
+    selected: null
+    rationale: "Core paid admissions and excursions for the 3-day itinerary."
+    options:
+      free_sightseeing:
+        label: "Classic Free Strip & Fremont Sights"
+        summary: "Bellagio Fountains, Conservatory, Venetian canals, and Fremont Street Viva Vision."
+        pros:
+          - "Minimal spend ($40 for incidentals/tips)"
+          - "Flexible pacing"
+        cons:
+          - "No paid observation rides or off-Strip nature tours"
+        attributes:
+          cost_usd: 40
+          attraction_count: 4
+          needs_car: false
+      strip_observation_show:
+        label: "High Roller + Neon Museum + Variety Show"
+        summary: "Bundled tickets for the High Roller Observation Wheel, Neon Museum evening tour, and a mid-tier Strip show."
+        pros:
+          - "Rich paid itinerary without needing a rental car"
+        cons:
+          - "Fixed evening time slots"
+        attributes:
+          cost_usd: 185
+          attraction_count: 5
+          needs_car: false
+      red_rock_grand_canyon:
+        label: "Red Rock Canyon & Hoover Dam Self-Drive"
+        summary: "National conservation area entry, Hoover Dam parking/tour, and scenic desert loop."
+        pros:
+          - "Memorable Mojave Desert scenery outside the city"
+        cons:
+          - "Requires a rental car and consumes most of Day 2"
+        attributes:
+          cost_usd: 260
+          attraction_count: 4
+          needs_car: true
+
+  travel_insurance:
+    label: "Trip Cancellation & Delay Protection"
+    type: boolean
+    status: open
+    selected: null
+    options:
+      true:
+        label: "Include Travel Insurance"
+        summary: "Covers flight delays, missed connections, and non-refundable hotel deposits."
+        attributes:
+          cost_usd: 45
+      false:
+        label: "Decline Travel Insurance"
+        summary: "Self-insure against schedule changes to maximize on-trip budget."
+        attributes:
+          cost_usd: 0
+
+  extra_show_tickets:
+    label: "Additional Headliner Show Tickets"
+    type: integer
+    status: open
+    selected: 0
+    min: 0
+    max: 2
+    step: 1
+    rationale: "Optional add-on tickets for Cirque du Soleil or headliner residencies ($85 per ticket)."
+    attributes:
+      cost_usd: 85
+
+  itinerary_sequence:
+    label: "3-Day Activity Sequencing (March 29–31, 2022)"
+    type: permutation
+    status: open
+    selected: null
+    rationale: "Defines the chronological execution order of major itinerary blocks from STL arrival to departure."
+    items:
+      arrival_checkin:
+        label: "Day 1: STL Departure, LAS Arrival & Hotel Check-In"
+        summary: "Fly out of St. Louis Lambert (STL) on March 29, transfer to hotel, and drop luggage."
+      strip_walk_fountains:
+        label: "Central Strip Walk & Bellagio Fountains"
+        summary: "Explore Las Vegas Boulevard, Bellagio Conservatory, and evening fountain shows."
+      fremont_neon_evening:
+        label: "Downtown Fremont Street & Neon Museum"
+        summary: "Visit historic Downtown Las Vegas, Fremont Street Experience, and Neon Boneyard."
+      day_excursion_or_wheel:
+        label: "Daytime Highlight (Excursion or High Roller)"
+        summary: "Primary daytime activity block based on the selected activity package."
+      departure_stl:
+        label: "Day 3: Hotel Checkout & Return Flight to STL"
+        summary: "Morning checkout on March 31, airport transfer to LAS, and return flight to St. Louis."
+
+constraints:
+  - "sum(cost_usd) <= 1300"
+  - "activity_package == red_rock_grand_canyon => transport_mode == nonstop_flight_rental"
+  - "itinerary_sequence.arrival_checkin before itinerary_sequence.strip_walk_fountains"
+  - "itinerary_sequence.arrival_checkin before itinerary_sequence.fremont_neon_evening"
+  - "itinerary_sequence.arrival_checkin before itinerary_sequence.day_excursion_or_wheel"
+  - "itinerary_sequence.strip_walk_fountains before itinerary_sequence.departure_stl"
+  - "itinerary_sequence.fremont_neon_evening before itinerary_sequence.departure_stl"
+  - "itinerary_sequence.day_excursion_or_wheel before itinerary_sequence.departure_stl"
+---
+
+# 3-Day Las Vegas Trip Specification (St. Louis to Las Vegas)
+
+**Travel Dates:** March 29, 2022 – March 31, 2022 (3 days, 2 nights)  
+**Origin / Destination:** St. Louis, MO (`STL`) → Las Vegas, NV (`LAS`)  
+**Hard Budget Ceiling:** **$1,300 USD**
+
+<Constraint expr="sum(cost_usd) <= 1300" />
+
+## Budget & Transit Summary
+
+- **Estimated Total Trip Spend:** $<Value>sum(cost_usd)</Value> USD (Ceiling: $1,300 USD)
+- **Remaining Budget Headroom:** $<Value>1300 - sum(cost_usd)</Value> USD
+- **Round-Trip Air/Ground Transit Time:** <Value>sum(transit_hours)</Value> hours
+
+---
+
+## 1. Transport & Local Mobility
+
+Select how you will travel between St. Louis and Las Vegas and move around the valley:
+
+<Decision id="transport_mode" />
+
+**Selected Mode:** <Choice id="transport_mode" />
+
+<When expr="transport_mode == economy_flight_transit">
+You will depart St. Louis on an economy fare and rely on the **RTC Deuce** bus and **Las Vegas Monorail** along the Strip and Downtown corridor. Keep luggage compact to avoid extra bag fees.
+</When>
+
+<When expr="transport_mode == nonstop_flight_rideshare">
+A nonstop STL–LAS flight maximizes your 3-day window. Local trips between Harry Reid International Airport (`LAS`), the Strip, and Fremont Street will use rideshare services.
+</When>
+
+<When expr="transport_mode == nonstop_flight_rental">
+With a compact rental car waiting at `LAS`, you have full mobility for off-Strip dining and desert excursions. Factor in resort parking garages when planning Strip stops.
+</When>
+
+---
+
+## 2. Accommodation (2 Nights: March 29–31)
+
+Choose your lodging tier for the two nights in Las Vegas:
+
+<Decision id="accommodation_tier" />
+
+**Selected Lodging:** <Choice id="accommodation_tier" />
+
+<When expr="accommodation_tier == off_strip_budget">
+Staying off-Strip eliminates mandatory resort fees and preserves budget for dining and entertainment, though you will need transit or rideshare to reach Center Strip.
+</When>
+
+<When expr="accommodation_tier == midstrip_standard">
+A Mid-Strip 3-star resort puts you within walking distance of major Las Vegas Boulevard landmarks while keeping total lodging under a quarter of your budget.
+</When>
+
+<When expr="accommodation_tier == luxury_strip_suite">
+Choosing a 5-star Strip suite delivers flagship amenities but leaves tighter headroom under the $1,300 ceiling for dining and paid shows.
+</When>
+
+---
+
+## 3. Dining & Activities
+
+### Dining Plan
+
+<Decision id="dining_package" />
+
+**Selected Dining Plan:** <Choice id="dining_package" />
+
+### Sightseeing & Excursions
+
+<Decision id="activity_package" />
+
+**Selected Activity Package:** <Choice id="activity_package" />
+
+<Constraint expr="activity_package == red_rock_grand_canyon => transport_mode == nonstop_flight_rental" />
+
+<When expr="activity_package == red_rock_grand_canyon">
+Because the Red Rock Canyon & Hoover Dam loop is a self-drive desert excursion, this option requires selecting the **Nonstop Flight + 3-Day Compact Rental Car** transport mode.
+</When>
+
+### Optional Add-Ons
+
+- **Travel Insurance:** <Decision id="travel_insurance" /> (<Choice id="travel_insurance" />)
+- **Additional Headliner Show Tickets ($85 each):** <Decision id="extra_show_tickets" /> (<Choice id="extra_show_tickets" /> ticket(s))
+
+---
+
+## 4. Multi-Stage Itinerary Sequencing
+
+Arrange the intermediate sightseeing blocks between your Day 1 arrival from St. Louis and your Day 3 checkout and return flight:
+
+<Decision id="itinerary_sequence" />
+
+<Permutation id="itinerary_sequence">
+  <Item id="arrival_checkin">
+    **Arrival & Check-In (March 29):** Depart `STL`, land at `LAS`, transfer to your hotel (<Choice id="accommodation_tier" />), and check in.
+  </Item>
+  <Item id="strip_walk_fountains">
+    **Central Strip Walk & Fountains:** Walk Las Vegas Boulevard, tour the Bellagio Conservatory, and catch the evening fountain show.
+  </Item>
+  <Item id="fremont_neon_evening">
+    **Downtown Fremont & Neon Museum:** Head north to Downtown Las Vegas for the Fremont Street canopy show and historic neon signs.
+  </Item>
+  <Item id="day_excursion_or_wheel">
+    **Daytime Highlight:** Execute your primary daytime block for <Choice id="activity_package" />.
+  </Item>
+  <Item id="departure_stl">
+    **Checkout & Return to St. Louis (March 31):** Check out of your hotel, return to `LAS`, and board your return flight to `STL`.
+  </Item>
+</Permutation>
+

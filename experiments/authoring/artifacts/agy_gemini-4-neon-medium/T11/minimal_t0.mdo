@@ -1,0 +1,417 @@
+---
+title: "3-Day Las Vegas Itinerary Specification: St. Louis (STL) to Las Vegas (LAS)"
+version: "0.1.0"
+decisions:
+  transport_mode:
+    label: "St. Louis to Las Vegas Transport"
+    type: select
+    status: open
+    selected: direct_economy_flight
+    rationale: "Direct economy airfare balances total spend against preserving usable sightseeing hours across the 3-day window (March 29–31, 2022)."
+    options:
+      budget_connecting_flight:
+        label: "Connecting Economy Round-Trip Flight (STL-DEN-LAS)"
+        summary: "Lowest-cost one-stop round-trip flight with personal item only."
+        pros:
+          - "Lowest airfare, freeing budget for dining or upscale lodging"
+          - "Multiple daily departure windows"
+        cons:
+          - "Longer transit time reduces Day 1 afternoon and Day 3 morning availability"
+          - "Higher missed-connection risk"
+        attributes:
+          cost_usd: 240
+          travel_hours: 12
+          direct: false
+      direct_economy_flight:
+        label: "Direct Economy Round-Trip Flight (STL-LAS)"
+        summary: "Nonstop round-trip flight with personal item and standard seat assignment."
+        pros:
+          - "Fast ~3.5-hour nonstop flights maximize on-the-ground time"
+          - "Balanced cost within the $1,300 trip ceiling"
+        cons:
+          - "Carry-on overhead bag not included"
+        attributes:
+          cost_usd: 340
+          travel_hours: 7
+          direct: true
+      main_cabin_flight:
+        label: "Main Cabin Direct Round-Trip Flight (STL-LAS)"
+        summary: "Nonstop round-trip flight including carry-on luggage, seat selection, and change flexibility."
+        pros:
+          - "Carry-on bag and seat choice included"
+          - "Nonstop schedule with lower disruption risk"
+        cons:
+          - "Consumes nearly 38% of the $1,300 budget"
+        attributes:
+          cost_usd: 490
+          travel_hours: 7
+          direct: true
+
+  local_transit:
+    label: "Las Vegas Local Ground Transit"
+    type: select
+    status: open
+    selected: monorail_rideshare
+    rationale: "Combining a 3-day Monorail pass with targeted rideshares keeps airport transfers and Downtown hops fast without Strip parking fees."
+    options:
+      deuce_bus:
+        label: "RTC Deuce 3-Day Pass + Airport Bus"
+        summary: "24/7 double-decker bus service linking the Strip and Downtown Fremont Street."
+        pros:
+          - "Lowest local transit cost"
+          - "Direct corridor coverage between the Strip and Downtown"
+        cons:
+          - "Slow in peak Strip traffic"
+          - "No direct service to Red Rock Canyon"
+        attributes:
+          cost_usd: 30
+          off_strip_access: false
+      monorail_rideshare:
+        label: "Las Vegas Monorail 3-Day Pass + Rideshare"
+        summary: "Monorail transit along the east Strip paired with Uber/Lyft for LAS airport and off-Strip trips."
+        pros:
+          - "Bypasses Strip traffic for north-south hops"
+          - "Supports off-Strip excursions without parking fees"
+        cons:
+          - "Rideshare surge pricing possible during evening showtimes"
+        attributes:
+          cost_usd: 95
+          off_strip_access: true
+      rental_car:
+        label: "Compact Rental Car (3 Days + Strip Parking)"
+        summary: "Airport pickup compact vehicle including estimated fuel and hotel self-parking fees."
+        pros:
+          - "Maximum flexibility for Red Rock Canyon and off-Strip neighborhoods"
+          - "No waiting for rideshare pickups"
+        cons:
+          - "Strip resort parking fees and boulevard congestion"
+        attributes:
+          cost_usd: 240
+          off_strip_access: true
+
+  accommodation_tier:
+    label: "Accommodation Tier (2 Nights: Mar 29–31, 2022)"
+    type: select
+    status: open
+    selected: midrange_strip
+    rationale: "A mid-range Center Strip resort minimizes walking distance to landmarks while leaving room for a headline show and balanced dining."
+    options:
+      downtown_budget:
+        label: "Downtown Fremont Classic Hotel (2 Nights)"
+        summary: "Standard room near Fremont Street Experience with taxes and resort fees included."
+        pros:
+          - "Lowest lodging cost across 2 nights"
+          - "Steps from Fremont Street light canopy and Arts District"
+        cons:
+          - "Requires bus or rideshare to reach the main Las Vegas Strip"
+        attributes:
+          cost_usd: 220
+          on_strip: false
+          comfort_rating: 3
+      midrange_strip:
+        label: "Mid-Range Center Strip Resort (2 Nights)"
+        summary: "Central Strip resort room (e.g., Flamingo/LINQ tier) including taxes and resort fees."
+        pros:
+          - "Walkable to Bellagio, Caesars, and The LINQ Promenade"
+          - "Direct access to Monorail stations"
+        cons:
+          - "Mandatory resort fees increase effective nightly rate"
+        attributes:
+          cost_usd: 380
+          on_strip: true
+          comfort_rating: 4
+      upscale_strip:
+        label: "Upscale 4-Star Strip Resort (2 Nights)"
+        summary: "Upgraded Strip resort room with resort pool deck, dining concourse, and fees included."
+        pros:
+          - "High room comfort and on-property amenities"
+          - "Prime central Strip location"
+        cons:
+          - "Consumes nearly half of the $1,300 budget ceiling"
+        attributes:
+          cost_usd: 640
+          on_strip: true
+          comfort_rating: 5
+
+  dining_package:
+    label: "3-Day Dining Plan"
+    type: select
+    status: open
+    selected: casual_mix
+    rationale: "One signature dinner plus casual Strip/Downtown eateries delivers a representative Vegas food experience without breaching the $1,300 cap."
+    options:
+      value_eats:
+        label: "Value & Food Hall Dining (3 Days)"
+        summary: "Quick-service breakfasts, Strip food halls, and classic Downtown diners."
+        pros:
+          - "Preserves budget for shows, excursions, or upgraded lodging"
+          - "Minimal dining wait times"
+        cons:
+          - "No full-service signature Strip dinner"
+        attributes:
+          cost_usd: 150
+          sit_down_meals: 1
+      casual_mix:
+        label: "Balanced Casual + One Signature Dinner (3 Days)"
+        summary: "Casual lunches and cafes paired with one mid-tier Strip dinner and a farewell brunch."
+        pros:
+          - "Balanced culinary variety across all three days"
+          - "Predictable per-day meal spend"
+        cons:
+          - "Dinner reservation recommended for evening peak"
+        attributes:
+          cost_usd: 240
+          sit_down_meals: 3
+      fine_dining:
+        label: "Celebrity Chef & Upscale Buffet Showcase (3 Days)"
+        summary: "Signature Strip steakhouse or celebrity-chef tasting dinner, upscale brunch, and lounge drinks."
+        pros:
+          - "Memorable fine-dining highlight"
+        cons:
+          - "High food spend forces trade-offs in lodging or airfare"
+        attributes:
+          cost_usd: 410
+          sit_down_meals: 5
+
+  entertainment_package:
+    label: "Entertainment & Attractions Package"
+    type: select
+    status: open
+    selected: cirque_plus_free
+    rationale: "Pairing one evening Strip production with Las Vegas's free architectural landmarks delivers high value per dollar."
+    options:
+      free_landmarks:
+        label: "Iconic Free Landmarks & Walking Tour"
+        summary: "Bellagio Fountains and Conservatory, Venetian Grand Canal, and Fremont Street light show."
+        pros:
+          - "Zero ticket expenditure"
+          - "Completely flexible pacing"
+        cons:
+          - "Excludes headline theater productions and desert excursions"
+        attributes:
+          cost_usd: 0
+          requires_off_strip: false
+      cirque_plus_free:
+        label: "Evening Strip Show + Iconic Free Landmarks"
+        summary: "One Cirque du Soleil or comedy headliner ticket combined with free Strip and Downtown sights."
+        pros:
+          - "Signature Las Vegas live entertainment"
+          - "Requires no off-Strip vehicle"
+        cons:
+          - "Fixes one evening time block"
+        attributes:
+          cost_usd: 135
+          requires_off_strip: false
+      red_rock_and_show:
+        label: "Red Rock Canyon Scenic Loop + Evening Show"
+        summary: "Half-day Mojave Desert excursion to Red Rock Canyon paired with an evening Strip show."
+        pros:
+          - "Balances outdoor desert scenery with Strip nightlife"
+        cons:
+          - "Requires off-Strip transport and higher combined admission/ticket spend"
+        attributes:
+          cost_usd: 195
+          requires_off_strip: true
+
+  include_high_roller:
+    label: "Add High Roller Observation Wheel Ticket"
+    type: boolean
+    status: open
+    selected: true
+    rationale: "Adds a 30-minute panoramic skyline view at The LINQ Promenade for a modest $40 increment."
+    options:
+      true:
+        label: "Include High Roller Ticket"
+        summary: "Evening or sunset cabin ticket on the 550-foot observation wheel."
+        attributes:
+          cost_usd: 40
+      false:
+        label: "Skip High Roller"
+        summary: "Keep the evening schedule unhurried and retain $40 in budget headroom."
+        attributes:
+          cost_usd: 0
+
+  souvenir_contingency_blocks:
+    label: "Contingency, Tips & Souvenir Reserve ($25 Units)"
+    type: integer
+    status: open
+    selected: 2
+    min: 0
+    max: 6
+    step: 1
+    rationale: "Allocates explicit cash headroom for gratuities, bottled water, and small souvenirs."
+    attributes:
+      cost_usd: 25
+
+  itinerary_sequence:
+    label: "3-Day Activity & Visit Sequence (Mar 29–31, 2022)"
+    type: permutation
+    status: open
+    selected:
+      - arrival_strip_walk
+      - bellagio_fountains
+      - fremont_evening
+      - day2_daytime_anchor
+      - headline_evening_show
+      - departure_brunch
+    items:
+      arrival_strip_walk:
+        label: "Mar 29 Afternoon: Arrival, Check-In & Orientation"
+      bellagio_fountains:
+        label: "Center Strip Walk: Bellagio Conservatory & Fountains"
+      fremont_evening:
+        label: "Downtown Fremont Street Experience & Arts District"
+      day2_daytime_anchor:
+        label: "Mar 30 Daytime Anchor: Desert Excursion or North Strip"
+      headline_evening_show:
+        label: "Mar 30 Evening: Headline Show & LINQ Promenade"
+      departure_brunch:
+        label: "Mar 31 Final Morning: Farewell Brunch & LAS Departure"
+
+constraints:
+  - "sum(cost_usd) <= 1300"
+  - "entertainment_package == \"red_rock_and_show\" -> local_transit != \"deuce_bus\""
+  - "entertainment_package == \"red_rock_and_show\" -> transport_mode != \"budget_connecting_flight\""
+  - "!(accommodation_tier == \"upscale_strip\" && dining_package == \"fine_dining\")"
+  - "local_transit == \"rental_car\" -> souvenir_contingency_blocks >= 2"
+  - "itinerary_sequence.arrival_strip_walk.pos == 1"
+  - "itinerary_sequence.departure_brunch.pos == 6"
+  - "itinerary_sequence.day2_daytime_anchor before itinerary_sequence.headline_evening_show"
+  - "accommodation_tier == \"downtown_budget\" -> itinerary_sequence.fremont_evening before itinerary_sequence.bellagio_fountains"
+---
+
+# 3-Day Las Vegas Itinerary Specification (Mar 29–31, 2022)
+
+This specification models a budgeted 3-day trip departing **St. Louis (STL)** and visiting **Las Vegas (LAS)** from **March 29 to March 31, 2022** under a strict **$1,300** total budget ceiling.
+
+## Executive Budget Summary
+
+| Metric | Derived Value |
+| --- | --- |
+| **Total Estimated Spend** | **$<Value>sum(cost_usd)</Value>** |
+| **Budget Ceiling** | **$1,300** |
+| **Remaining Headroom** | **$<Value>1300 - sum(cost_usd)</Value>** |
+| **Round-Trip Flight Transit Time** | **<Value>transport_mode.travel_hours</Value> hours** |
+| **Contingency Reserve** | **$<Value>souvenir_contingency_blocks * 25</Value>** |
+
+<Constraint expr="sum(cost_usd) <= 1300" />
+
+---
+
+## 1. Intercity & Local Transportation
+
+### Outbound & Return Transit (STL ↔ LAS)
+Selected mode: **<Choice id="transport_mode" />** (<Decision id="transport_mode" />).
+
+<When expr="transport_mode == 'budget_connecting_flight'">
+With a connecting itinerary via a mid-continent hub, plan for a late-afternoon arrival on March 29 and an early airport departure on March 31. Keep Day 1 evening lightweight and avoid scheduling an off-Strip Red Rock Canyon excursion that competes with recovery time.
+</When>
+
+<When expr="transport_mode == 'direct_economy_flight'">
+Nonstop STL–LAS flights (~3.5 hours each way) preserve a full afternoon on March 29 and a relaxed final morning on March 31. Pack within personal-item dimensions to avoid gate bag fees.
+</When>
+
+<When expr="transport_mode == 'main_cabin_flight'">
+Main Cabin direct service includes a standard carry-on bag and advance seat selection, minimizing boarding friction while keeping round-trip travel to 7 hours total.
+</When>
+
+### Las Vegas Ground Mobility
+Selected local transit: **<Choice id="local_transit" />** (<Decision id="local_transit" />).
+
+<Constraint expr="entertainment_package == 'red_rock_and_show' -> local_transit != 'deuce_bus'" />
+<Constraint expr="local_transit == 'rental_car' -> souvenir_contingency_blocks >= 2" />
+
+<When expr="local_transit == 'deuce_bus'">
+Use the 3-day RTC Deuce pass for unlimited rides along Las Vegas Boulevard and Downtown Fremont Street. Allow 35–45 minutes when transferring between Center Strip and Downtown during peak evening traffic.
+</When>
+
+<When expr="local_transit == 'monorail_rideshare'">
+Use rideshare for the 15-minute Harry Reid International Airport (LAS) transfer and any off-Strip hops, and rely on the Las Vegas Monorail for fast north-south Strip movement.
+</When>
+
+<When expr="local_transit == 'rental_car'">
+Pick up the compact vehicle at the LAS Rent-A-Car Center upon arrival. Because Strip resorts charge daily self-parking fees and off-Strip driving requires fuel headroom, at least two contingency blocks ($50) are reserved.
+</When>
+
+---
+
+## 2. Lodging, Dining & Entertainment Packages
+
+### Accommodation (2 Nights: Mar 29 & Mar 30)
+Selected tier: **<Choice id="accommodation_tier" />** (<Decision id="accommodation_tier" />).
+
+<When expr="accommodation_tier == 'downtown_budget'">
+Staying near Fremont Street keeps two-night lodging costs low and places Day 1 evening exploration right outside the hotel. Per local sequencing rules, Fremont Street precedes the Center Strip walk so evening transit stays minimal.
+</When>
+
+<When expr="accommodation_tier == 'midrange_strip'">
+A Center Strip base places Bellagio, Caesars Palace, and The LINQ Promenade within a 10–15 minute walk, reducing reliance on paid rideshares.
+</When>
+
+<When expr="accommodation_tier == 'upscale_strip'">
+An upscale 4-star Strip resort prioritizes on-site comfort and pool/spa access. To stay inside the $1,300 budget ceiling, this tier cannot be combined with the Fine Dining showcase.
+</When>
+
+### Dining Plan
+Selected dining tier: **<Choice id="dining_package" />** (<Decision id="dining_package" />).
+
+<Constraint expr="!(accommodation_tier == 'upscale_strip' && dining_package == 'fine_dining')" />
+
+<When expr="dining_package == 'value_eats'">
+Focus on high-value food halls (e.g., Block 16 Urban Food Hall, Fremont Street cafes) and quick-service breakfasts to maximize budget allocation for transport, lodging, or shows.
+</When>
+
+<When expr="dining_package == 'casual_mix'">
+Combine casual daytime meals with one reserved mid-tier Strip dinner on March 30 and a sit-down brunch before heading to LAS on March 31.
+</When>
+
+<When expr="dining_package == 'fine_dining'">
+Anchor March 30 evening around a celebrity-chef dinner reservation on the Strip, balanced with lighter lunches and an upscale brunch.
+</When>
+
+### Entertainment, Add-Ons & Contingency
+- **Core Package:** <Choice id="entertainment_package" /> (<Decision id="entertainment_package" />)
+- **High Roller Observation Wheel:** <Choice id="include_high_roller" /> (<Decision id="include_high_roller" />)
+- **Contingency & Souvenir Blocks ($25 each):** <Choice id="souvenir_contingency_blocks" /> (<Decision id="souvenir_contingency_blocks" />)
+
+<Constraint expr="entertainment_package == 'red_rock_and_show' -> transport_mode != 'budget_connecting_flight'" />
+
+<When expr="entertainment_package == 'red_rock_and_show'">
+Reserve a timed-entry pass for the 13-mile Red Rock Canyon Scenic Drive on March 30 morning, returning to the Strip by mid-afternoon to rest before the evening show.
+</When>
+
+<When expr="include_high_roller == true">
+Schedule the 30-minute High Roller ride immediately after sunset along The LINQ Promenade for panoramic views of the illuminated Strip.
+</When>
+
+---
+
+## 3. Multi-Stage Visit Sequence (March 29–31, 2022)
+
+Reorderable itinerary stages governed by arrival/departure anchors and local preference precedences:
+
+<Constraint expr="itinerary_sequence.arrival_strip_walk.pos == 1" />
+<Constraint expr="itinerary_sequence.departure_brunch.pos == 6" />
+<Constraint expr="itinerary_sequence.day2_daytime_anchor before itinerary_sequence.headline_evening_show" />
+<Constraint expr="accommodation_tier == 'downtown_budget' -> itinerary_sequence.fremont_evening before itinerary_sequence.bellagio_fountains" />
+
+<Permutation id="itinerary_sequence">
+  <Item id="arrival_strip_walk">
+    **Stage 1 — Arrival, Check-In & Orientation (Mar 29 Afternoon):** Land at Harry Reid International Airport (LAS), transfer via <Choice id="local_transit" />, check into <Choice id="accommodation_tier" />, and unpack before evening sightseeing.
+  </Item>
+  <Item id="bellagio_fountains">
+    **Center Strip Architectural Walk:** Explore the Bellagio Conservatory & Botanical Gardens, watch the synchronized Bellagio Fountains, and stroll through Caesars Forum Shops.
+  </Item>
+  <Item id="fremont_evening">
+    **Downtown Fremont Street & Arts District:** Visit the Viva Vision LED canopy on Fremont Street, browse historic neon signage, and sample Downtown eateries.
+  </Item>
+  <Item id="day2_daytime_anchor">
+    **Day 2 Daytime Anchor (Mar 30 Morning–Afternoon):** Execute the primary daytime outing—either the Red Rock Canyon Scenic Loop (when selected) or a North Strip walk covering The Venetian Grand Canal and Wynn Conservatory.
+  </Item>
+  <Item id="headline_evening_show">
+    **Day 2 Evening Showcase (Mar 30 Night):** Attend the planned evening entertainment under <Choice id="entertainment_package" /> and enjoy The LINQ Promenade.
+  </Item>
+  <Item id="departure_brunch">
+    **Final Morning — Farewell Brunch & Departure (Mar 31):** Check out, enjoy a final Las Vegas meal under <Choice id="dining_package" />, pick up souvenirs from the $<Value>souvenir_contingency_blocks * 25</Value> reserve, and transfer to LAS for the return journey to St. Louis.
+  </Item>
+</Permutation>

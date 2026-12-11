@@ -1,0 +1,240 @@
+---
+title: "On-Premises Microsoft Account Unauthorized Password Change Investigation Plan"
+version: "0.1.0"
+decisions:
+  collection_method:
+    type: select
+    label: "Telemetry Collection Architecture"
+    status: open
+    selected: "central_siem"
+    rationale: "Centralized aggregation minimizes Domain Controller performance impact and accelerates cross-host correlation."
+    options:
+      central_siem:
+        label: "Centralized SIEM Index"
+        summary: "Query normalized Active Directory and workstation security logs from a central SIEM."
+        pros:
+          - "Fast multi-controller correlation"
+          - "Preserves volatile records off-host"
+        cons:
+          - "Subject to ingestion lag or parsing filters"
+        attributes:
+          duration_min: 20
+          storage_gb: 5
+          coverage_score: 95
+      wef_collector:
+        label: "Windows Event Forwarding (WEF)"
+        summary: "Inspect forwarded security channels on an on-premises Windows Event Collector."
+        pros:
+          - "Native XML fidelity without third-party licensing"
+        cons:
+          - "Slower ad-hoc search across large `.evtx` archives"
+        attributes:
+          duration_min: 45
+          storage_gb: 12
+          coverage_score: 85
+      direct_dc_host:
+        label: "Direct Domain Controller Inspection"
+        summary: "Query local Event Viewer and PowerShell log readers directly on Domain Controllers."
+        pros:
+          - "Zero forwarding delay"
+        cons:
+          - "Manual aggregation required across multiple DCs; log rollover risk"
+        attributes:
+          duration_min: 65
+          storage_gb: 8
+          coverage_score: 70
+
+  lookback_days:
+    type: integer
+    label: "Historical Lookback Window (Days)"
+    status: open
+    selected: 7
+    min: 1
+    max: 30
+    step: 1
+    rationale: "Balances visibility into precursor Initial Access activity against query runtime."
+    attributes:
+      duration_min: 4
+      storage_gb: 2
+
+  ad_replication_check:
+    type: boolean
+    label: "Directory Replication Metadata Audit"
+    status: open
+    selected: true
+    rationale: "Identifies the exact originating Domain Controller and timestamp of password attribute updates."
+    options:
+      true:
+        label: "Enabled"
+        summary: "Inspect AD attribute replication metadata to pinpoint the originating DC."
+        attributes:
+          duration_min: 15
+          storage_gb: 1
+      false:
+        label: "Disabled"
+        summary: "Rely solely on security audit logs without directory metadata cross-checks."
+        attributes:
+          duration_min: 0
+          storage_gb: 0
+
+  containment_posture:
+    type: select
+    label: "Account Containment Posture"
+    status: open
+    selected: "session_revocation"
+    rationale: "Revoking active Kerberos/NTLM sessions halts unauthorized use while preserving forensic state."
+    options:
+      monitor_only:
+        label: "Passive Observation"
+        summary: "Audit activity without alerting a potential threat actor."
+        pros:
+          - "Zero user disruption during false-positive triage"
+        cons:
+          - "Leaves active unauthorized sessions open"
+        attributes:
+          duration_min: 5
+          storage_gb: 0
+          disruption_score: 0
+      session_revocation:
+        label: "Credential Reset & Ticket Invalidation"
+        summary: "Administer controlled password reset and invalidate active authentication tickets."
+        pros:
+          - "Cuts off unauthorized session continuity"
+        cons:
+          - "Interrupts legitimate user workflows"
+        attributes:
+          duration_min: 15
+          storage_gb: 0
+          disruption_score: 40
+      full_account_lock:
+        label: "Full Account Disablement & Host Isolation"
+        summary: "Disable the AD user object and isolate associated endpoints."
+        pros:
+          - "Maximum containment against Persistence and Lateral Movement"
+        cons:
+          - "High operational impact"
+        attributes:
+          duration_min: 30
+          storage_gb: 2
+          disruption_score: 90
+
+  investigation_phases:
+    type: permutation
+    label: "Investigation Execution Sequence"
+    status: open
+    selected:
+      - preserve_logs
+      - audit_credential_change
+      - scope_auth
+      - assess_lateral_scope
+    rationale: "Evidence preservation precedes attribute and logon correlation to prevent circular log overwrite."
+    items:
+      preserve_logs:
+        label: "Preserve Audit Evidence"
+      audit_credential_change:
+        label: "Examine Password Modification Records"
+      scope_auth:
+        label: "Correlate Pre- and Post-Change Authentication"
+      assess_lateral_scope:
+        label: "Confirm or Rule Out Broader Malicious Activity"
+
+constraints:
+  - "investigation_phases.preserve_logs before investigation_phases.audit_credential_change"
+  - "investigation_phases.audit_credential_change before investigation_phases.assess_lateral_scope"
+  - "collection_method == \"direct_dc_host\" -> lookback_days <= 7"
+  - "containment_posture == \"monitor_only\" -> ad_replication_check == true"
+  - "sum(duration_min) <= 180"
+---
+
+# On-Premises Microsoft Account Investigation Specification
+
+This specification outlines the workflow for investigating an unauthorized password modification on an on-premises Active Directory (AD) user account, aligned to high-level **Initial Access**, **Credential Access**, and **Persistence** tactics.
+
+## 1. Investigation Parameters & Resource Summary
+
+Select the operational posture and telemetry scope for this incident:
+
+- **Telemetry Source:** <Decision id="collection_method" />
+- **Lookback Window (Days):** <Decision id="lookback_days" />
+- **AD Replication Metadata Check:** <Decision id="ad_replication_check" />
+- **Containment Posture:** <Decision id="containment_posture" />
+
+<Constraint expr="sum(storage_gb) <= 65" />
+
+### Derived Sizing Estimates
+- **Active Collection Method:** <Choice id="collection_method" />
+- **Estimated Triage Duration:** <Value>sum(duration_min)</Value> minutes (capped at 180 minutes)
+- **Estimated Evidence Staging Footprint:** <Value>sum(storage_gb)</Value> GB (capped at 65 GB)
+
+---
+
+## 2. Log Sources & Tooling Selection
+
+<When expr="collection_method == 'central_siem'">
+Query centralized **Windows Security Event Logs** and **Directory Service Audit Logs** ingested from all Domain Controllers over the past <Choice id="lookback_days" /> days. Use normalized authentication and account-management schemas to correlate subject/target identities and source workstations without touching live DC storage.
+</When>
+
+<When expr="collection_method == 'wef_collector'">
+Access the **ForwardedEvents** archive on the Windows Event Collector using **Event Viewer** or PowerShell XML filters across the <Choice id="lookback_days" />-day window. Ensure subscription health is verified from all site Domain Controllers so remote password changes are not missed.
+</When>
+
+<When expr="collection_method == 'direct_dc_host'">
+Connect to Domain Controllers holding the PDC Emulator role and local site DCs using **Event Viewer** or PowerShell log cmdlets. Because local `.evtx` buffers rotate rapidly, lookback is constrained to at most 7 days (<Choice id="lookback_days" /> days selected).
+</When>
+
+<When expr="ad_replication_check == true">
+Supplement event logs with **Active Directory Replication Metadata** (via native directory administration tools) to read the `pwdLastSet` attribute version, exact timestamp, and originating Domain Controller GUID, resolving gaps when local security logs have rolled over.
+</When>
+
+---
+
+## 3. Step-by-Step Investigation Workflow
+
+Reorderable phases must satisfy forensic precedence constraints:
+
+<Permutation id="investigation_phases">
+<Item id="preserve_logs">
+### Phase: Preserve Audit Evidence
+Export or snapshot relevant Domain Controller security logs, directory audit channels, and workstation authentication records for the <Choice id="lookback_days" />-day window into read-only staging.
+- **Significance:** Prevents circular log overwrites on busy Domain Controllers and maintains chain-of-custody integrity before active remediation alters account state.
+</Item>
+
+<Item id="audit_credential_change">
+### Phase: Examine Password Modification Records
+Locate account-management audit entries targeting the affected username. Distinguish between a **self-service password change** (where the user supplies the current password) and an **administrative password reset** (where a privileged subject overwrites the credential).
+- **Key Indicators:** Compare the *Subject/Actor Account* against the *Target Account*, note the *Result Status* (success vs. failure bursts), and record the originating DC.
+- **Significance:** Identifies whether an attacker already knew the user's prior password (self-change) or abused a compromised helpdesk/admin identity (privileged reset).
+</Item>
+
+<Item id="scope_auth">
+### Phase: Correlate Pre- and Post-Change Authentication
+Trace Kerberos ticket requests, NTLM validations, and interactive/network logon records immediately preceding and following the password modification timestamp.
+- **Key Indicators:** Flag anomalous source IP addresses, unfamiliar workstation hostnames, off-hours logons, or authentication protocol downgrades tied to either the victim or the resetting administrator.
+- **Significance:** Pinpoints the entry vector (**Initial Access**) and reveals which endpoint initiated the unauthorized credential change.
+</Item>
+
+<Item id="assess_lateral_scope">
+### Phase: Confirm or Rule Out Broader Malicious Activity
+Cross-reference the affected user and source host against privilege changes, group membership modifications, scheduled task/service creation logs, and helpdesk ticketing records.
+- **Confirmation vs. Benign Exclusion:** An undocumented administrative reset or logon from an unmanaged IP confirms malicious **Credential Access** or **Persistence**; a verified helpdesk ticket or user-initiated self-service kiosk reset rules out compromise.
+- **Significance:** Prevents premature closure when a password reset is merely one step in a broader domain escalation chain.
+</Item>
+</Permutation>
+
+---
+
+## 4. Containment & Verification Execution
+
+Selected Containment Mode: **<Choice id="containment_posture" />**
+
+<When expr="containment_posture == 'monitor_only'">
+Maintain heightened SIEM/WEF alerting on the account without resetting credentials. Mandatory directory replication auditing (<Choice id="ad_replication_check" />) ensures silent visibility into any subsequent attribute changes while validating whether the change was an unlogged administrative action.
+</When>
+
+<When expr="containment_posture == 'session_revocation'">
+Issue an out-of-band verified password reset, force Kerberos ticket/session invalidation across Domain Controllers, and verify that no unauthorized mail forwarding rules or delegated permissions persist on the user object.
+</When>
+
+<When expr="containment_posture == 'full_account_lock'">
+Disable the Active Directory account immediately, quarantine the originating workstation identified during logon scoping, and audit all privileged accounts that interacted with the host prior to re-enabling access.
+</When>

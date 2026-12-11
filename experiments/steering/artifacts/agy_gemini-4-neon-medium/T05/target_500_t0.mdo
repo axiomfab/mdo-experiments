@@ -1,0 +1,491 @@
+---
+title: "Automotive Subsystem Configuration (Cost, Mass, Comfort, Fuel)"
+version: "0.1.0"
+decisions:
+  transmission:
+    label: "Transmission"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      automatic: 65
+      manual: 35
+    rationale: "Automatic transmission improves cabin comfort and enables adaptive cruise control at higher cost and fuel draw."
+    options:
+      automatic:
+        label: "Automatic Transmission"
+        summary: "Electronically controlled automatic gearbox supporting stop-and-go driver assistance."
+        pros:
+          - "Higher ride comfort in urban traffic"
+          - "Required for Adaptive Cruise Control (ACC)"
+        cons:
+          - "Adds 2 fuel units and 1 cost unit over manual"
+        attributes:
+          cost: 4
+          mass: 1
+          comfort: 2
+          fuel: 2
+      manual:
+        label: "Manual Transmission"
+        summary: "Six-speed mechanical gearbox with minimal parasitic drivetrain loss."
+        pros:
+          - "Zero fuel consumption penalty and lower BOM cost"
+        cons:
+          - "Incompatible with Adaptive Cruise Control"
+        attributes:
+          cost: 3
+          mass: 1
+          comfort: 1
+          fuel: 0
+  engine:
+    label: "Powertrain Engine"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      turbo_hybrid: 55
+      inline_four: 30
+      v6_performance: 15
+    rationale: "Turbo hybrid balances low fuel consumption with sufficient electrical capacity for advanced climate systems."
+    options:
+      inline_four:
+        label: "2.0L Inline-4"
+        summary: "Compact naturally aspirated four-cylinder engine optimized for low BOM cost and curb mass."
+        details:
+          - "Standard 12V alternator bus without high-voltage auxiliary rail"
+        pros:
+          - "Lowest powertrain cost and mass"
+        cons:
+          - "Cannot power the tri-zone heat pump climate system"
+        attributes:
+          cost: 4
+          mass: 3
+          comfort: 1
+          fuel: 2
+      turbo_hybrid:
+        label: "Turbocharged Hybrid"
+        summary: "Downsized turbo engine paired with a 48V mild-hybrid motor-generator."
+        details:
+          - "Supports regenerative braking and electric auxiliary loads"
+        pros:
+          - "Lowest fuel draw across all powertrain options"
+          - "Smooth torque fill improves cabin comfort"
+        cons:
+          - "Higher upfront unit cost than Inline-4"
+        attributes:
+          cost: 7
+          mass: 4
+          comfort: 3
+          fuel: 1
+      v6_performance:
+        label: "3.5L V6 Performance"
+        summary: "Six-cylinder powertrain delivering high highway passing reserve and refined NVH."
+        pros:
+          - "High refinement and auxiliary electrical headroom"
+        cons:
+          - "Highest cost, mass, and fuel consumption"
+        attributes:
+          cost: 8
+          mass: 5
+          comfort: 3
+          fuel: 4
+  abs:
+    label: "Anti-Lock Braking System (ABS)"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 85
+      false: 15
+    rationale: "ABS is required for any cruise control subsystem and improves braking stability."
+    options:
+      true:
+        summary: "Four-channel hydraulic ABS modulator with wheel-speed sensors."
+        pros:
+          - "Unlocks standard and adaptive cruise control"
+          - "Prevents wheel lockup under emergency braking"
+        cons:
+          - "Adds 2 cost units and 1 mass unit"
+        attributes:
+          cost: 2
+          mass: 1
+          comfort: 1
+          fuel: 0
+      false:
+        summary: "Base hydraulic braking without electronic wheel-slip modulation."
+        details:
+          - "Restricts vehicle to manual speed control only"
+        attributes:
+          cost: 0
+          mass: 0
+          comfort: 0
+          fuel: 0
+  fca:
+    label: "Forward Collision Avoidance (FCA)"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 60
+      false: 40
+    rationale: "FCA provides major comfort and safety gains but requires a forward sensor suite and active driver alerts."
+    options:
+      true:
+        summary: "Active longitudinal collision warning and autonomous emergency braking."
+        pros:
+          - "Adds 4 comfort points and enables Adaptive Cruise Control"
+        cons:
+          - "Requires dedicated radar or lidar sensor and non-visual alert hardware"
+        attributes:
+          cost: 5
+          mass: 2
+          comfort: 4
+          fuel: 2
+      false:
+        summary: "No active forward collision avoidance controller installed."
+        details:
+          - "Eliminates forward sensor integration cost, mass, and fuel draw"
+        attributes:
+          cost: 0
+          mass: 0
+          comfort: 0
+          fuel: 0
+  sensor:
+    label: "Forward Sensor Suite"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      radar: 45
+      none: 35
+      lidar: 20
+    rationale: "Forward sensing is coupled to FCA; radar offers a compact cost-mass envelope while lidar maximizes perception comfort."
+    options:
+      none:
+        label: "No Forward Sensor"
+        summary: "Bumper fascia without active forward perception hardware."
+        details:
+          - "Selected whenever FCA is disabled"
+        attributes:
+          cost: 0
+          mass: 0
+          comfort: 0
+          fuel: 0
+      radar:
+        label: "77 GHz Millimeter-Wave Radar"
+        summary: "All-weather grille-mounted Doppler radar for distance and closing-rate tracking."
+        pros:
+          - "Half the cost and mass of lidar with reliable rain/fog operation"
+        cons:
+          - "Lower lateral object resolution than lidar"
+        attributes:
+          cost: 3
+          mass: 1
+          comfort: 2
+          fuel: 1
+      lidar:
+        label: "Solid-State Lidar"
+        summary: "High-resolution 3D point-cloud sensor for precise lane and pedestrian detection."
+        pros:
+          - "Highest perception comfort score"
+        cons:
+          - "Significant cost, mass, and electrical fuel-load penalty"
+        attributes:
+          cost: 6
+          mass: 2
+          comfort: 4
+          fuel: 2
+  alert:
+    label: "Driver Alert Modality"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      audible: 50
+      haptic: 30
+      visual_basic: 20
+    rationale: "Active safety systems require attention-capturing audible or haptic feedback rather than cluster icons alone."
+    options:
+      visual_basic:
+        label: "Cluster Visual Indicator"
+        summary: "Instrument-cluster telltale lamp without dedicated acoustic or tactile actuators."
+        details:
+          - "Valid only when FCA is disabled"
+        attributes:
+          cost: 1
+          mass: 0
+          comfort: 1
+          fuel: 0
+      audible:
+        label: "Directional Audible Chime"
+        summary: "Multi-tone cabin acoustic warning routed through front speakers."
+        pros:
+          - "Satisfies FCA alert requirements with minimal cost and zero fuel penalty"
+        cons:
+          - "Can be intrusive in quiet cabin configurations"
+        attributes:
+          cost: 2
+          mass: 1
+          comfort: 2
+          fuel: 0
+      haptic:
+        label: "Steering & Seat Haptic Feedback"
+        summary: "Tactile vibration actuators embedded in the steering wheel and driver seat bolster."
+        pros:
+          - "Highest driver comfort and non-intrusive warning clarity"
+        cons:
+          - "Adds cost and electrical power draw"
+        attributes:
+          cost: 4
+          mass: 1
+          comfort: 4
+          fuel: 1
+  cruise_control:
+    label: "Cruise Control"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      standard_cc: 45
+      none: 35
+      adaptive_acc: 20
+    rationale: "Cruise control scales from open-loop speed hold to full headway-keeping ACC depending on ABS, FCA, and transmission."
+    options:
+      none:
+        label: "Manual Throttle Only"
+        summary: "No electronic speed-hold functionality."
+        details:
+          - "Zero hardware cost, mass, or fuel overhead"
+        attributes:
+          cost: 0
+          mass: 0
+          comfort: 0
+          fuel: 0
+      standard_cc:
+        label: "Standard Cruise Control"
+        summary: "Set-speed longitudinal hold using wheel-speed feedback from the ABS module."
+        pros:
+          - "Low cost and compatible with manual or automatic gearboxes"
+        cons:
+          - "Does not adjust speed for slower lead vehicles"
+        attributes:
+          cost: 2
+          mass: 1
+          comfort: 2
+          fuel: 1
+      adaptive_acc:
+        label: "Adaptive Cruise Control (ACC)"
+        summary: "Closed-loop headway and speed regulation integrated with FCA and automatic shifting."
+        pros:
+          - "Highest highway comfort score (+5)"
+        cons:
+          - "Requires Automatic Transmission, ABS, and FCA with forward sensing"
+        attributes:
+          cost: 5
+          mass: 2
+          comfort: 5
+          fuel: 1
+  climate_control:
+    label: "Climate Control (HVAC)"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      dual_zone_auto: 50
+      manual_ac: 30
+      heat_pump_tri_zone: 20
+    rationale: "HVAC selection trades cabin thermal comfort against compressor fuel load and curb mass."
+    options:
+      manual_ac:
+        label: "Manual Single-Zone A/C"
+        summary: "Belt-driven compressor with manual blower and temperature dials."
+        pros:
+          - "Lowest HVAC cost and mass"
+        cons:
+          - "Minimal cabin comfort score"
+        attributes:
+          cost: 2
+          mass: 2
+          comfort: 1
+          fuel: 1
+      dual_zone_auto:
+        label: "Dual-Zone Automatic Climate"
+        summary: "Independent driver and passenger thermostatic control with solar-load sensing."
+        pros:
+          - "Balanced comfort upgrade compatible with all engines"
+        cons:
+          - "Higher compressor fuel load than heat pump or manual A/C"
+        attributes:
+          cost: 4
+          mass: 3
+          comfort: 3
+          fuel: 2
+      heat_pump_tri_zone:
+        label: "Tri-Zone Electric Heat Pump"
+        summary: "High-efficiency reversible heat pump with rear cabin zone conditioning."
+        pros:
+          - "Maximum thermal comfort (+5) with low fuel penalty"
+        cons:
+          - "High BOM cost and mass; incompatible with the base Inline-4 engine"
+        attributes:
+          cost: 6
+          mass: 4
+          comfort: 5
+          fuel: 1
+  infotainment:
+    label: "Infotainment & Connectivity"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      base_audio: 55
+      connected_nav: 45
+    rationale: "Connected navigation adds telematics comfort at a moderate cost and power penalty."
+    options:
+      base_audio:
+        label: "Base Audio Head Unit"
+        summary: "Compact AM/FM/Bluetooth receiver with physical controls."
+        details:
+          - "Zero fuel/power penalty and minimal wiring mass"
+        attributes:
+          cost: 1
+          mass: 1
+          comfort: 1
+          fuel: 0
+      connected_nav:
+        label: "Connected Navigation Suite"
+        summary: "Widescreen head unit with embedded LTE telematics, live traffic, and voice control."
+        pros:
+          - "Adds 2 comfort points over base audio"
+        cons:
+          - "Adds 3 cost units, 1 mass unit, and 1 fuel unit"
+        attributes:
+          cost: 4
+          mass: 2
+          comfort: 3
+          fuel: 1
+  acoustic_tier:
+    label: "Acoustic Insulation Tier"
+    type: integer
+    status: open
+    selected: null
+    min: 1
+    max: 3
+    step: 1
+    rationale: "Each insulation tier adds laminated glass and floor damping (+1 cost, +1 mass, +1 comfort per tier)."
+    attributes:
+      cost: 1
+      mass: 1
+      comfort: 1
+      fuel: 0
+constraints:
+  - "fca == true <=> sensor != none"
+  - "fca == true => alert != visual_basic"
+  - "cruise_control == adaptive_acc => fca == true"
+  - "cruise_control == adaptive_acc => transmission == automatic"
+  - "sum(cost) <= 32"
+  - "sum(mass) <= 18"
+  - "sum(fuel) <= 9"
+  - "sum(comfort) >= 17"
+---
+
+# Automotive Subsystem Configuration (Cost, Mass, Comfort, Fuel)
+
+This specification models the attributed automotive bill of materials (BOM) adapted from the `Car4D` multi-objective feature model. All subsystem choices jointly determine four vehicle-level engineering totals subject to hard program budgets.
+
+## Vehicle-Level Attribute Summary
+
+| Engineering Metric | Live Total | Program Target |
+| --- | --- | --- |
+| Total BOM Cost (`total_cost`) | <Value>sum(cost)</Value> units | `<= 32` |
+| Total Curb Mass (`total_mass`) | <Value>sum(mass)</Value> units | `<= 18` |
+| Total Comfort Score (`total_comfort`) | <Value>sum(comfort)</Value> pts | `>= 17` |
+| Total Fuel Index (`total_fuel`) | <Value>sum(fuel)</Value> units | `<= 9` |
+| Comfort-per-Cost Efficiency | <Value format="0.00">sum(comfort) / sum(cost)</Value> pts/unit | Maximize |
+
+---
+
+## 1. Powertrain & Drivetrain
+
+Select the primary <Decision id="engine" /> and <Decision id="transmission" /> pairing.
+
+<When expr="transmission == automatic">
+- **Automatic Calibration:** Configure shift-map arbitration for electronic throttle and longitudinal ADAS torque requests.
+
+</When>
+
+<When expr="transmission == manual">
+- **Manual Calibration:** Omit transmission control unit (TCU) CAN torque handshakes; Adaptive Cruise Control is automatically unavailable.
+
+</When>
+
+<When expr="engine == turbo_hybrid">
+- **48V Auxiliary Bus:** Enable regenerative deceleration capture and high-voltage auxiliary power delivery for electric HVAC loads.
+
+</When>
+
+<When expr="engine == v6_performance">
+- **High-Output Cooling:** Provision upgraded radiator airflow and exhaust damping to stay within the fuel and mass envelopes.
+
+</When>
+
+<When expr="engine == inline_four">
+- **Base 12V Architecture:** Standard belt-driven accessories only; tri-zone electric heat pump is excluded.
+
+</When>
+
+---
+
+## 2. Active Safety, Sensing & Cruise Control
+
+Configure braking (<Decision id="abs" />), forward collision avoidance (<Decision id="fca" />), forward sensing (<Decision id="sensor" />), driver alert hardware (<Decision id="alert" />), and longitudinal speed assistance (<Decision id="cruise_control" />).
+
+<Constraint expr="cruise_control != none => abs == true" />
+
+<When expr="fca == true">
+- **FCA Controller Active:** Longitudinal AEB arbitration is enabled using <Choice id="sensor" /> perception and <Choice id="alert" /> driver warnings.
+
+</When>
+
+<When expr="fca == false">
+- **FCA Omitted:** Front bumper perception harness and active collision-warning controller are omitted to conserve cost, mass, and fuel budget.
+
+</When>
+
+<When expr="sensor == radar">
+- **Radar Mounting:** Install a 77 GHz radar radome behind the front grille emblem with heated de-icing support.
+
+</When>
+
+<When expr="sensor == lidar">
+- **Lidar Integration:** Provision roof-header optical window, high-bandwidth Ethernet link, and thermal dissipation path for the solid-state lidar module.
+
+</When>
+
+<When expr="cruise_control == adaptive_acc">
+- **ACC Headway Control:** Closed-loop gap regulation is active, coordinating <Choice id="transmission" /> gear selection with <Choice id="sensor" /> target tracking.
+
+</When>
+
+---
+
+## 3. Cabin Comfort, HVAC & NVH Sizing
+
+Configure thermal management (<Decision id="climate_control" />), cabin electronics (<Decision id="infotainment" />), and acoustic insulation packaging (<Decision id="acoustic_tier" />).
+
+<Constraint expr="climate_control == heat_pump_tri_zone => engine != inline_four" />
+
+<When expr="climate_control == heat_pump_tri_zone">
+- **Tri-Zone Heat Pump:** Route rear-row ducting and electric compressor inverter lines from the upgraded powertrain bus.
+
+</When>
+
+<When expr="infotainment == connected_nav">
+- **Telematics Module:** Integrate roof shark-fin LTE/GNSS antenna and over-the-air map update storage.
+
+</When>
+
+<When expr="acoustic_tier >= 2">
+- **Enhanced NVH Package:** Upgrade windshield to acoustic laminated glass and add multi-layer firewall and wheel-well damping mats (Tier <Choice id="acoustic_tier" />).
+
+</When>

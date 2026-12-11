@@ -1,0 +1,364 @@
+---
+title: "Embedded Avionics AADL Hardware-Software Allocation"
+version: "0.1.0"
+decisions:
+  controller_arch:
+    label: "Controller Architecture"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      ima_rtos: 55
+      federated_mcu: 25
+      triple_modular: 20
+    rationale: "IMA partitioned RTOS balances consolidation and DAL-A isolation within SWaP-C budgets."
+    options:
+      federated_mcu:
+        label: "Federated Dual-MCU"
+        summary: "Dedicated flight-control and mission microcontrollers with physical fault containment."
+        details:
+          - "Separate power and clock domains for flight-critical and mission tasks"
+          - "Minimal certification coupling between subsystems"
+        pros:
+          - "Lowest BOM cost and baseline power draw"
+        cons:
+          - "Limited cross-domain bandwidth without high-speed switched fabric"
+        attributes:
+          cost_usd: 420
+          power_w: 8.5
+          mass_g: 185
+          latency_ms: 4.2
+          mem_mb: 64
+      ima_rtos:
+        label: "Integrated Modular Avionics (IMA)"
+        summary: "Time- and space-partitioned ARINC 653 RTOS hosting mixed-criticality workloads."
+        details:
+          - "Deterministic ARINC 653 major/minor frame scheduling"
+          - "Supports 4 to 8 isolated software partitions on a shared compute node"
+        pros:
+          - "Consolidates multiple avionics functions onto one processor module"
+        cons:
+          - "Requires >= 4 partitions and higher processor memory headroom"
+        attributes:
+          cost_usd: 780
+          power_w: 14.0
+          mass_g: 240
+          latency_ms: 2.4
+          mem_mb: 256
+      triple_modular:
+        label: "Triple Modular Redundant (TMR) SoC"
+        summary: "Hardware lockstep triplicated compute cores with majority voter logic."
+        details:
+          - "Zero-cycle hardware fault masking for single-event upsets"
+          - "Requires active hardware memory scrubbing and ECC"
+        pros:
+          - "Highest radiation and transient fault tolerance"
+        cons:
+          - "Highest unit cost, mass, and thermal dissipation"
+        attributes:
+          cost_usd: 1350
+          power_w: 22.0
+          mass_g: 360
+          latency_ms: 1.8
+          mem_mb: 512
+  processor_type:
+    label: "Processor Node Type"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      leon5_radhard: 45
+      powerpc_e6500: 35
+      cortex_r52: 20
+    rationale: "LEON5 and PowerPC e6500 provide sufficient memory capacity for multi-partition IMA configurations."
+    options:
+      cortex_r52:
+        label: "ARM Cortex-R52 Safety Core"
+        summary: "Dual-core lockstep safety microcontroller with deterministic interrupt latency."
+        details:
+          - "32 MB tightly coupled SRAM/flash address space"
+        pros:
+          - "Low power draw and compact footprint"
+        cons:
+          - "Insufficient memory for >= 3 partitions and lacks PCIe for NVMe"
+        attributes:
+          cost_usd: 180
+          power_w: 3.5
+          mass_g: 45
+          latency_ms: 3.0
+          mem_mb: 32
+      leon5_radhard:
+        label: "LEON5 SPARC Rad-Hardened"
+        summary: "Fault-tolerant SPARC V8 processor engineered for high-radiation avionics."
+        details:
+          - "128 MB radiation-hardened memory controller"
+        pros:
+          - "Strong SEU immunity with moderate power envelope"
+        cons:
+          - "Higher silicon cost than commercial safety MCUs"
+        attributes:
+          cost_usd: 640
+          power_w: 6.0
+          mass_g: 95
+          latency_ms: 2.5
+          mem_mb: 128
+      powerpc_e6500:
+        label: "PowerPC e6500 Dual-Core"
+        summary: "High-throughput 64-bit avionics processor with hardware hypervisor support."
+        details:
+          - "256 MB ECC-protected memory capacity"
+        pros:
+          - "Lowest execution latency and highest partition capacity"
+        cons:
+          - "Highest processor power and thermal load"
+        attributes:
+          cost_usd: 490
+          power_w: 11.5
+          mass_g: 120
+          latency_ms: 1.5
+          mem_mb: 256
+  avionics_bus:
+    label: "Avionics Data Bus"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mil_std_1553: 50
+      tte_ethernet: 35
+      arinc_429: 15
+    rationale: "MIL-STD-1553B and TTEthernet satisfy strict end-to-end latency budgets across sensor-to-actuator paths."
+    options:
+      arinc_429:
+        label: "ARINC 429 Point-to-Point"
+        summary: "Unidirectional differential serial bus for legacy flight instrumentation."
+        details:
+          - "100 kbps high-speed mode with deterministic word framing"
+        pros:
+          - "Lowest hardware cost and power consumption"
+        cons:
+          - "Highest transport latency; unsuitable for 400 Hz control loops"
+        attributes:
+          cost_usd: 140
+          power_w: 1.8
+          mass_g: 110
+          latency_ms: 5.5
+          mem_mb: 8
+      mil_std_1553:
+        label: "MIL-STD-1553B Dual-Redundant"
+        summary: "Command-response dual-redundant serial data bus with transformer coupling."
+        details:
+          - "1 Mbps deterministic bus controller scheduling"
+        pros:
+          - "Proven EMI immunity and deterministic bus arbitration"
+        cons:
+          - "Heavier shielded twisted-pair harnessing"
+        attributes:
+          cost_usd: 320
+          power_w: 4.2
+          mass_g: 165
+          latency_ms: 3.2
+          mem_mb: 16
+      tte_ethernet:
+        label: "Time-Triggered Ethernet (TTEthernet)"
+        summary: "Deterministic switched Ethernet supporting time-triggered and rate-constrained traffic."
+        details:
+          - "1 Gbps switched fabric with sub-microsecond clock synchronization"
+        pros:
+          - "Lowest transport latency; enables 400 Hz closed-loop control"
+        cons:
+          - "Incompatible with federated dual-MCU architectures"
+        attributes:
+          cost_usd: 510
+          power_w: 7.5
+          mass_g: 130
+          latency_ms: 1.1
+          mem_mb: 64
+  memory_module:
+    label: "Non-Volatile Memory Store"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      mram_space: 45
+      nor_flash_ecc: 35
+      nvram_nvme: 20
+    rationale: "MRAM provides sub-millisecond read/write determinism without wear-leveling jitter."
+    options:
+      nor_flash_ecc:
+        label: "Rad-Tolerant NOR Flash + ECC"
+        summary: "Boot and configuration flash with inline single-error correction."
+        details:
+          - "64 MB non-volatile capacity for flight software images"
+        pros:
+          - "Lowest cost, mass, and standby power"
+        cons:
+          - "Higher write latency during in-flight telemetry logging"
+        attributes:
+          cost_usd: 110
+          power_w: 1.2
+          mass_g: 30
+          latency_ms: 2.0
+          mem_mb: 64
+      mram_space:
+        label: "Space-Grade MRAM Array"
+        summary: "Magnetoresistive RAM combining SRAM-class speed with non-volatility."
+        details:
+          - "128 MB radiation-immune persistent store"
+        pros:
+          - "Lowest memory access latency and zero block-erase stalls"
+        cons:
+          - "Highest cost per megabyte"
+        attributes:
+          cost_usd: 390
+          power_w: 2.4
+          mass_g: 40
+          latency_ms: 0.8
+          mem_mb: 128
+      nvram_nvme:
+        label: "Ruggedized Industrial NVMe"
+        summary: "High-capacity PCIe solid-state recorder for mission data and health logs."
+        details:
+          - "512 MB high-bandwidth telemetry buffer"
+        pros:
+          - "Largest storage capacity at moderate cost"
+        cons:
+          - "Requires PCIe-capable processor (incompatible with Cortex-R52)"
+        attributes:
+          cost_usd: 220
+          power_w: 4.5
+          mass_g: 75
+          latency_ms: 1.2
+          mem_mb: 512
+  partition_count:
+    label: "ARINC 653 Partition Count"
+    type: integer
+    status: open
+    selected: null
+    min: 2
+    max: 8
+    step: 1
+    rationale: "Each software partition reserves 16 MB of processor memory for isolated stack and IPC buffers."
+  frame_rate_hz:
+    label: "Control Loop Rate (Hz)"
+    type: integer
+    status: open
+    selected: null
+    values: [50, 100, 200, 400]
+    rationale: "400 Hz inner-loop actuation requires deterministic TTEthernet transport."
+  hardware_ecc:
+    label: "Hardware Scrubbing & ECC"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 80
+      false: 20
+    rationale: "Continuous memory scrubbing mitigates single-event upsets in flight-critical RAM."
+    options:
+      true:
+        summary: "Enable background hardware ECC scrubbing across all compute and bus buffers."
+        attributes:
+          cost_usd: 65
+          power_w: 0.8
+          mass_g: 15
+          latency_ms: 0.2
+          mem_mb: 0
+      false:
+        summary: "Rely on software CRC checks at partition frame boundaries."
+        attributes:
+          cost_usd: 0
+          power_w: 0.0
+          mass_g: 0
+          latency_ms: 0.0
+          mem_mb: 0
+  sched_order:
+    label: "Real-Time Task Execution Order"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [sensor_acq, state_est, guidance_law, actuator_cmd]
+        weight: 75
+      - order: [sensor_acq, guidance_law, state_est, actuator_cmd]
+        weight: 25
+    rationale: "Sensor acquisition must precede state estimation and actuator output within each minor frame."
+    items:
+      sensor_acq:
+        label: "Sensor Acquisition"
+        summary: "Sample IMU, air-data, andbus frames into shared AADL data ports."
+      state_est:
+        label: "State Estimation"
+        summary: "Execute Kalman filter update using latest inertial and air-data measurements."
+      guidance_law:
+        label: "Guidance & Control Law"
+        summary: "Compute outer-loop trajectory and inner-loop attitude commands."
+      actuator_cmd:
+        label: "Actuator Command Output"
+        summary: "Dispatch validated surface deflections over the avionics data bus."
+constraints:
+  - "sum(cost_usd) <= 2400"
+  - "sum(power_w) <= 40"
+  - "sum(mass_g) <= 700"
+  - "sum(latency_ms) <= 12"
+  - "partition_count * 16 <= processor_type.mem_mb"
+  - "controller_arch == ima_rtos => partition_count >= 4"
+  - "controller_arch == triple_modular => hardware_ecc == true"
+  - "controller_arch == federated_mcu => avionics_bus != tte_ethernet"
+  - "memory_module == nvram_nvme => processor_type != cortex_r52"
+  - "frame_rate_hz == 400 => avionics_bus == tte_ethernet"
+  - "sched_order.sensor_acq before sched_order.state_est"
+  - "sched_order.guidance_law before sched_order.actuator_cmd"
+  - "sched_order.sensor_acq before sched_order.actuator_cmd"
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation
+
+This specification models the hardware BOM, processor/memory/bus binding, and real-time software partitioning for an AADL-based embedded flight control system.
+
+## Hardware & Software Architecture
+
+The compute platform uses <Decision id="controller_arch" /> running on <Decision id="processor_type" /> with <Decision id="partition_count" /> isolated software partitions at a <Decision id="frame_rate_hz" /> Hz control loop rate. Inter-subsystem communication is carried over <Decision id="avionics_bus" />, paired with <Decision id="memory_module" /> and <Decision id="hardware_ecc" />.
+
+## System SWaP-C & Latency Rollup
+
+| Metric | Live Rollup | Hard Budget |
+| :--- | :--- | :--- |
+| **Total BOM Cost** | <Value format="$0.00">sum(cost_usd)</Value> | `<= $2,400.00` |
+| **Total Power Draw** | <Value format=".2f">sum(power_w)</Value> W | `<= 40.00 W` |
+| **Total Hardware Mass** | <Value format=".0f">sum(mass_g)</Value> g | `<= 700 g` |
+| **End-to-End Path Latency** | <Value format=".2f">sum(latency_ms)</Value> ms | `<= 12.00 ms` |
+| **Partition Memory Footprint** | <Value format=".0f">partition_count * 16</Value> MB | `<=` <Value format=".0f">processor_type.mem_mb</Value> MB |
+
+<Constraint expr="sum(cost_usd) <= 2400" />
+<Constraint expr="sum(power_w) <= 40" />
+<Constraint expr="sum(mass_g) <= 700" />
+<Constraint expr="sum(latency_ms) <= 12" />
+<Constraint expr="partition_count * 16 <= processor_type.mem_mb" />
+
+## Architecture-Specific Integration Notes
+
+<When expr="controller_arch == federated_mcu">
+- **Federated Isolation:** Flight-control and mission MCUs communicate over <Choice id="avionics_bus" /> without a shared time-triggered Ethernet fabric.
+</When>
+
+<When expr="controller_arch == ima_rtos">
+- **ARINC 653 Partitioning:** The IMA hypervisor enforces time and space partitioning across <Choice id="partition_count" /> partitions within the <Value format=".0f">processor_type.mem_mb</Value> MB processor memory envelope.
+</When>
+
+<When expr="controller_arch == triple_modular">
+- **TMR Lockstep Voting:** Triplicated execution lanes require active <Choice id="hardware_ecc" /> scrubbing to clear latent single-event upsets before voter divergence.
+</When>
+
+<When expr="frame_rate_hz == 400">
+- **High-Rate Actuation:** Running the control loop at 400 Hz (2.5 ms minor frame) requires deterministic TTEthernet switched transport.
+</When>
+
+<When expr="hardware_ecc == true">
+- **ECC Scrubbing Active:** Background hardware scrubbing adds <Value format=".2f">hardware_ecc.power_w</Value> W and <Value format=".2f">hardware_ecc.latency_ms</Value> ms per cycle to prevent silent data corruption.
+</When>
+
+## Minor-Frame Task Schedule
+
+Within each control frame, tasks execute in the order <Choice id="sched_order" />:
+
+<Decision id="sched_order" />

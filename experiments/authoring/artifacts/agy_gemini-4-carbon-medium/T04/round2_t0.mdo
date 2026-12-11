@@ -1,0 +1,333 @@
+---
+title: "ESA Ground-Station Telemetry and Telecommand Interface Specification"
+version: "0.1.0"
+decisions:
+  telemetry_protocol:
+    label: "Telemetry Ingestion Protocol"
+    type: select
+    status: locked
+    selected: ccsds_packet_stream
+    confidence:
+      ccsds_packet_stream: 65
+      raw_frame_relay: 35
+    rationale: "CCSDS Space Packet extraction at ingestion simplifies real-time APID routing and limit monitoring across mission control clients."
+    options:
+      ccsds_packet_stream:
+        label: "CCSDS Space Packet Stream"
+        summary: "Demultiplexes SLE transfer frames into APID-indexed CCSDS Space Packets with Engineering Unit conversion at ingress."
+        pros:
+          - "Enables real-time parameter calibration and out-of-limits alerting per APID"
+          - "Supports selective telemetry subscription for Flight Dynamics and payload workstations"
+        cons:
+          - "Higher ingress CPU overhead during high-rate X-band science dumps"
+        attributes:
+          latency_ms: 45
+          cpu_cores: 4
+      raw_frame_relay:
+        label: "Raw Transfer Frame Relay"
+        summary: "Forwards CADU/TM transfer frames over SLE-RAF directly to storage and defers packet extraction to downstream consumers."
+        pros:
+          - "Minimizes front-end processing latency and preserves bit-exact frame continuity"
+          - "Handles corrupted or non-standard emergency mode frames without parser drops"
+        cons:
+          - "Defers parameter-level calibration and APID filtering to client workstations"
+        attributes:
+          latency_ms: 20
+          cpu_cores: 2
+  archive_backend:
+    label: "Persistent Telemetry Archive Backend"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      timeseries_archive: 55
+      relational_store: 25
+      flat_file_staging: 20
+    rationale: "Columnar time-series storage balances high-rate pass ingestion with sub-second range queries for anomaly replay."
+    options:
+      timeseries_archive:
+        label: "Time-Series Telemetry Archive"
+        summary: "Partitioned columnar time-series store indexed by Spacecraft Elapsed Time, Earth Receive Time, and APID."
+        details:
+          - "Operational fallback — spools unindexed write-ahead log segments to the local NVMe ring-buffer if chunk compaction overruns inter-pass windows"
+        pros:
+          - "Fast time-window scans for post-pass trend analysis and telemetry replay"
+          - "Predictable compression ratios on monotonic housekeeping channels"
+        cons:
+          - "Requires dedicated chunk compaction windows between orbital passes"
+        attributes:
+          latency_ms: 55
+          cpu_cores: 4
+          index_overhead_gb: 80
+      relational_store:
+        label: "Relational Parameter Store"
+        summary: "ACID relational database storing calibrated telemetry parameters, telecommand history, and mission timeline joins."
+        details:
+          - "Operational risk & fallback — B-tree index lock contention during burst X-band dumps triggers automatic degradation to append-only staging tables with post-pass index rebuild"
+        pros:
+          - "Supports strict transactional correlation between telecommand execution and telemetry verification"
+          - "Standard SQL reporting for mission audit logs and anomaly boards"
+        cons:
+          - "Highest write amplification, index storage overhead, and commit latency"
+        attributes:
+          latency_ms: 95
+          cpu_cores: 6
+          index_overhead_gb: 140
+      flat_file_staging:
+        label: "Flat-File Tape Staging"
+        summary: "Sequential segment files written per orbital pass to local RAID staging volumes prior to LTO tape archival."
+        details:
+          - "Operational risk & fallback — LTO tape drive media faults or robotic library stalls pin unmigrated pass files on RAID staging disks and trigger automated FIFO eviction of already-verified MCC transfers"
+        pros:
+          - "Minimal index overhead and deterministic sequential write throughput"
+          - "Maximizes local ring-buffer retention capacity within fixed disk budgets"
+        cons:
+          - "Lacks indexed APID random access without full pass file scans"
+        attributes:
+          latency_ms: 35
+          cpu_cores: 2
+          index_overhead_gb: 20
+  failover_mode:
+    label: "Redundant Chain Failover Mode"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      hot_active_active: 60
+      warm_standby: 40
+    rationale: "Dual active processing chains prevent frame loss and command lockouts during critical LEOP or autonomous passes."
+    options:
+      hot_active_active:
+        label: "Hot Active-Active Dual Chain"
+        summary: "Parallel A/B telemetry and telecommand chains processing identical baseband streams with deterministic voter arbitration."
+        pros:
+          - "Sub-3-second switchover without SLE bind reset or COP-1 sequence loss"
+          - "Continuous cross-chain bit-level integrity comparison"
+        cons:
+          - "Doubles continuous compute reservation on ground-station server racks"
+        attributes:
+          latency_ms: 25
+          cpu_cores: 6
+          rto_sec: 2
+      warm_standby:
+        label: "Warm Standby Failover Chain"
+        summary: "Primary active chain replicated via heartbeat snapshots to a pre-initialized secondary node."
+        pros:
+          - "Reduces steady-state compute footprint while preserving automated host recovery"
+        cons:
+          - "Incurs SLE re-bind and COP-1 sliding-window resynchronization gap upon primary failure"
+        attributes:
+          latency_ms: 60
+          cpu_cores: 2
+          rto_sec: 15
+  autonomous_uplink:
+    label: "Autonomous Pass Telecommand Uplink"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "Unattended off-shift passes reduce operations staffing but require strict hardware loopback and hot redundancy safeguards."
+    options:
+      true:
+        summary: "Permits scheduled command queue release during unattended passes when RF lock and spacecraft health predicates hold."
+        pros:
+          - "Supports lights-out routine housekeeping and payload recorder dump passes"
+        cons:
+          - "Mandates dual-loop hardware verification and hot active-active chain redundancy"
+      false:
+        summary: "Requires an authenticated Spacecraft Controller in the loop to arm and release every telecommand stack."
+        details:
+          - "Manual release interlock enforced at the Telecommand Workstation console"
+  command_verification:
+    label: "Command Verification Strictness"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      dual_loop_hardware: 50
+      crc_echo_check: 35
+      pre_uplink_syntax: 15
+    rationale: "Closed-loop RF front-end echo plus on-board CLCW confirmation catches both ground chain corruption and spacecraft rejection."
+    options:
+      dual_loop_hardware:
+        label: "Dual-Loop RF & On-Board CLCW Verification"
+        summary: "Verifies radiated frame bit-match at the antenna coupler before release of subsequent frames and tracks COP-1 CLCW acceptance."
+        pros:
+          - "Detects ground modulator faults prior to spacecraft command execution"
+          - "Satisfies ESA mission-safety interlocks for autonomous command release"
+        cons:
+          - "Adds round-trip coupler and CLCW confirmation latency per command step"
+        attributes:
+          latency_ms: 40
+          cpu_cores: 2
+      crc_echo_check:
+        label: "COP-1 CLCW & CRC Echo Check"
+        summary: "Validates baseband transfer frame CRC and monitors Communications Link Control Word sequence counters without RF coupler readback."
+        pros:
+          - "Standard CCSDS COP-1 closed-loop retransmission with moderate latency"
+        cons:
+          - "Cannot isolate ground HPA/modulator bit errors from uplink path attenuation"
+        attributes:
+          latency_ms: 25
+          cpu_cores: 2
+      pre_uplink_syntax:
+        label: "Pre-Uplink MIB Syntax & Limit Check"
+        summary: "Validates telecommand packet structure, Mission Information Base parameter ranges, and spacecraft mode legality prior to open-loop radiation."
+        pros:
+          - "Lowest processing latency for blind recovery or emergency command radiation"
+        cons:
+          - "No automated closed-loop radiation confirmation before advancing the stack"
+        attributes:
+          latency_ms: 10
+          cpu_cores: 1
+  buffer_retention_hours:
+    label: "Telemetry Ring-Buffer Retention Window (Hours)"
+    type: integer
+    status: open
+    selected: null
+    min: 12
+    max: 72
+    step: 12
+    rationale: "Local NVMe ring-buffer holds raw pass recordings at 8 GB/hour to survive WAN outages between the ground station and Mission Control Centre."
+  startup_sequence:
+    label: "Pre-Pass Startup Sequence"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [link_sync, archive_mount, frame_decrypt, operator_handoff]
+        weight: 60
+      - order: [link_sync, frame_decrypt, archive_mount, operator_handoff]
+        weight: 40
+    rationale: "Acquiring baseband link synchronization and mounting persistent storage prior to decryption ensures zero dropped frames at AOS."
+    items: [link_sync, frame_decrypt, archive_mount, operator_handoff]
+constraints:
+  - "sum(latency_ms) <= 210"
+  - "buffer_retention_hours * 8 + archive_backend.index_overhead_gb <= 620"
+  - "autonomous_uplink == true => (command_verification == dual_loop_hardware && failover_mode == hot_active_active)"
+  - "telemetry_protocol == ccsds_packet_stream => archive_backend != flat_file_staging"
+  - "startup_sequence.link_sync before startup_sequence.frame_decrypt"
+  - "startup_sequence.archive_mount before startup_sequence.operator_handoff"
+  - "startup_sequence.frame_decrypt before startup_sequence.operator_handoff"
+  - "telemetry_protocol == raw_frame_relay => startup_sequence.archive_mount before startup_sequence.frame_decrypt"
+comments:
+  - id: "rev_r2_1"
+    target: "archive_backend"
+    author: "reviewer"
+    resolved: true
+    text: "Add a concise operational risk or fallback detail bullet to options under 'archive_backend' and reflect it in the body prose without modifying locked decision 'telemetry_protocol'."
+---
+
+# ESA Ground-Station Telemetry and Telecommand Interface Specification
+
+## 1. Subsystem Scope & Architectural Overview
+
+This Software Requirements and Architecture Specification defines the ESA Ground-Station Telemetry and Telecommand Processing Subsystem (`PURE 2001-ESA` baseline), bridging the station baseband/SLE front-end equipment (FEE) and the Mission Control Centre (MCC).
+
+The subsystem ingests spacecraft return-link data via <Decision id="telemetry_protocol" />, persists mission telemetry and telecommand records in <Decision id="archive_backend" />, and maintains service continuity under <Decision id="failover_mode" />. Forward-link telecommand operations run with <Decision id="autonomous_uplink" /> and enforce <Decision id="command_verification" /> across every uplinked command frame. Local WAN-outage resilience is sized to a <Decision id="buffer_retention_hours" />-hour local capture window.
+
+## 2. Telemetry Ingestion & Return-Link Processing
+
+Return-link baseband streams arrive over CCSDS Space Link Extension (SLE) interfaces from the antenna baseband demodulator and Reed-Solomon/Turbo decoder.
+
+<When expr="telemetry_protocol == ccsds_packet_stream">
+- **Packet Extraction & Calibration (REQ-TM-101):** The ingress pipeline shall reassemble CCSDS Space Packets from Virtual Channels VC0 through VC7, validate Packet Sequence Counters per APID, apply Mission Information Base (MIB) polynomial/look-up calibrations, and publish derived parameters to MCC subscribers.
+- **Indexed Storage Coupling (REQ-TM-102):** Extracted APID packets shall be written with Earth Receive Time (ERT) and On-Board Time (OBT) secondary indices; unindexed flat-file tape staging is prohibited so operators can query out-of-limits parameters immediately during an active pass.
+</When>
+
+<When expr="telemetry_protocol == raw_frame_relay">
+- **Bit-Exact Frame Relay (REQ-TM-111):** The ingress pipeline shall validate ASM synchronization markers and frame error control fields, forwarding raw CADU/TM Transfer Frames over SLE-RAF without packet reassembly overhead on the station host.
+- **Deferred Demultiplexing (REQ-TM-112):** APID demultiplexing and engineering calibration shall execute asynchronously at MCC replay nodes, requiring the local archive volume to be mounted before cryptographic frame decryption begins at Acquisition of Signal (AOS).
+</When>
+
+## 3. Persistent Storage & WAN Outage Buffering
+
+To prevent telemetry loss if ground-to-MCC wide-area links degrade, the station maintains a local circular NVMe capture buffer retained for <Choice id="buffer_retention_hours" /> hours at a worst-case pass ingestion rate of 8 GB/hour, paired with <Choice id="archive_backend" />. Each archive backend enforces a non-blocking write-path fallback so storage contention or media faults never stall real-time pass ingestion.
+
+<When expr="archive_backend == timeseries_archive">
+- **Time-Series Partitioning (REQ-AR-201):** Telemetry samples and frame headers shall be stored in 1-hour compressed hypertable chunks indexed by `(sc_id, apid, obt_ns)` with automated background compaction between passes.
+- **Compaction Overrun Fallback (REQ-AR-202):** If background chunk compaction overruns inter-pass windows during back-to-back orbital contacts, the writer shall spool unindexed write-ahead log (WAL) segments directly to the local NVMe ring-buffer and defer chunk indexing until pass Loss of Signal (LOS).
+</When>
+
+<When expr="archive_backend == relational_store">
+- **Transactional Audit Trail (REQ-AR-211):** Calibrated telemetry parameters, CLCW status words, and telecommand execution logs shall commit within ACID transactions enabling relational joins between sent command IDs and resulting housekeeping state changes.
+- **Index Contention Fallback (REQ-AR-212):** To mitigate B-tree index lock contention risk during high-rate X-band science dumps, commit queue latency exceeding 80 ms shall automatically switch ingestion to unindexed append-only staging tables with asynchronous post-pass index rebuild.
+</When>
+
+<When expr="archive_backend == flat_file_staging">
+- **Sequential Pass Segments (REQ-AR-221):** Raw transfer frames shall stream via direct I/O into immutable per-pass segment files accompanied by detached SHA-256 manifest sidecars for scheduled LTO tape migration.
+- **Tape Library Stall Fallback (REQ-AR-222):** If LTO tape drive media faults or robotic library stalls pin unmigrated pass segments on RAID staging disks beyond 85% capacity, the storage manager shall raise an MCC maintenance alert and evict only oldest pass files whose SHA-256 delivery receipts have been confirmed by the MCC archive.
+</When>
+
+<When expr="buffer_retention_hours >= 48">
+- **Extended Station Autonomy Mode (REQ-AR-230):** Because local ring-buffer retention is configured for 48 hours or longer, the station agent shall run hourly SMART wear-level checks and enforce high-watermark alerts at 80% volume occupancy.
+</When>
+
+## 4. Telecommand Uplink, Verification & Redundancy Policy
+
+Forward-link telecommand processing encapsulates TC Packets into CLTU frames, manages COP-1 Frame Operation Procedure (`FOP-1`) sliding windows, and enforces pre-radiation and post-radiation safety interlocks.
+
+<When expr="autonomous_uplink == true">
+- **Unattended Uplink Interlock (REQ-TC-301):** Scheduled pass command stacks may radiate without manual console release only while RF carrier lock, spacecraft safe-mode flags, and COP-1 `FOP-1` active state remain nominal. Any verification timeout immediately halts the stack and raises an MCC critical page.
+</When>
+
+<When expr="autonomous_uplink == false">
+- **Operator-in-the-Loop Release (REQ-TC-302):** The command release gate shall remain inhibited until an authenticated Spacecraft Controller explicitly arms the uplink queue and confirms each critical telecommand group on the workstation console.
+</When>
+
+<When expr="command_verification == dual_loop_hardware">
+- **Dual-Loop Verification (REQ-TC-311):** Each radiated CLTU is sampled at the HPA waveguide coupler, bit-compared against the transmitted frame buffer within 15 ms, and held pending on-board COP-1 CLCW `No Bit Lock` / `Lockout` clear confirmation before advancing the sequence counter.
+</When>
+
+<When expr="command_verification == crc_echo_check">
+- **CLCW Sequence Verification (REQ-TC-312):** The FOP-1 engine validates baseband CRC checksums and advances the command window upon receiving matching Next Expected Frame Sequence Numbers (`N(R)`) in return-link CLCW fields.
+</When>
+
+<When expr="command_verification == pre_uplink_syntax">
+- **Open-Loop MIB Validation (REQ-TC-313):** Commands undergo static MIB opcode, parameter range, and spacecraft sub-mode legality checks prior to open-loop radiation, supporting blind spacecraft recovery scenarios where return-link telemetry is unavailable.
+</When>
+
+Chain availability is governed by <Choice id="failover_mode" />, providing a maximum recovery time objective of <Value>failover_mode.rto_sec</Value> seconds.
+
+<When expr="failover_mode == hot_active_active">
+- **Deterministic Dual-Chain Voting (REQ-HA-401):** Chains A and B ingest synchronized baseband taps in parallel; an arbiter selects the primary uplink output and executes hitless switchover within 2 seconds if heartbeat or frame-voter checks diverge.
+</When>
+
+<When expr="failover_mode == warm_standby">
+- **Heartbeat State Replication (REQ-HA-402):** Chain A checkpoints COP-1 sequence counters and SLE session tokens to Chain B every 500 ms; upon primary host failure, Chain B re-establishes the SLE bind and resumes operations within 15 seconds.
+</When>
+
+## 5. Pre-Pass Startup Sequence (`T-15 min` to `AOS`)
+
+Prior to spacecraft Acquisition of Signal, the station automation controller executes the pre-pass initialization workflow in the resolved order (<Choice id="startup_sequence" />):
+
+<Permutation id="startup_sequence">
+  <Item id="link_sync">
+  ### Baseband Link Synchronization
+  Configure SLE-RAF/RCF and SLE-FSP service instances, lock carrier/subcarrier loops against the station test translator, and verify bit-transition density on the baseband interface.
+  </Item>
+  <Item id="frame_decrypt">
+  ### Cryptographic Frame Decryption Initialization
+  Load mission Security Association keys from the station Hardware Security Module (HSM), verify CCSDS SDLS anti-replay sequence counters, and run known-answer self-tests on the decrypt pipeline.
+  </Item>
+  <Item id="archive_mount">
+  ### Archive & Ring-Buffer Volume Mount
+  Mount persistent telemetry storage volumes, verify available disk quota against the configured retention window, and pre-allocate write-ahead segments for incoming pass data.
+  </Item>
+  <Item id="operator_handoff">
+  ### MCC Readiness Check & Operator Handoff
+  Publish green station readiness telemetry to the Mission Control Centre, clear pre-pass inhibit flags, and transition the pass state machine to `AOS_ARMED`.
+  </Item>
+</Permutation>
+
+## 6. Quantitative Resource Budgets & Hard System Constraints
+
+All ground-station deployments must stay within the rack compute envelope as well as the latency and disk budgets verified below:
+
+<Constraint expr="sum(cpu_cores) <= 16" />
+
+| Budget Metric | Live Computed Value | Hard Specification Limit | Governing Requirement |
+| :--- | :--- | :--- | :--- |
+| End-to-End Processing Latency | <Value>sum(latency_ms)</Value> ms | At most 210 ms | Real-time TM ingress + archive + failover + TC verification loop |
+| Local Storage Footprint | <Value>buffer_retention_hours * 8 + archive_backend.index_overhead_gb</Value> GB | At most 620 GB | NVMe ring-buffer (8 GB/h) plus archive index allocation |
+| Station Compute Allocation | <Value>sum(cpu_cores)</Value> vCPUs | At most 16 vCPUs | Deterministic real-time rack server CPU ceiling |
+| Chain Failover RTO | <Value>failover_mode.rto_sec</Value> s | Mission-class SLA | Maximum telemetry/command interruption during single-host fault |

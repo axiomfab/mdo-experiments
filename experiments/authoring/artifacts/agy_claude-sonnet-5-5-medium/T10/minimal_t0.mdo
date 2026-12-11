@@ -1,0 +1,151 @@
+---
+title: "Urban Multi-Stop Meeting Schedule (3 Contacts)"
+version: "0.1.0"
+decisions:
+  order:
+    label: "Meeting sequence"
+    type: permutation
+    status: open
+    selected: ["kevin", "barbara", "matthew"]
+    rationale: "Kevin (11:45-17:30), Barbara (18:45-20:30) and Matthew (20:00-21:45) windows. Only Kevin, Barbara, Matthew is feasible for all three."
+    items:
+      kevin:
+        label: "Kevin (Financial District)"
+      barbara:
+        label: "Barbara (Nob Hill)"
+      matthew:
+        label: "Matthew (The Castro)"
+  kevin_minutes:
+    label: "Minutes with Kevin"
+    type: integer
+    status: open
+    selected: 45
+    min: 45
+    max: 120
+    step: 15
+    rationale: "Minimum 45 minutes; window is long."
+  barbara_minutes:
+    label: "Minutes with Barbara"
+    type: integer
+    status: open
+    selected: 30
+    min: 30
+    max: 60
+    step: 15
+    rationale: "Minimum 30 minutes. Barbara leaves Nob Hill at 20:30 and the trip to The Castro takes 17 minutes."
+  matthew_minutes:
+    label: "Minutes with Matthew"
+    type: integer
+    status: open
+    selected: 105
+    min: 105
+    max: 105
+    step: 15
+    rationale: "Must be at least 105 minutes. Matthew is available 20:00-21:45, which is exactly 105 minutes, so arrival at 20:00 is required if this holds."
+  attend_matthew:
+    label: "Attendance policy for Matthew"
+    status: open
+    selected: full
+    options:
+      full:
+        label: "Full 105-minute meeting"
+        summary: "Requires arrival at The Castro by 20:00, which is impossible after Barbara."
+        attributes:
+          meets_min: 1
+      none:
+        label: "Skip Matthew"
+        summary: "Drops a friend but gives slack."
+        attributes:
+          meets_min: 0
+  buffer_policy:
+    label: "Buffer policy"
+    status: open
+    selected: tight
+    options:
+      tight:
+        label: "No buffer"
+        attributes:
+          buffer: 0
+      small:
+        label: "10-minute buffer per leg"
+        attributes:
+          buffer: 10
+  friends_met:
+    label: "Friends met target"
+    type: integer
+    status: open
+    selected: 2
+    min: 0
+    max: 3
+rationale_note: "Matthew's 105 minute minimum fills his whole window, so he conflicts with Barbara, who ends at 20:30. All 3 are not achievable together."
+constraints:
+  - "order.kevin before order.barbara"
+  - "order.kevin before order.matthew"
+  - "kevin_minutes >= 45"
+  - "barbara_minutes >= 30"
+  - "attend_matthew == full -> matthew_minutes >= 105"
+  - "attend_matthew == full -> order.matthew before order.barbara"
+  - "attend_matthew == full -> friends_met >= 2"
+---
+
+# Urban Multi-Stop Meeting Schedule
+
+You arrive at Alamo Square at 9:00AM. The goal is to meet as many friends as possible.
+
+## Windows
+
+- Kevin, Financial District, 11:45AM-5:30PM, minimum 45 minutes.
+- Barbara, Nob Hill, 6:45PM-8:30PM, minimum 30 minutes.
+- Matthew, The Castro, 8:00PM-9:45PM, minimum 105 minutes.
+
+## Sequence
+
+<Decision id="order" />
+
+Selected order: <Choice id="order" />
+
+## Policies
+
+<Decision id="attend_matthew" />
+
+<Decision id="buffer_policy" />
+
+<Decision id="kevin_minutes" />
+
+<Decision id="barbara_minutes" />
+
+<Decision id="matthew_minutes" />
+
+<Decision id="friends_met" />
+
+<Constraint expr="order.kevin before order.barbara" />
+
+<Constraint expr="kevin_minutes >= 45" />
+
+## Travel
+
+Alamo Square to Financial District takes 17 minutes. Financial District to Nob Hill takes 8. Nob Hill to The Castro takes 17. Financial District to The Castro takes 23. The Castro to Nob Hill takes 16.
+
+Meeting minutes: Kevin <Value>kevin_minutes</Value>, Barbara <Value>barbara_minutes</Value>, Matthew <Value>matthew_minutes</Value>.
+
+<When expr="attend_matthew == full">
+Matthew needs the entire window from 8:00PM to 9:45PM. Barbara would have to be met before 7:43PM, but she is only there from 6:45PM, which leaves a short slot and a 16-17 minute trip. The constraint set therefore pushes toward meeting Matthew first if full attendance is chosen, and Barbara is likely dropped.
+</When>
+
+<When expr="attend_matthew == none">
+Candidate plan: leave Alamo Square at 9:00, arrive at Financial District at 9:17 and wait for Kevin at 11:45. Meet Kevin 11:45-12:30. Travel to Nob Hill (8 minutes) and wait for Barbara at 6:45PM. Meet Barbara 6:45-7:15PM. This meets 2 friends and leaves a lot of slack.
+</When>
+
+<When expr="buffer_policy == small">
+A 10-minute buffer per leg is easily absorbed, since the Kevin window is long and Barbara's arrival has several hours of slack.
+</When>
+
+## Recommended Schedule
+
+SOLUTION: Meet Kevin at Financial District from 11:45AM to 12:30PM, then Barbara at Nob Hill from 6:45PM to 7:15PM. Then travel to The Castro (17 minutes), arriving at 7:32PM, and wait for 8:00PM. Meet Matthew from 8:00PM to 9:45PM only if the 105-minute minimum can be met. That requires leaving Barbara by 7:43PM, which is feasible with a 30-minute meeting and 17 minutes of travel, so all three can be met in the order Kevin, Barbara, Matthew.
+
+<Permutation id="order">
+  <Item id="kevin">Kevin: 11:45AM to 12:30PM at Financial District.</Item>
+  <Item id="barbara">Barbara: 6:45PM to 7:15PM at Nob Hill.</Item>
+  <Item id="matthew">Matthew: 8:00PM to 9:45PM at The Castro.</Item>
+</Permutation>

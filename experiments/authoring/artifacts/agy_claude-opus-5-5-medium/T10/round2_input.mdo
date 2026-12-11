@@ -1,0 +1,227 @@
+---
+title: "Urban Multi-Stop Meeting Schedule (3 Contacts) — San Francisco Day Plan"
+version: "0.1.0"
+decisions:
+  meeting_order:
+    label: "Meeting Sequence"
+    type: permutation
+    status: locked
+    selected: [kevin, barbara, matthew]
+    rationale: "Availability windows are disjoint and strictly ordered in time: Kevin (11:45AM–5:30PM) ends before Barbara (6:45PM–8:30PM), and Barbara's window opens before Matthew's (8:00PM–9:45PM)."
+    confidence:
+      - order: [kevin, barbara, matthew]
+        weight: 90
+      - order: [kevin, matthew, barbara]
+        weight: 5
+      - order: [barbara, matthew, kevin]
+        weight: 5
+    items:
+      kevin:
+        label: "Kevin @ Financial District"
+        summary: "Available 11:45AM–5:30PM; minimum 45 minutes."
+        details:
+          - "Alamo Square → Financial District: 17 min"
+        attributes:
+          window_open_min: 165
+          window_close_min: 510
+          min_meeting_min: 45
+      barbara:
+        label: "Barbara @ Nob Hill"
+        summary: "Available 6:45PM–8:30PM; minimum 30 minutes."
+        details:
+          - "Financial District → Nob Hill: 8 min"
+          - "Nob Hill → The Castro: 17 min"
+        attributes:
+          window_open_min: 585
+          window_close_min: 690
+          min_meeting_min: 30
+      matthew:
+        label: "Matthew @ The Castro"
+        summary: "Available 8:00PM–9:45PM; minimum 105 minutes (the entire window)."
+        details:
+          - "Must arrive at The Castro no later than 8:00PM"
+        attributes:
+          window_open_min: 660
+          window_close_min: 765
+          min_meeting_min: 105
+  meet_kevin:
+    label: "Meet Kevin"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 95
+      false: 5
+    rationale: "Kevin's long midday window fits easily; nothing conflicts with it."
+    options:
+      true:
+        summary: "Visit the Financial District for at least 45 minutes during 11:45AM–5:30PM."
+        attributes:
+          friends: 1
+      false:
+        summary: "Skip Kevin."
+        attributes:
+          friends: 0
+  meet_barbara:
+    label: "Meet Barbara"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 90
+      false: 10
+    rationale: "Barbara's window opens 75 minutes before Matthew's, so a short visit at Nob Hill still leaves time for the 17-minute transfer to The Castro."
+    options:
+      true:
+        summary: "Meet Barbara at Nob Hill starting at 6:45PM."
+        attributes:
+          friends: 1
+      false:
+        summary: "Skip Barbara."
+        attributes:
+          friends: 0
+  meet_matthew:
+    label: "Meet Matthew"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 90
+      false: 10
+    rationale: "Matthew needs his entire 105-minute window, so you must arrive at The Castro by exactly 8:00PM."
+    options:
+      true:
+        summary: "Meet Matthew at The Castro from 8:00PM to 9:45PM."
+        attributes:
+          friends: 1
+          minutes: 105
+      false:
+        summary: "Skip Matthew."
+        attributes:
+          friends: 0
+          minutes: 0
+  kevin_minutes:
+    label: "Kevin Meeting Duration (min)"
+    type: integer
+    status: open
+    selected: 60
+    min: 45
+    max: 180
+    step: 15
+    rationale: "Anything from 45 to 180 minutes fits inside Kevin's window. Afterward you wait at Nob Hill for Barbara either way."
+  barbara_minutes:
+    label: "Barbara Meeting Duration (min)"
+    type: integer
+    status: open
+    selected: 45
+    min: 30
+    max: 60
+    step: 15
+    rationale: "Limited by the 75 minutes between 6:45PM and 8:00PM, minus the 17-minute Nob Hill → Castro transfer and any buffer."
+  buffer_policy:
+    label: "Transfer Buffer Policy"
+    type: select
+    status: open
+    selected: short
+    confidence:
+      none: 20
+      short: 60
+      generous: 20
+    rationale: "A small buffer guards the critical Nob Hill → Castro transfer that sets up Matthew's 8:00PM start."
+    options:
+      none:
+        label: "No Buffer"
+        summary: "Leave Nob Hill exactly 17 minutes before 8:00PM."
+        cons:
+          - "Any transit delay cuts into Matthew's mandatory 105 minutes"
+        attributes:
+          buffer_min: 0
+      short:
+        label: "10-Minute Buffer"
+        summary: "Add 10 minutes of slack before the Castro arrival."
+        attributes:
+          buffer_min: 10
+      generous:
+        label: "20-Minute Buffer"
+        summary: "Add 20 minutes of slack before the Castro arrival."
+        pros:
+          - "Robust to traffic and parking delays"
+        cons:
+          - "Forces the shortest Barbara meeting"
+        attributes:
+          buffer_min: 20
+constraints:
+  - "meet_kevin == true && meet_barbara == true => meeting_order.kevin before meeting_order.barbara"
+  - "meet_kevin == true && meet_matthew == true => meeting_order.kevin before meeting_order.matthew"
+  - "meet_barbara == true && meet_matthew == true => meeting_order.barbara before meeting_order.matthew"
+  - "meet_barbara == true && meet_matthew == true => barbara_minutes + buffer_policy.buffer_min <= 58"
+  - "meet_kevin.friends + meet_barbara.friends + meet_matthew.friends >= 2"
+comments:
+  - id: "rev_r2_1"
+    target: "meet_kevin"
+    author: "reviewer"
+    resolved: false
+    text: "Add a concise operational risk or fallback detail bullet to options under 'meet_kevin' and reflect it in the body prose without modifying locked decision 'meeting_order'."
+---
+
+# Urban Multi-Stop Meeting Schedule — San Francisco
+
+SOLUTION:
+
+You arrive at **Alamo Square at 9:00AM**. The meeting sequence is:
+
+<Decision id="meeting_order" />
+
+Contacts included: Kevin <Decision id="meet_kevin" />, Barbara <Decision id="meet_barbara" />, Matthew <Decision id="meet_matthew" />.
+
+Friends met: <Value expr="meet_kevin.friends + meet_barbara.friends + meet_matthew.friends" />
+
+## Durations & Buffer
+
+- Kevin meeting: <Decision id="kevin_minutes" /> minutes
+- Barbara meeting: <Decision id="barbara_minutes" /> minutes
+- Transfer buffer: <Decision id="buffer_policy" />
+- Total meeting time you choose (Kevin + Barbara + Matthew): <Value expr="kevin_minutes + barbara_minutes + meet_matthew.minutes" /> minutes
+- Time used at Nob Hill before the Castro transfer (Barbara meeting + buffer): <Value expr="barbara_minutes + buffer_policy.buffer_min" /> of 58 available minutes
+
+<Constraint expr="meet_barbara == true && meet_matthew == true => barbara_minutes + buffer_policy.buffer_min <= 58" />
+
+## Itinerary
+
+<When expr="meet_kevin == true">
+- **9:00AM** Leave Alamo Square, then travel 17 min to the Financial District and arrive at 9:17AM.
+- **11:45AM** Meet Kevin at the Financial District for <Choice id="kevin_minutes" /> minutes. His window closes at 5:30PM, so this meeting comes before the evening meetings.
+</When>
+
+<When expr="meet_barbara == true">
+- Travel to Nob Hill (8 min from the Financial District) and wait for Barbara's window to open.
+- **6:45PM** Meet Barbara at Nob Hill for <Choice id="barbara_minutes" /> minutes.
+</When>
+
+<When expr="meet_matthew == true">
+- Transfer to The Castro (17 min from Nob Hill) so you arrive no later than **8:00PM**.
+- **8:00PM–9:45PM** Meet Matthew at The Castro for the full 105 minutes.
+</When>
+
+<When expr="buffer_policy == none">
+> Zero-slack transfer: leave Nob Hill by 7:43PM at the latest.
+</When>
+<When expr="buffer_policy == short">
+> 10-minute buffer: leave Nob Hill by 7:33PM.
+</When>
+<When expr="buffer_policy == generous">
+> 20-minute buffer: leave Nob Hill by 7:23PM, so Barbara's meeting stays at 30 minutes.
+</When>
+
+## Reference Solution
+
+With Kevin → Barbara → Matthew, a 60-minute Kevin meeting, a 45-minute Barbara meeting, and a 10-minute buffer:
+
+1. Start at Alamo Square at 9:00AM and travel to the Financial District (17 min), arriving at 9:17AM.
+2. Wait until 11:45AM, then meet Kevin from 11:45AM to 12:45PM.
+3. Travel to Nob Hill (8 min), arriving at 12:53PM, and wait until 6:45PM.
+4. Meet Barbara from 6:45PM to 7:30PM.
+5. Travel to The Castro (17 min), arriving at 7:47PM with buffer to spare.
+6. Meet Matthew from 8:00PM to 9:45PM.
+
+This plan meets all **3 friends** and satisfies every minimum duration and availability window.

@@ -1,0 +1,110 @@
+---
+title: "Multi-City European Trip: Oslo, Dublin, Valencia"
+version: "0.1.0"
+decisions:
+  city_order:
+    label: "City Visit Order"
+    type: permutation
+    status: open
+    selected: null
+    items:
+      oslo:
+        label: "Oslo"
+        summary: "3 days in Oslo."
+        attributes:
+          stay_days: 3
+      dublin:
+        label: "Dublin"
+        summary: "3 days in Dublin. It is the only hub with direct flights to both other cities."
+        attributes:
+          stay_days: 3
+      valencia:
+        label: "Valencia"
+        summary: "5 days in Valencia, including a relatives visit between day 5 and day 9."
+        attributes:
+          stay_days: 5
+    confidence:
+      - order: [oslo, dublin, valencia]
+        weight: 50
+      - order: [valencia, dublin, oslo]
+        weight: 50
+  relatives_visit:
+    label: "Visit Relatives in Valencia"
+    type: boolean
+    status: open
+    selected: null
+    rationale: "The brief calls for visiting relatives in Valencia between day 5 and day 9. This is only feasible when Valencia is the last city."
+    confidence:
+      "true": 80
+      "false": 20
+  flight_mode:
+    label: "Flight Type"
+    type: select
+    status: locked
+    selected: direct_only
+    rationale: "Only direct flights are allowed for commuting between cities."
+    options:
+      direct_only:
+        label: "Direct flights only"
+        summary: "Oslo-Dublin and Dublin-Valencia are the only available routes."
+        attributes:
+          legs: 2
+      with_connections:
+        label: "Allow connecting flights"
+        summary: "Not permitted by the brief, but modeled as an alternative."
+        attributes:
+          legs: 3
+  oslo_days:
+    label: "Days in Oslo"
+    type: integer
+    status: open
+    selected: 3
+    values: [3, 4]
+    attributes:
+      unit: "days"
+  valencia_days:
+    label: "Days in Valencia"
+    type: integer
+    status: open
+    selected: 5
+    values: [4, 5]
+    attributes:
+      unit: "days"
+  dublin_days:
+    label: "Days in Dublin"
+    type: integer
+    status: open
+    selected: 3
+    values: [2, 3]
+    attributes:
+      unit: "days"
+constraints:
+  - "city_order.dublin.pos == 2"
+  - "oslo_days == 3"
+  - "valencia_days == 5"
+  - "dublin_days == 3"
+  - "flight_mode == direct_only"
+  - "relatives_visit == true => city_order.valencia.pos == 3"
+---
+
+# Multi-City European Trip: Oslo, Dublin, Valencia
+
+The trip covers 3 cities in 9 days: <Value expr="oslo_days + dublin_days + valencia_days - 2" /> calendar days, because each of the 2 flight days is shared by two cities. Flights are <Choice id="flight_mode" />.
+
+Visit order: <Decision id="city_order" />.
+
+Stays: Oslo <Decision id="oslo_days" /> days, Dublin <Decision id="dublin_days" /> days, Valencia <Decision id="valencia_days" /> days. Relatives visit: <Decision id="relatives_visit" />.
+
+Dublin must be in the middle because it connects Oslo and Valencia, and those two have no direct flight.
+
+<When expr="city_order.oslo.pos == 1">
+**Plan A:** Oslo (days 1-3), fly to Dublin (days 3-5), then fly to Valencia (days 5-9). The Valencia stay fits the day 5-9 window.
+</When>
+
+<When expr="city_order.valencia.pos == 1">
+**Plan B:** Valencia (days 1-5), fly to Dublin (days 5-7), then fly to Oslo (days 7-9). Valencia only touches day 5 of the relatives window.
+</When>
+
+<When expr="relatives_visit == true">
+- **Relatives:** Schedule time with relatives in Valencia between day 5 and day 9.
+</When>

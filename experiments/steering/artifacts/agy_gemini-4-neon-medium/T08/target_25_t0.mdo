@@ -1,0 +1,298 @@
+---
+title: "Embedded Avionics AADL Hardware-Software Allocation"
+version: "1.0.0"
+decisions:
+  controller_impl:
+    label: "Flight Controller Implementation"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      single_core_rtos: 20
+      dual_lockstep: 55
+      fpga_offload: 25
+    rationale: "Selects the AADL Controller component implementation and processor binding balancing deterministic control-loop latency against power and BOM cost."
+    options:
+      single_core_rtos:
+        label: "Single-Core ARINC 653 Partition"
+        summary: "Time- and space-partitioned RTOS thread binding on a single avionics CPU core."
+        details:
+          - "Executes control law tasks inside a deterministic ARINC 653 major frame"
+          - "Requires an independent hardware watchdog for fault containment"
+        pros:
+          - "Lowest BOM cost and minimal power draw"
+        cons:
+          - "Highest control-loop latency (14 ms)"
+        attributes:
+          cost_usd: 450
+          power_w: 4
+          latency_ms: 14
+          memory_kb: 128
+      dual_lockstep:
+        label: "Dual-Core Lockstep Controller"
+        summary: "Hardware-synchronized dual-core execution with cycle-by-cycle comparator checking."
+        details:
+          - "Binds AADL Controller processes to lockstep redundant CPU cores"
+          - "Provides built-in transient fault detection without external bus overhead"
+        pros:
+          - "Balanced 8 ms loop latency with native hardware fault detection"
+        cons:
+          - "Highest RAM footprint (256 KB) due to mirrored partition state"
+        attributes:
+          cost_usd: 850
+          power_w: 7
+          latency_ms: 8
+          memory_kb: 256
+      fpga_offload:
+        label: "FPGA-Accelerated Control Loop"
+        summary: "Hardware-synthesized inner-loop control datapath paired with a supervisory soft core."
+        details:
+          - "Offloads AADL periodic control flows directly to deterministic FPGA logic"
+          - "Requires deterministic avionics bus throughput beyond CAN-FD"
+        pros:
+          - "Lowest control-loop latency (4 ms) for high-rate flight surfaces"
+        cons:
+          - "Highest unit cost ($1,200) and thermal power budget (9 W)"
+        attributes:
+          cost_usd: 1200
+          power_w: 9
+          latency_ms: 4
+          memory_kb: 192
+  bus_type:
+    label: "Avionics Bus Type"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      can_fd: 30
+      arinc_429: 45
+      afdx_eth: 25
+    rationale: "Selects the AADL hardware bus type carrying sensor telemetry and actuator commands between LRUs."
+    options:
+      can_fd:
+        label: "CAN-FD Deterministic Bus"
+        summary: "Flexible data-rate controller area network suited to compact unmanned or light avionics."
+        details:
+          - "Up to 5 Mbps payload phase with deterministic priority arbitration"
+          - "Incompatible with FPGA-accelerated high-rate control loops"
+        pros:
+          - "Lowest interconnect cost and wiring power"
+        cons:
+          - "Highest bus transport latency (10 ms)"
+        attributes:
+          cost_usd: 150
+          power_w: 2
+          latency_ms: 10
+          memory_kb: 32
+      arinc_429:
+        label: "ARINC 429 Point-to-Point Bus"
+        summary: "Unidirectional broadcast avionics serial bus with strict label-based framing."
+        details:
+          - "100 kbps high-speed twisted-pair channels with hardware label filtering"
+          - "Broadly certified across DAL-B and DAL-A avionics platforms"
+        pros:
+          - "Predictable 6 ms transport latency with modest power draw"
+        cons:
+          - "Higher harness complexity than shared-medium buses"
+        attributes:
+          cost_usd: 400
+          power_w: 3
+          latency_ms: 6
+          memory_kb: 48
+      afdx_eth:
+        label: "AFDX Switched Avionics Ethernet"
+        summary: "ARINC 664 Part 7 deterministic switched Ethernet with bandwidth-allocated virtual links."
+        details:
+          - "100 Mbps full-duplex virtual links with bounded jitter"
+          - "Requires redundant LPDDR4 frame buffering in the memory subsystem"
+        pros:
+          - "Lowest transport latency (3 ms) and highest telemetry bandwidth"
+        cons:
+          - "Highest bus BOM cost ($600) and memory buffer overhead"
+        attributes:
+          cost_usd: 600
+          power_w: 4
+          latency_ms: 3
+          memory_kb: 64
+  memory_arch:
+    label: "Memory Subsystem Architecture"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      sram_ecc: 55
+      dram_redundant: 45
+    rationale: "Selects the AADL memory component binding supporting partition code, sensor buffers, and bus queues."
+    options:
+      sram_ecc:
+        label: "On-Chip ECC SRAM"
+        summary: "Single-error-correcting, double-error-detecting static RAM integrated on the compute module."
+        details:
+          - "Zero refresh jitter with 1 ms worst-case access contribution"
+        pros:
+          - "Low cost ($200), low power (2 W), and minimal memory overhead"
+        cons:
+          - "Insufficient queue capacity for AFDX virtual-link buffering"
+        attributes:
+          cost_usd: 200
+          power_w: 2
+          latency_ms: 1
+          memory_kb: 64
+      dram_redundant:
+        label: "Redundant LPDDR4 with Scrubbing"
+        summary: "Dual-bank low-power DRAM with background ECC scrubbing for high-throughput buffering."
+        details:
+          - "Supports AFDX virtual-link ring buffers and extended fault-log retention"
+        pros:
+          - "Required enabler for AFDX switched avionics Ethernet"
+        cons:
+          - "Adds 4 W power draw and 128 KB controller/buffer footprint"
+        attributes:
+          cost_usd: 450
+          power_w: 4
+          latency_ms: 3
+          memory_kb: 128
+  watchdog_monitor:
+    label: "Independent Hardware Watchdog"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 60
+      false: 40
+    rationale: "Determines whether a dedicated external watchdog timer supervises control-loop liveness and triggers safe-state fallback."
+    options:
+      true:
+        summary: "External windowed watchdog MCU monitoring periodic controller heartbeats."
+        details:
+          - "Mandatory when using a single-core ARINC 653 partition"
+          - "Adds 1 ms heartbeat verification overhead and 2 W supervisory power"
+        attributes:
+          cost_usd: 180
+          power_w: 2
+          latency_ms: 1
+          memory_kb: 16
+      false:
+        summary: "Rely solely on internal processor fault-detection mechanisms."
+        details:
+          - "Permitted only when hardware lockstep or FPGA supervision is present"
+        attributes:
+          cost_usd: 0
+          power_w: 0
+          latency_ms: 0
+          memory_kb: 0
+  sensor_channels:
+    label: "Redundant Sensor Channels"
+    type: integer
+    status: open
+    selected: null
+    min: 2
+    max: 4
+    step: 1
+    rationale: "Number of independent inertial and air-data sensor channels bound to the AADL sensor-fusion flow (2 = dual-redundant, 3 = TMR voting, 4 = quad-redundant)."
+    attributes:
+      cost_usd: 100
+      power_w: 2
+      latency_ms: 1
+      memory_kb: 32
+constraints:
+  - "controller_impl == fpga_offload => bus_type != can_fd"
+  - "controller_impl == single_core_rtos => watchdog_monitor == true"
+  - "bus_type == afdx_eth => memory_arch == dram_redundant"
+  - "sum(cost_usd) <= 2500"
+  - "sum(power_w) <= 21"
+  - "sum(latency_ms) <= 24"
+  - "sum(memory_kb) <= 512"
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation
+
+This specification defines the AADL hardware-software deployment architecture for the flight control LRU, binding the primary **Controller** component onto compute, interconnect, memory, and sensor hardware within strict avionics SWaP-C (Size, Weight, Power, and Cost) and real-time latency budgets.
+
+## System Allocation Decisions
+
+- **Flight Controller Binding:** <Decision id="controller_impl" />
+- **Interconnect Bus Type:** <Decision id="bus_type" />
+- **Memory Subsystem:** <Decision id="memory_arch" />
+- **External Watchdog Supervision:** <Decision id="watchdog_monitor" />
+- **Redundant Sensor Channels:** <Decision id="sensor_channels" /> channels
+
+## Quantitative Budget Rollup
+
+All feasible AADL component bindings must simultaneously satisfy hard BOM cost, thermal power, end-to-end control latency, and RAM footprint limits:
+
+| Metric | Live Allocation Total | Hard Budget Limit |
+| :--- | :--- | :--- |
+| **Hardware BOM Cost** | <Value expr="sum(cost_usd)" format="$0.00" /> | $2,500.00 |
+| **Steady-State Power** | <Value expr="sum(power_w)" /> W | 21 W |
+| **End-to-End Control Latency** | <Value expr="sum(latency_ms)" /> ms | 24 ms |
+| **Allocated Memory Footprint** | <Value expr="sum(memory_kb)" /> KB | 512 KB |
+| **Compute + Bus Core Latency** | <Value expr="controller_impl.latency_ms + bus_type.latency_ms" /> ms | — |
+
+## AADL Component Binding Details
+
+### Controller Implementation & Fault Containment
+
+<When expr="controller_impl == single_core_rtos">
+- **ARINC 653 Partition Schedule:** Bind the `Controller` process to a single deterministic time partition. Because single-core execution lacks hardware lockstep comparison, the external hardware watchdog is strictly required to guarantee fail-safe recovery within one major frame.
+
+</When>
+
+<When expr="controller_impl == dual_lockstep">
+- **Lockstep Processor Binding:** Bind the `Controller` process to synchronized dual-core lockstep execution units. Hardware comparators detect single-event upsets within two clock cycles, permitting either standalone operation or layered external watchdog supervision.
+
+</When>
+
+<When expr="controller_impl == fpga_offload">
+- **FPGA Control Datapath:** Synthesize inner-loop PID and actuator-mixing flows into deterministic FPGA fabric. High-rate telemetry updates require ARINC 429 or AFDX bus transport rather than CAN-FD.
+
+</When>
+
+### Bus Interconnect & Memory Allocation
+
+<When expr="bus_type == can_fd">
+- **CAN-FD Bus Binding:** Map AADL sensor and actuator port connections to prioritized CAN-FD arbitration IDs. Verify worst-case message queuing against the 24 ms end-to-end loop ceiling.
+
+</When>
+
+<When expr="bus_type == arinc_429">
+- **ARINC 429 Bus Binding:** Assign dedicated unidirectional twisted-pair channels for air-data, inertial, and actuator-command labels with hardware parity verification.
+
+</When>
+
+<When expr="bus_type == afdx_eth">
+- **AFDX Virtual-Link Binding:** Configure Bandwidth Allocation Gap (BAG) parameters across redundant A/B Ethernet switches. Ring-buffer queues are pinned to redundant LPDDR4 memory to prevent frame drops under peak sensor load.
+
+</When>
+
+<When expr="memory_arch == sram_ecc">
+- **On-Chip ECC SRAM Policy:** Keep all partition stacks, control state vectors, and bus descriptors resident in deterministic zero-wait-state ECC SRAM.
+
+</When>
+
+<When expr="memory_arch == dram_redundant">
+- **Redundant LPDDR4 Policy:** Enable periodic hardware ECC scrubbing across mirrored DRAM banks and reserve dedicated DMA regions for high-throughput bus framing.
+
+</When>
+
+### Watchdog & Sensor Redundancy Architecture
+
+<When expr="watchdog_monitor == true">
+- **Hardware Watchdog Interface:** Route a dedicated GPIO heartbeat toggle from the `Controller` end-of-frame task to the external windowed watchdog; missed strobes assert hardware actuator-bus isolation.
+
+</When>
+
+<When expr="watchdog_monitor == false">
+- **Internal Fault Supervision:** Rely on processor-internal lockstep comparators or FPGA health monitors to trigger partition reset without an external supervisory MCU.
+
+</When>
+
+<When expr="sensor_channels >= 3">
+- **Byzantine / TMR Sensor Voting:** With <Choice id="sensor_channels" /> independent sensor channels bound to the AADL sensor-fusion flow, enable median-select voting to isolate single-channel bias or freeze faults without losing control authority.
+
+</When>
+
+<When expr="sensor_channels == 2">
+- **Dual-Channel Comparison:** With 2 sensor channels bound, perform cross-channel discrepancy monitoring and fall back to analytical state estimation upon channel divergence.
+
+</When>

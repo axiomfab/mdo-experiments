@@ -1,0 +1,276 @@
+---
+title: "Investigating Unauthorized Password Change in an On-Premises Microsoft (Active Directory) Environment"
+version: "0.1.0"
+decisions:
+  scope:
+    label: "Investigation scope"
+    status: open
+    selected: null
+    rationale: "Determines how far beyond the single user account the investigation extends."
+    options:
+      account_only:
+        label: "Single account only"
+        summary: "Examine only the affected user's account activity."
+        pros: ["Fast", "Minimal analyst effort"]
+        cons: ["May miss lateral movement"]
+        attributes:
+          hours: 6
+          systems: 3
+          disruption: 1
+      account_and_hosts:
+        label: "Account plus the hosts it touched"
+        summary: "Include workstations and servers the account authenticated to."
+        pros: ["Finds pivoting", "Balanced effort"]
+        cons: ["Needs more log sources"]
+        attributes:
+          hours: 16
+          systems: 12
+          disruption: 2
+      domain_wide:
+        label: "Domain-wide compromise assessment"
+        summary: "Hunt for related activity across all DCs and privileged accounts."
+        pros: ["Most thorough"]
+        cons: ["Costly", "Disruptive"]
+        attributes:
+          hours: 40
+          systems: 40
+          disruption: 4
+  log_source:
+    label: "Primary log source for the password-change event"
+    status: open
+    selected: null
+    options:
+      local_event_viewer:
+        label: "Event Viewer on each domain controller"
+        summary: "Review Security logs (4723, 4724, 4738, 4740, 4624, 4625, 4768, 4769, 4771, 4776) per DC."
+        pros: ["No extra tooling"]
+        cons: ["Manual", "Must check every DC"]
+        attributes:
+          hours: 10
+          coverage: 2
+      powershell_collect:
+        label: "PowerShell Get-WinEvent collection across all DCs"
+        summary: "Query all DCs with Get-WinEvent -FilterHashtable and consolidate."
+        pros: ["Repeatable", "Scriptable"]
+        cons: ["Requires scripting skill and remoting access"]
+        attributes:
+          hours: 6
+          coverage: 3
+      siem:
+        label: "Central SIEM or Windows Event Forwarding"
+        summary: "Query forwarded events centrally, with longer retention."
+        pros: ["Correlation", "Retention"]
+        cons: ["Depends on pre-existing setup"]
+        attributes:
+          hours: 3
+          coverage: 4
+  audit_policy_gap:
+    label: "Audit policy is missing needed categories"
+    status: open
+    selected: null
+    type: boolean
+    rationale: "If Account Management or Logon auditing was not enabled, evidence may be absent."
+  evidence_preservation:
+    label: "Evidence preservation approach"
+    status: open
+    selected: null
+    options:
+      export_evtx:
+        label: "Export affected .evtx logs"
+        summary: "Copy Security logs with hashes recorded."
+        attributes:
+          hours: 2
+          integrity: 2
+      full_forensic_image:
+        label: "Forensic image of DC and affected endpoint"
+        summary: "Disk and memory capture."
+        attributes:
+          hours: 12
+          integrity: 4
+      none:
+        label: "Review in place only"
+        summary: "No preservation."
+        attributes:
+          hours: 0
+          integrity: 0
+  lookback_days:
+    label: "Log lookback window (days)"
+    status: open
+    selected: null
+    type: integer
+    min: 1
+    max: 90
+    step: 1
+    rationale: "Reaches back before the password change to find the initial compromise."
+  containment:
+    label: "Containment action"
+    status: open
+    selected: null
+    options:
+      reset_and_revoke:
+        label: "Reset password and revoke sessions and tickets"
+        attributes:
+          hours: 1
+          disruption: 1
+      disable_account:
+        label: "Disable the account pending review"
+        attributes:
+          hours: 1
+          disruption: 2
+      reset_krbtgt:
+        label: "Reset the krbtgt account twice"
+        attributes:
+          hours: 4
+          disruption: 4
+  analysis_order:
+    label: "Order of investigation steps"
+    status: open
+    selected: null
+    type: permutation
+    items:
+      confirm_change:
+        label: "Confirm the password change events (4723/4724) and identify the actor"
+      source_logons:
+        label: "Trace the source of the actor's logons (4624 logon type, IP, workstation)"
+      auth_failures:
+        label: "Review failed logons, lockouts and Kerberos/NTLM events"
+      lateral:
+        label: "Check other activity by the same source or account"
+      conclude:
+        label: "Validate with the user and helpdesk, then conclude"
+constraints:
+  - "scope == domain_wide -> log_source != local_event_viewer"
+  - "audit_policy_gap == true -> evidence_preservation != none"
+  - "scope == domain_wide -> lookback_days >= 30"
+  - "containment == reset_krbtgt -> scope == domain_wide"
+  - "sum(hours) <= 70"
+  - "sum(disruption) <= 7"
+  - "analysis_order.confirm_change before analysis_order.source_logons"
+  - "analysis_order.source_logons before analysis_order.lateral"
+  - "analysis_order.conclude.pos == 5"
+---
+
+# Investigating Unauthorized Password Change in On-Premises Active Directory
+
+## 1. Purpose
+
+Establish whether an account's password was changed without authorization. Identify who did it and from where, and confirm or rule out wider compromise. Each step below explains why it matters.
+
+## 2. Scope
+
+<Decision id="scope" />
+
+Selected scope: <Choice id="scope" />.
+
+<When expr="scope == account_only">
+Only the affected user's events are analyzed. This is quick but cannot show whether the attacker moved elsewhere. Record that limitation in the findings.
+</When>
+<When expr="scope == account_and_hosts">
+Also review authentications to and from the workstations and servers this account used. This shows whether the attacker pivoted.
+</When>
+<When expr="scope == domain_wide">
+Treat this as a possible domain compromise. Review privileged group changes (4728, 4732, 4756), DCSync indicators (4662) and other accounts' password resets.
+</When>
+
+## 3. Evidence Sources
+
+<Decision id="log_source" />
+
+Main source: <Choice id="log_source" />. Key Security events on domain controllers:
+
+| Event ID | Meaning | Why it matters |
+|---|---|---|
+| 4723 | User attempted to change own password | Self-service change, which may follow a stolen session |
+| 4724 | Password reset attempted by another account | Shows the actor (Subject) and the target account |
+| 4738 | User account changed | Reveals attribute changes made alongside the reset |
+| 4740 | Account locked out | May indicate preceding guessing attempts |
+| 4624 / 4625 | Logon success or failure | Gives logon type, source IP and workstation |
+| 4768 / 4769 / 4771 | Kerberos TGT, service ticket, pre-auth failure | Shows credential use after the change |
+| 4776 | NTLM credential validation | Identifies the source workstation |
+
+Also check:
+
+- Helpdesk or self-service password reset tool logs.
+- VPN, RDP gateway and Exchange/OWA logs.
+- Endpoint security alerts.
+
+<Decision id="audit_policy_gap" />
+
+<When expr="audit_policy_gap == true">
+Missing auditing means some events may be absent. Document the gap. Preserve all remaining evidence, and enable Advanced Audit Policy (Account Management, Logon, Kerberos) immediately.
+</When>
+
+## 4. Time Window
+
+<Decision id="lookback_days" />
+
+The lookback is <Choice id="lookback_days" /> days. A longer window helps find the initial compromise, such as password spraying or phishing, that preceded the change.
+
+## 5. Evidence Preservation
+
+<Decision id="evidence_preservation" />
+
+<When expr="evidence_preservation == export_evtx">
+Export the .evtx files, compute SHA-256 hashes and record chain of custody. This preserves evidence before log rollover.
+</When>
+<When expr="evidence_preservation == full_forensic_image">
+Capture disk and memory images from the DC and the affected endpoint. This supports deeper analysis or legal action.
+</When>
+<When expr="evidence_preservation == none">
+Reviewing in place risks overwriting logs and weakens evidentiary value.
+</When>
+
+## 6. Investigation Sequence
+
+<Decision id="analysis_order" />
+
+<Permutation id="analysis_order">
+<Item id="confirm_change">
+**Confirm the change.** Filter DC Security logs for 4723/4724 on the target account (for example with `Get-WinEvent -FilterHashtable @{LogName='Security';Id=4723,4724}`). Record the time, Subject account and Subject logon ID. A reset by an account that is not the user, helpdesk or an admin is suspicious.
+</Item>
+<Item id="source_logons">
+**Trace the source.** Use the Subject Logon ID to find the matching 4624 event. Note the logon type (3 network, 10 RDP), source IP and workstation name. Compare them with the user's normal pattern, geolocation and known hosts.
+</Item>
+<Item id="auth_failures">
+**Review authentication failures.** Look at 4625, 4771 and 4740 events before the change. Bursts of failures from one source suggest brute force or spraying. Success after failures suggests a guessed password.
+</Item>
+<Item id="lateral">
+**Check related activity.** Search for the same source IP or actor across other accounts and hosts. Look for new services (7045), scheduled tasks (4698), group changes and unusual Kerberos ticket requests.
+</Item>
+<Item id="conclude">
+**Validate and conclude.** Contact the user and helpdesk to confirm whether the change was expected. Classify the event as authorized, malicious or inconclusive. Document the evidence for each finding.
+</Item>
+</Permutation>
+
+## 7. Containment
+
+<Decision id="containment" />
+
+<When expr="containment == reset_and_revoke">
+Reset the password using a trusted channel. Revoke sessions and tickets, and require MFA re-registration if applicable.
+</When>
+<When expr="containment == disable_account">
+Disable the account while the investigation runs. This stops use but affects the user.
+</When>
+<When expr="containment == reset_krbtgt">
+Reset krbtgt twice, with replication time between resets. Use this only when domain-level compromise is confirmed, because it invalidates all Kerberos tickets.
+</When>
+
+## 8. Effort Summary
+
+- Estimated analyst hours: <Value>sum(hours)</Value> (budget 70)
+- Operational disruption score: <Value>sum(disruption)</Value> (budget 7)
+- Log coverage score: <Value>sum(coverage)</Value>
+- Evidence integrity score: <Value>sum(integrity)</Value>
+
+<Constraint expr="sum(hours) <= 70" />
+<Constraint expr="sum(disruption) <= 7" />
+<Constraint expr="scope == domain_wide -> lookback_days >= 30" />
+<Constraint expr="audit_policy_gap == true -> evidence_preservation != none" />
+
+## 9. Closing Steps
+
+- Report whether the activity was authorized, malicious or inconclusive, with supporting events.
+- If malicious, escalate through the incident response process, rotate exposed credentials and review MFA and password policies.
+- Remediate the root cause, such as phishing exposure or weak helpdesk verification.
+- Enable or tune auditing and log forwarding to prevent future blind spots.

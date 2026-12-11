@@ -1,0 +1,338 @@
+---
+title: "CDN Peering and Routing Control Plane Specification"
+version: "1.0.0"
+decisions:
+  peering_engine:
+    label: "Peering Policy Engine"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      hybrid_optimizer: 55
+      latency_anycast: 30
+      bgp_only: 15
+    rationale: "A hybrid cost-latency optimizer meets sub-50ms edge SLAs while keeping monthly transit spend below pure latency-driven anycast."
+    options:
+      bgp_only:
+        label: "BGP-Only Routing"
+        summary: "Standard AS-path and local-preference BGP route selection without active telemetry probing."
+        details:
+          - "Relies solely on BGP MED, AS-path length, and static peering preferences"
+          - "Typical global p95 edge-to-client latency of 85 ms"
+        pros:
+          - "Lowest control-plane and transit engineering overhead"
+          - "Zero synthetic probe traffic across peering links"
+        cons:
+          - "Cannot meet sub-50ms latency SLAs during congestion events"
+          - "Slowest convergence after upstream path degradation"
+        attributes:
+          monthly_cost_kusd: 18
+          convergence_sec: 18
+          p95_latency_ms: 85
+      latency_anycast:
+        label: "Latency-Aware Anycast"
+        summary: "Telemetry-driven anycast controller steering traffic strictly to the lowest-RTT healthy POP."
+        details:
+          - "Continuous RUM and synthetic RTT probes update route weights every 5 seconds"
+          - "Typical global p95 edge-to-client latency of 34 ms"
+        pros:
+          - "Fastest failover convergence and lowest tail latency"
+          - "Resilient to silent packet loss on congested transit paths"
+        cons:
+          - "Highest monthly transit spend due to non-cost-aware egress selection"
+          - "Requires dense telemetry ingestion across all POPs"
+        attributes:
+          monthly_cost_kusd: 64
+          convergence_sec: 8
+          p95_latency_ms: 34
+      hybrid_optimizer:
+        label: "Hybrid Cost-Latency Optimizer"
+        summary: "Multi-objective route controller balancing 95th-percentile transit commit costs against RTT budgets."
+        details:
+          - "Shifts non-critical prefixes onto lower-cost settlement-free peers within RTT ceilings"
+          - "Typical global p95 edge-to-client latency of 42 ms"
+        pros:
+          - "Satisfies sub-50ms latency SLAs at materially lower transit cost than pure anycast"
+          - "Prevents 95th-percentile burstable transit overages"
+        cons:
+          - "More complex policy solver and route-flap damping tuning"
+        attributes:
+          monthly_cost_kusd: 46
+          convergence_sec: 11
+          p95_latency_ms: 42
+  latency_sla:
+    label: "Edge Latency SLA Tier"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      sub_50ms: 65
+      standard_100ms: 35
+    rationale: "Interactive media and API delivery customers typically contract for a sub-50ms p95 edge SLA."
+    options:
+      sub_50ms:
+        label: "Sub-50ms Edge SLA"
+        summary: "Contractual p95 edge-to-client latency ceiling of 50 ms across primary metros."
+        details:
+          - "Requires active latency telemetry and at least 8 edge POP clusters"
+          - "Mandates immediate secondary route announcement during POP failover"
+        attributes:
+          sla_target_ms: 50
+      standard_100ms:
+        label: "Standard 100ms SLA"
+        summary: "Best-effort commercial delivery target with a 100 ms p95 latency ceiling."
+        details:
+          - "Compatible with BGP-only routing and smaller initial POP footprints"
+        attributes:
+          sla_target_ms: 100
+  ddos_scrubbing:
+    label: "Automated DDoS Scrubbing"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 70
+      false: 30
+    rationale: "Automated BGP Flowspec and scrubbing-center diversion protects edge POPs from volumetric L3/L4 floods."
+    options:
+      true:
+        summary: "Automatically divert anomalous prefixes through regional scrubbing centers via BGP Flowspec."
+        details:
+          - "Triggers mitigation within 6 seconds of NetFlow/sFlow anomaly detection"
+          - "Requires at least 6 POP clusters to absorb regional diversion overhead"
+        pros:
+          - "Prevents volumetric floods from saturating peering ports"
+        cons:
+          - "Adds $35k/month in scrubbing capacity and 6 s to worst-case convergence"
+        attributes:
+          monthly_cost_kusd: 35
+          convergence_sec: 6
+      false:
+        summary: "Rely on manual operator blackholing (RTBH) and upstream transit filtering."
+        details:
+          - "Zero automated scrubbing transit surcharge or Flowspec convergence overhead"
+        pros:
+          - "Minimizes monthly recurring cost and control-plane state"
+        cons:
+          - "Longer manual response window during volumetric attacks"
+        attributes:
+          monthly_cost_kusd: 0
+          convergence_sec: 0
+  route_verification:
+    label: "Route Verification Mode"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      rpki_strict: 60
+      rpki_advisory: 40
+    rationale: "Strict RPKI ROV prevents BGP route hijacks from polluting edge routing tables."
+    options:
+      rpki_strict:
+        label: "RPKI Strict Drop"
+        summary: "Drop all BGP announcements with RPKI Invalid Route Origin Authorizations (ROAs) at peering ingress."
+        details:
+          - "Enforces cryptographic origin validation via redundant RTR validators"
+          - "Adds 5 s to full-table convergence during validator resyncs"
+        pros:
+          - "Blocks accidental leaks and malicious prefix hijacks automatically"
+        cons:
+          - "Drops legitimate routes from peers with misconfigured ROAs"
+        attributes:
+          monthly_cost_kusd: 10
+          convergence_sec: 5
+      rpki_advisory:
+        label: "RPKI Advisory Logging"
+        summary: "Tag RPKI Invalid prefixes with low local-preference and emit alerts without hard dropping."
+        details:
+          - "Preserves reachability for peers with stale ROAs while logging violations"
+        pros:
+          - "Eliminates false-positive blackholing and keeps convergence overhead at 1 s"
+        cons:
+          - "Leaves the CDN exposed to hijacks when no valid alternate path exists"
+        attributes:
+          monthly_cost_kusd: 4
+          convergence_sec: 1
+  pop_clusters:
+    label: "Edge POP Cluster Count"
+    type: integer
+    status: open
+    selected: null
+    min: 4
+    max: 24
+    step: 2
+    rationale: "Each edge POP cluster adds 2.5 Tbps of peering capacity at $12k/month in colocation and transit commits."
+    attributes:
+      monthly_cost_kusd: 12
+      capacity_tbps: 2.5
+  failover_sequence:
+    label: "POP Failover Execution Sequence"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [health_probe, secondary_announce, traffic_drain, bgp_withdraw]
+        weight: 60
+      - order: [health_probe, secondary_announce, bgp_withdraw, traffic_drain]
+        weight: 25
+      - order: [health_probe, traffic_drain, secondary_announce, bgp_withdraw]
+        weight: 15
+    rationale: "Announcing secondary routes before withdrawing the degraded POP prevents blackholing in-flight sessions."
+    items:
+      health_probe:
+        label: "Health Probe"
+        pinned: 1
+        summary: "Detect POP liveness or peering-link degradation via multi-vantage health checks."
+        details:
+          - "Pinned as step 1 to gate all automated failover state transitions"
+      secondary_announce:
+        label: "Secondary Announce"
+        summary: "Advertise backup POP prefixes to neighboring autonomous systems."
+        details:
+          - "Must precede BGP withdrawal to preserve make-before-break reachability"
+      traffic_drain:
+        label: "Traffic Drain"
+        summary: "Gracefully shed active TCP/QUIC connections and shift DNS/anycast weights off the POP."
+        details:
+          - "Minimizes mid-stream resets for long-lived media and API flows"
+      bgp_withdraw:
+        label: "BGP Withdraw"
+        summary: "Send BGP UPDATE withdrawal messages to remove the degraded POP from global routing tables."
+        details:
+          - "Completes control-plane isolation so maintenance or remediation can proceed"
+constraints:
+  - "sum(monthly_cost_kusd) <= 320"
+  - "sum(convergence_sec) <= 25"
+  - "peering_engine == bgp_only => latency_sla != sub_50ms"
+  - "latency_sla == sub_50ms => pop_clusters >= 8"
+  - "ddos_scrubbing == true => pop_clusters >= 6"
+  - "failover_sequence.secondary_announce before failover_sequence.bgp_withdraw"
+  - "latency_sla == sub_50ms => failover_sequence.secondary_announce.pos == 2"
+---
+
+# CDN Peering and Routing Control Plane Specification
+
+## 1. Executive Summary
+
+This specification defines the routing, peering, and failover control plane for a distributed Content Delivery Network (CDN), adapted from the PURE `2008 - peering` Software Requirements Specification. The controller manages inter-domain BGP sessions across <Decision id="pop_clusters" /> edge POP clusters, governs egress route selection through <Decision id="peering_engine" />, enforces <Decision id="route_verification" /> at peering ingress, and optionally activates <Decision id="ddos_scrubbing" /> to satisfy <Decision id="latency_sla" />.
+
+| Control-Plane Metric | Projected Value | Constraint Ceiling |
+| --- | --- | --- |
+| Monthly Transit & Control-Plane Spend | <Value format="$0.00">sum(monthly_cost_kusd)</Value>k / month | $320.00k / month |
+| Worst-Case Failover Convergence | <Value format="0.00">sum(convergence_sec)</Value> s | 25.00 s |
+| Aggregate Peering Capacity | <Value format=".1f">pop_clusters * 2.5</Value> Tbps | Scales with POP count |
+| Expected Global p95 Latency | <Value format="0.00">peering_engine.p95_latency_ms</Value> ms | <Value format="0.00">latency_sla.sla_target_ms</Value> ms SLA |
+| Active Failover Sequence | <Choice id="failover_sequence" /> | Make-before-break |
+
+## 2. Peering Policy Engine & Latency SLA
+
+The routing control plane computes per-prefix egress policies across transit providers and settlement-free Internet Exchange Points (IXPs). Because pure BGP path selection cannot react to sub-second congestion or asymmetric return paths, BGP-only routing is formally incompatible with sub-50ms edge latency SLAs:
+
+<Constraint expr="peering_engine == bgp_only => latency_sla != sub_50ms" />
+
+<When expr="peering_engine == bgp_only">
+### BGP-Only Routing Requirements
+
+- **Path Selection:** Evaluate candidate routes strictly by local preference, AS-path length, origin type, and MED without external telemetry injection.
+- **Route Flap Damping:** Apply RFC 2439 damping thresholds on external BGP sessions to avoid control-plane churn.
+- **SLA Scope:** Restrict customer commitments to the standard 100 ms delivery tier while monitoring upstream congestion passively.
+
+</When>
+
+<When expr="peering_engine == latency_anycast">
+### Latency-Aware Anycast Requirements
+
+- **Telemetry Ingestion:** Aggregate active synthetic probes and Real User Monitoring (RUM) RTT beacons from all <Choice id="pop_clusters" /> POP clusters at 5-second intervals.
+- **Dynamic Path Steering:** Recompute per-prefix anycast weights whenever a peer's p95 RTT exceeds the optimal neighbor by more than 10 ms.
+- **Capacity Guardrail:** Cap per-link utilization at 80% before spilling traffic to the next-lowest-RTT peer.
+
+</When>
+
+<When expr="peering_engine == hybrid_optimizer">
+### Hybrid Cost-Latency Optimizer Requirements
+
+- **Multi-Objective Solver:** Formulate prefix-to-peer assignment as a constrained linear program minimizing 95th-percentile transit commit overages subject to per-metro RTT ceilings.
+- **Peer Tiering:** Prioritize settlement-free IXP peers whenever measured RTT remains within 8 ms of the best paid transit path.
+- **Commit Tracking:** Maintain rolling 5-minute billing-interval counters to shift bulk traffic away from transit links approaching their monthly commit threshold.
+
+</When>
+
+<When expr="latency_sla == sub_50ms">
+- **Sub-50ms Footprint Floor:** The sub-50ms SLA requires at least 8 edge POP clusters (`pop_clusters >= 8`) to keep last-mile fiber propagation within target metro radii.
+
+</When>
+
+<When expr="latency_sla == standard_100ms">
+- **Standard 100ms Footprint Flexibility:** Under the 100 ms SLA tier, deployments may start as small as 4 edge POP clusters and scale incrementally as regional demand grows.
+
+</When>
+
+## 3. Route Security & DDoS Mitigation
+
+Ingress BGP filters and volumetric flood controls directly affect both monthly transit spend and worst-case route convergence time:
+
+<Constraint expr="sum(monthly_cost_kusd) <= 320" />
+<Constraint expr="sum(convergence_sec) <= 25" />
+
+### Route Origin Validation
+
+<When expr="route_verification == rpki_strict">
+- **Strict RPKI Enforcement:** Configure every border router to run redundant RPKI-to-Router (RTR) sessions and drop all BGP announcements with `Invalid` ROA status before RIB-In admission.
+- **Validator Fail-Open Timer:** Retain cached VRP tables for 2 hours if all RTR validators become unreachable to prevent mass route loss.
+
+</When>
+
+<When expr="route_verification == rpki_advisory">
+- **Advisory RPKI Tagging:** Mark `Invalid` ROA prefixes with a dedicated BGP community and lower their local preference below `Valid` and `NotFound` routes.
+- **NOC Alerting:** Emit real-time origin-mismatch alerts to the network operations console for manual peer outreach.
+
+</When>
+
+### Volumetric DDoS Scrubbing
+
+<When expr="ddos_scrubbing == true">
+- **Automated Flowspec & Scrubbing Diversion:** Trigger BGP Flowspec rules and /24 prefix re-origination through regional scrubbing centers within 6 seconds of detecting anomalous PPS or bps spikes.
+- **Scrubbing Footprint Requirement:** Maintain at least 6 POP clusters (`pop_clusters >= 6`) so clean re-injected traffic does not saturate adjacent edge ingress ports.
+
+</When>
+
+<When expr="ddos_scrubbing == false">
+- **Manual RTBH Fallback:** Operators mitigate volumetric attacks via manual Remotely Triggered Black Hole (RTBH) communities and upstream transit provider ACL requests.
+- **Zero Scrubbing Overhead:** No automated Flowspec rules or scrubbing-center GRE tunnels are provisioned in the control plane.
+
+</When>
+
+## 4. POP Failover Execution Runbook
+
+When a POP experiences hardware failure, upstream transit loss, or sustained probe degradation, the control plane executes the following four-stage failover workflow. Secondary route announcement must always precede BGP withdrawal so active edge prefixes remain reachable throughout convergence.
+
+<Constraint expr="failover_sequence.secondary_announce before failover_sequence.bgp_withdraw" />
+
+<Permutation id="failover_sequence">
+  <Item id="health_probe">
+  ### Health Probe
+  Evaluate multi-vantage synthetic HTTP/BGP liveness checks across at least three independent quorum monitors. Enter the failover state machine only after two consecutive probe intervals exceed the packet-loss or RTT threshold.
+  </Item>
+  <Item id="secondary_announce">
+  ### Secondary Announce
+  Advertise the affected POP's anycast and backup unicast prefixes from designated neighbor POPs with pre-warmed TLS session tickets and origin-shield routes so upstream routers install valid alternate paths before withdrawal.
+  </Item>
+  <Item id="traffic_drain">
+  ### Traffic Drain
+  Lower DNS/anycast routing weights, send HTTP/3 `GOAWAY` frames on long-lived connections, and wait up to 5 seconds for in-flight requests to complete before closing client sockets.
+  </Item>
+  <Item id="bgp_withdraw">
+  ### BGP Withdraw
+  Transmit BGP `UPDATE` withdrawals with graceful-shutdown community `65535:0` across all eBGP peering sessions on the degraded POP to isolate the cluster from global internet traffic.
+  </Item>
+</Permutation>
+
+<When expr="failover_sequence.traffic_drain before failover_sequence.bgp_withdraw">
+- **Graceful Drain Mode:** Because traffic draining executes before BGP withdrawal, active TCP and QUIC sessions finish cleanly before the degraded POP disappears from upstream routing tables.
+
+</When>
+
+<When expr="failover_sequence.bgp_withdraw before failover_sequence.traffic_drain">
+- **Rapid Isolation Mode:** Because BGP withdrawal executes before local traffic draining completes, upstream peers stop sending new packets immediately while residual in-flight flows drain locally.
+
+</When>

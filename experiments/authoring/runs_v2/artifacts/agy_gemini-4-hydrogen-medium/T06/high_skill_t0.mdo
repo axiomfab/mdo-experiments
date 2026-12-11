@@ -1,0 +1,417 @@
+---
+title: "Mobile Device Hardware BOM & POST Bring-Up Specification (MobilePhone_4)"
+version: "0.1.0"
+decisions:
+  bluetooth:
+    label: "Bluetooth Module"
+    type: select
+    status: open
+    selected: bt_4_0
+    confidence:
+      bt_4_0: 65
+      bt_2_1_edr: 25
+      bt_2_0_edr: 10
+    rationale: "Bluetooth 4.0 delivers high productivity with minimal security and battery penalties."
+    options:
+      bt_2_0_edr:
+        label: "Bluetooth 2.0 EDR"
+        summary: "Legacy radio stack with the lowest BOM cost and largest security exposure."
+        details:
+          - "Incompatible with WiFi Radio under enterprise wireless security compliance"
+        cons:
+          - "Heavy -15 security score penalty and -4 battery-life impact"
+        attributes:
+          cost_usd: 1
+          battery_score: -4
+          productivity_score: 1
+          security_score: -15
+      bt_2_1_edr:
+        label: "Bluetooth 2.1 EDR"
+        summary: "Secure Simple Pairing radio with moderate power draw."
+        details:
+          - "Permitted alongside WiFi Radio when overall platform security remains >= 10"
+        attributes:
+          cost_usd: 1
+          battery_score: -2
+          productivity_score: 4
+          security_score: -10
+      bt_4_0:
+        label: "Bluetooth 4.0"
+        summary: "Low-energy BLE stack with strong productivity and minimal security penalty."
+        pros:
+          - "Best productivity (+16) and lowest battery drain (-1) among Bluetooth options"
+        attributes:
+          cost_usd: 2
+          battery_score: -1
+          productivity_score: 16
+          security_score: -2
+  battery:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: li_ion_1400
+    confidence:
+      li_ion_1400: 55
+      li_poly_1800: 35
+      li_ion_1150: 10
+    rationale: "Li-Ion 1400 mAh satisfies LTE and Quad-Core current requirements at moderate cost."
+    options:
+      li_ion_1150:
+        label: "Li-Ion 1150 mAh"
+        summary: "Compact entry cell with insufficient peak current for LTE or Quad-Core."
+        details:
+          - "Contributes +60 battery-life score at +10 USD BOM cost"
+        cons:
+          - "Cannot be paired with LTE Cellular Radio or Quad-Core Processor"
+        attributes:
+          cost_usd: 10
+          battery_score: 60
+          productivity_score: 0
+          security_score: 0
+      li_ion_1400:
+        label: "Li-Ion 1400 mAh"
+        summary: "Standard pack required by upstream MobilePhone_4 for LTE operation."
+        details:
+          - "Contributes +70 battery-life score at +15 USD BOM cost"
+        attributes:
+          cost_usd: 15
+          battery_score: 70
+          productivity_score: 0
+          security_score: 0
+      li_poly_1800:
+        label: "Li-Polymer 1800 mAh"
+        summary: "Extended high-density cell for power-hungry compute and display tiers."
+        pros:
+          - "Highest +85 battery-life score for high-drain configurations"
+        cons:
+          - "Adds +26 USD to variable BOM cost"
+        attributes:
+          cost_usd: 26
+          battery_score: 85
+          productivity_score: 0
+          security_score: 0
+  display:
+    label: "Display & Chassis Tier"
+    type: select
+    status: open
+    selected: hd_ips
+    confidence:
+      hd_ips: 50
+      low_power_oled: 35
+      compact_lcd: 15
+    rationale: "HD IPS balances cost and productivity without forcing 4 GB minimum RAM."
+    options:
+      compact_lcd:
+        label: "Compact LCD"
+        summary: "Entry-level TFT panel with the lowest BOM cost and power draw."
+        details:
+          - "Adds +18 USD cost, -4 battery-life, and +6 productivity"
+        attributes:
+          cost_usd: 18
+          battery_score: -4
+          productivity_score: 6
+          security_score: 0
+      hd_ips:
+        label: "HD IPS Panel"
+        summary: "High-brightness wide-angle LCD with elevated backlight drain."
+        details:
+          - "Adds +32 USD cost, -9 battery-life, and +16 productivity"
+        attributes:
+          cost_usd: 32
+          battery_score: -9
+          productivity_score: 16
+          security_score: 0
+      low_power_oled:
+        label: "Low-Power OLED"
+        summary: "Active-matrix OLED with integrated privacy-filter polarization."
+        pros:
+          - "Adds +4 security score and +22 productivity with lower draw (-6) than HD IPS"
+        cons:
+          - "Requires at least 4 GB System RAM for framebuffer bandwidth"
+        attributes:
+          cost_usd: 46
+          battery_score: -6
+          productivity_score: 22
+          security_score: 4
+  lte_radio:
+    label: "LTE Cellular Radio"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 70
+      false: 30
+    rationale: "LTE broadband provides +16 productivity and requires >= 1400 mAh battery."
+    options:
+      true:
+        summary: "High-speed 4G broadband modem enabled."
+        details:
+          - "Requires Li-Ion 1400 mAh or Li-Polymer 1800 mAh battery pack"
+          - "Forces PMIC bring-up before Baseband & RF Calibration"
+        attributes:
+          cost_usd: 3
+          battery_score: -1
+          productivity_score: 16
+          security_score: -3
+      false:
+        summary: "LTE broadband omitted; device operates on mandatory GSM modem only."
+        attributes:
+          cost_usd: 0
+          battery_score: 0
+          productivity_score: 0
+          security_score: 0
+  wifi_radio:
+    label: "WiFi Radio"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 75
+      false: 25
+    rationale: "802.11 WLAN adds +20 productivity at the cost of -15 security and -10 battery."
+    options:
+      true:
+        summary: "802.11 wireless LAN subsystem enabled."
+        details:
+          - "Cannot be combined with legacy Bluetooth 2.0 EDR"
+        attributes:
+          cost_usd: 20
+          battery_score: -10
+          productivity_score: 20
+          security_score: -15
+      false:
+        summary: "802.11 wireless LAN omitted to preserve battery and security margin."
+        attributes:
+          cost_usd: 0
+          battery_score: 0
+          productivity_score: 0
+          security_score: 0
+  usb_interface:
+    label: "USB Interface"
+    type: boolean
+    status: open
+    selected: true
+    confidence:
+      true: 85
+      false: 15
+    rationale: "USB adds +20 productivity and +10 net battery score for +3 USD."
+    options:
+      true:
+        summary: "Wired data transfer and external charging support enabled."
+        attributes:
+          cost_usd: 3
+          battery_score: 10
+          productivity_score: 20
+          security_score: 0
+      false:
+        summary: "External USB data and charging port omitted."
+        attributes:
+          cost_usd: 0
+          battery_score: 0
+          productivity_score: 0
+          security_score: 0
+  quad_core:
+    label: "Quad-Core Processor"
+    type: boolean
+    status: open
+    selected: false
+    confidence:
+      false: 60
+      true: 40
+    rationale: "High-throughput SoC adds +30 productivity but requires >= 4 GB RAM and >= 1400 mAh battery."
+    options:
+      true:
+        summary: "Quad-Core application processor enabled."
+        details:
+          - "Requires System RAM >= 4 GB and excludes Li-Ion 1150 mAh"
+        attributes:
+          cost_usd: 25
+          battery_score: -10
+          productivity_score: 30
+          security_score: 0
+      false:
+        summary: "Standard baseline application processor selected."
+        attributes:
+          cost_usd: 0
+          battery_score: 0
+          productivity_score: 0
+          security_score: 0
+  system_ram_gb:
+    label: "System RAM (GB)"
+    type: integer
+    status: open
+    selected: 4
+    values: [2, 4, 6, 8]
+    rationale: "4 GB satisfies Quad-Core and OLED framebuffer requirements while keeping cost and drain moderate."
+    attributes:
+      cost_usd: 4
+      battery_score: -1
+      productivity_score: 5
+      security_score: 0
+  post_sequence:
+    label: "POST Bring-Up Sequence"
+    type: permutation
+    status: open
+    selected: [pmic, baseband_rf, app_processor_ram, display_touch]
+    confidence:
+      - order: [pmic, baseband_rf, app_processor_ram, display_touch]
+        weight: 60
+      - order: [pmic, app_processor_ram, baseband_rf, display_touch]
+        weight: 25
+      - order: [baseband_rf, pmic, app_processor_ram, display_touch]
+        weight: 15
+    rationale: "PMIC initializes voltage rails first, followed by RF calibration, compute, and display."
+    items:
+      pmic:
+        label: "Power Management IC (PMIC)"
+        summary: "Voltage rail regulation and battery telemetry handshake."
+      baseband_rf:
+        label: "Baseband & RF Calibration"
+        summary: "GSM/LTE antenna impedance check and RF front-end calibration."
+      app_processor_ram:
+        label: "Application Processor & RAM"
+        summary: "SoC clock lock and LPDDR memory training."
+      display_touch:
+        label: "Display & Touch Controller"
+        summary: "Panel backlight enable and splash framebuffer output."
+constraints:
+  - "sum(cost_usd) <= 133"
+  - "sum(battery_score) >= 49"
+  - "sum(security_score) >= -23"
+  - "sum(productivity_score) >= 39"
+  - "lte_radio == true => battery != li_ion_1150"
+  - "quad_core == true => system_ram_gb >= 4 && battery != li_ion_1150"
+  - "display == low_power_oled => system_ram_gb >= 4"
+  - "wifi_radio == true => bluetooth != bt_2_0_edr"
+  - "post_sequence.pmic before post_sequence.app_processor_ram"
+  - "post_sequence.app_processor_ram before post_sequence.display_touch"
+  - "lte_radio == true => post_sequence.pmic before post_sequence.baseband_rf"
+---
+
+# Mobile Device Hardware BOM & POST Bring-Up Specification
+
+This specification models the configurable hardware Bill of Materials (BOM) and cold-boot Power-On Self-Test (POST) bring-up sequence for the `MobilePhone_4` handset platform. Every configuration builds upon a mandatory **Base Connectivity + GSM Modem** baseline contributing **+102 USD** BOM cost, **-14** battery-life score, **+16** productivity score, and **+33** security score.
+
+## Platform Scorecards & Hard Thresholds
+
+All candidate configurations are evaluated against four platform-wide quantitative thresholds enforced across the fixed baseline and variable hardware selections:
+
+- **Total BOM Cost:** <Value format="$0.00">102 + sum(cost_usd)</Value> (variable BOM: <Value format="$0.00">sum(cost_usd)</Value>; remaining budget headroom: <Value format="$0.00">133 - sum(cost_usd)</Value>; hard ceiling `$235.00`).
+- **Net Battery-Life Score:** <Value>-14 + sum(battery_score)</Value> (minimum required score: `35`).
+- **Productivity Score:** <Value>16 + sum(productivity_score)</Value> (minimum required score: `55`).
+- **Security Score:** <Value>33 + sum(security_score)</Value> (minimum required score: `10`).
+
+<Constraint expr="sum(cost_usd) <= 133" />
+<Constraint expr="sum(battery_score) >= 49" />
+<Constraint expr="sum(security_score) >= -23" />
+<Constraint expr="sum(productivity_score) >= 39" />
+
+## Core Hardware Subsystems
+
+The handset pairs <Decision id="bluetooth" /> with <Decision id="battery" /> and <Decision id="display" />. Memory capacity is sized via <Decision id="system_ram_gb" /> GB of LPDDR RAM, contributing <Value format="$0.00">system_ram_gb * 4</Value> to the variable BOM.
+
+<When expr="bluetooth == bt_2_0_edr">
+- **Legacy Bluetooth 2.0 EDR:** Reduces radio cost to `+1 USD` but incurs a `-15` security penalty and prohibits enabling the WiFi Radio under enterprise certification rules.
+
+</When>
+
+<When expr="bluetooth == bt_2_1_edr">
+- **Bluetooth 2.1 EDR:** Enables Secure Simple Pairing with a `-10` security penalty and `-2` battery impact, remaining compatible with WiFi when paired with a privacy-filtered OLED panel.
+
+</When>
+
+<When expr="bluetooth == bt_4_0">
+- **Bluetooth 4.0 BLE:** Delivers `+16` productivity with only `-1` battery drain and `-2` security impact, providing maximum headroom for wireless expansion.
+
+</When>
+
+<When expr="battery == li_ion_1150">
+- **Li-Ion 1150 mAh Pack:** Compact `+10 USD` entry cell (`+60` battery score). Peak discharge limits preclude both the LTE Cellular Radio and the Quad-Core Processor.
+
+</When>
+
+<When expr="battery == li_ion_1400">
+- **Li-Ion 1400 mAh Pack:** Standard `+15 USD` cell (`+70` battery score) meeting peak current draw for LTE broadband and Quad-Core operation.
+
+</When>
+
+<When expr="battery == li_poly_1800">
+- **Li-Polymer 1800 mAh Pack:** High-density `+26 USD` cell (`+85` battery score) recommended when combining power-intensive compute, display, and wireless options.
+
+</When>
+
+<When expr="display == compact_lcd">
+- **Compact LCD:** Entry-level TFT display (`+18 USD`, `-4` battery, `+6` productivity) operable with `2 GB` RAM.
+
+</When>
+
+<When expr="display == hd_ips">
+- **HD IPS Panel:** Wide-angle high-brightness LCD (`+32 USD`, `-9` battery, `+16` productivity) that imposes elevated backlight draw without forcing a `4 GB` RAM floor.
+
+</When>
+
+<When expr="display == low_power_oled">
+- **Low-Power OLED:** Active-matrix panel with privacy-filter polarization (`+46 USD`, `-6` battery, `+22` productivity, `+4` security). Framebuffer bandwidth requires `System RAM >= 4 GB`.
+
+</When>
+
+<When expr="system_ram_gb >= 6">
+- **High-Capacity LPDDR (`>= 6 GB`):** Supports heavy multitasking (`+5` productivity per GB) while deducting `1` battery-life point and `+4 USD` per GB.
+
+</When>
+
+## Optional Expansion Modules
+
+Independent hardware toggles control <Decision id="lte_radio" />, <Decision id="wifi_radio" />, <Decision id="usb_interface" />, and <Decision id="quad_core" />.
+
+<Constraint expr="lte_radio == true => battery != li_ion_1150" />
+<Constraint expr="quad_core == true => system_ram_gb >= 4 && battery != li_ion_1150" />
+<Constraint expr="display == low_power_oled => system_ram_gb >= 4" />
+<Constraint expr="wifi_radio == true => bluetooth != bt_2_0_edr" />
+
+<When expr="lte_radio == true">
+- **LTE Cellular Radio Active:** Adds `+3 USD`, `-1` battery, `+16` productivity, and `-3` security; mandates `>= 1400 mAh` battery capacity and PMIC initialization before RF calibration.
+
+</When>
+
+<When expr="wifi_radio == true">
+- **WiFi Radio Active:** Adds `+20 USD`, `-10` battery, `+20` productivity, and `-15` security; legacy Bluetooth 2.0 EDR is blocked to maintain wireless security compliance.
+
+</When>
+
+<When expr="usb_interface == true">
+- **USB Interface Active:** Adds `+3 USD`, `+10` net battery-life score via external charging support, and `+20` productivity.
+
+</When>
+
+<When expr="quad_core == true">
+- **Quad-Core SoC Active:** Adds `+25 USD`, `-10` battery, and `+30` productivity; requires `System RAM >= 4 GB` and excludes the `1150 mAh` battery pack.
+
+</When>
+
+## Cold-Boot POST Bring-Up Sequence
+
+During power-on, firmware executes hardware initialization in the resolved order below. Voltage rails from the PMIC must stabilize before the Application Processor & RAM train memory, and compute must initialize before the Display & Touch Controller enables the panel backlight.
+
+<Constraint expr="post_sequence.pmic before post_sequence.app_processor_ram" />
+<Constraint expr="post_sequence.app_processor_ram before post_sequence.display_touch" />
+<Constraint expr="lte_radio == true => post_sequence.pmic before post_sequence.baseband_rf" />
+
+<Permutation id="post_sequence">
+  <Item id="pmic">
+  ### Power Management IC (PMIC)
+  Regulates core and I/O voltage rails and performs the battery telemetry handshake prior to compute bring-up.
+  </Item>
+  <Item id="baseband_rf">
+  ### Baseband & RF Calibration
+  Runs GSM/LTE antenna impedance checks and RF front-end calibration; must follow PMIC stabilization whenever LTE is enabled.
+  </Item>
+  <Item id="app_processor_ram">
+  ### Application Processor & RAM
+  Locks SoC PLL clocks and completes LPDDR memory training before handing off the framebuffer.
+  </Item>
+  <Item id="display_touch">
+  ### Display & Touch Controller
+  Enables panel backlight power, initializes touch sensing, and presents the boot splash framebuffer.
+  </Item>
+</Permutation>

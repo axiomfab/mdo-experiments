@@ -1,0 +1,517 @@
+---
+title: "Mobile Device Hardware BOM Specification"
+version: "1.0.0"
+decisions:
+  cellular_modem:
+    label: "Cellular Modem"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      lte_cat4: 20
+      lte_cat12: 55
+      fiveg_sub6: 25
+    rationale: "LTE Cat-12 matches the baseline connectivity envelope, while 5G Sub-6 trades higher BOM cost and power draw for peak throughput."
+    options:
+      lte_cat4:
+        label: "LTE Cat-4 Baseband"
+        summary: "Entry-level 4G modem optimized for low BOM cost and modest radio draw."
+        details:
+          - "150 Mbps downlink / 50 Mbps uplink peak"
+        pros:
+          - "Lowest RF front-end cost and standby drain"
+        cons:
+          - "Limited carrier aggregation and lower productivity score"
+        attributes:
+          cost: 90
+          batterylife: -10
+          productivity: 12
+          security: 38
+      lte_cat12:
+        label: "LTE-Advanced Cat-12"
+        summary: "Balanced multi-band LTE-A connectivity platform matching the reference phone profile."
+        details:
+          - "600 Mbps downlink with 3x carrier aggregation"
+        pros:
+          - "Strong global band coverage with predictable thermal envelope"
+        cons:
+          - "No 5G NR standalone capability"
+        attributes:
+          cost: 101
+          batterylife: -12
+          productivity: 14
+          security: 43
+      fiveg_sub6:
+        label: "5G Sub-6 GHz Modem"
+        summary: "High-throughput 5G NR baseband with enhanced subscriber identity encryption."
+        details:
+          - "Supports SA/NSA Sub-6 GHz bands and SUCI privacy"
+        pros:
+          - "Highest mobile productivity and modern network security"
+        cons:
+          - "Requires a 4,500 mAh or larger battery pack to sustain runtime"
+        attributes:
+          cost: 135
+          batterylife: -18
+          productivity: 22
+          security: 48
+  bluetooth:
+    label: "Bluetooth Subsystem"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      bt_20_edr: 15
+      bt_21_edr: 45
+      bt_53_le: 40
+    rationale: "Bluetooth 2.1+EDR improves pairing security over 2.0+EDR at minimal cost, while Bluetooth 5.3 LE Audio provides the best power and security profile."
+    options:
+      bt_20_edr:
+        label: "Bluetooth 2.0 + EDR"
+        summary: "Legacy short-range radio with minimal BOM cost and basic PIN pairing."
+        details:
+          - "Legacy BR/EDR link layer only"
+        pros:
+          - "Near-zero incremental BOM cost"
+        cons:
+          - "Weak legacy pairing model incompatible with FIPS 140-3 HSM builds"
+          - "Higher idle current than newer revisions"
+        attributes:
+          cost: 1
+          batterylife: -4
+          productivity: 1
+          security: -15
+      bt_21_edr:
+        label: "Bluetooth 2.1 + EDR"
+        summary: "Secure Simple Pairing revision reducing radio power draw and pairing friction."
+        details:
+          - "Adds SSP and extended inquiry response"
+        pros:
+          - "Low BOM cost with improved accessory compatibility"
+        cons:
+          - "Lacks Bluetooth Low Energy profiles for modern wearables"
+        attributes:
+          cost: 4
+          batterylife: -2
+          productivity: 4
+          security: -5
+      bt_53_le:
+        label: "Bluetooth 5.3 LE Audio"
+        summary: "Modern dual-mode radio with LE Secure Connections and ultra-low duty cycle."
+        details:
+          - "Supports LE Audio, periodic advertising, and AES-CCM encryption"
+        pros:
+          - "Best battery efficiency and positive security posture"
+        cons:
+          - "Higher transceiver and antenna matching cost"
+        attributes:
+          cost: 12
+          batterylife: -1
+          productivity: 8
+          security: 10
+  wifi_radio:
+    label: "Wi-Fi Radio"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      wifi_none: 10
+      wifi_5_ac: 55
+      wifi_6e: 35
+    rationale: "Wi-Fi 5 covers standard enterprise offloading; Wi-Fi 6E adds 6 GHz WPA3 channels for high-density deployments."
+    options:
+      wifi_none:
+        label: "Cellular-Only (No Wi-Fi)"
+        summary: "Omits the WLAN transceiver to minimize attack surface and RF BOM."
+        details:
+          - "Eliminates local wireless exposure"
+        pros:
+          - "Zero Wi-Fi power draw and reduced wireless attack surface"
+        cons:
+          - "Cannot support desktop USB-OTG dock networking workflows"
+        attributes:
+          cost: 0
+          batterylife: 0
+          productivity: 0
+          security: 5
+      wifi_5_ac:
+        label: "Wi-Fi 5 (802.11ac)"
+        summary: "Dual-band 2.4/5 GHz WLAN module for mainstream enterprise and home networks."
+        details:
+          - "2x2 MIMO with WPA2/WPA3-Personal and Enterprise"
+        pros:
+          - "Mature driver stack and cost-effective throughput"
+        cons:
+          - "Congested 5 GHz spectrum in dense offices"
+        attributes:
+          cost: 14
+          batterylife: -6
+          productivity: 12
+          security: 6
+      wifi_6e:
+        label: "Wi-Fi 6E Tri-Band"
+        summary: "Tri-band 2.4/5/6 GHz WLAN with mandatory WPA3 and Target Wake Time."
+        details:
+          - "Dedicated 6 GHz channels with Protected Management Frames"
+        pros:
+          - "Highest wireless productivity and mandatory WPA3 security"
+        cons:
+          - "Highest RF front-end cost and peak power draw"
+        attributes:
+          cost: 28
+          batterylife: -8
+          productivity: 18
+          security: 14
+  display_panel:
+    label: "Display Panel"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      lcd_hd: 25
+      oled_fhd: 50
+      ltpo_qhd: 25
+    rationale: "AMOLED FHD+ offers the strongest battery-to-productivity ratio; LTPO QHD+ targets power users with sufficient RAM."
+    options:
+      lcd_hd:
+        label: "5.8 in IPS LCD HD+"
+        summary: "Cost-optimized backlit LCD panel suitable for field and utility handsets."
+        details:
+          - "1520x720 resolution at 60 Hz"
+        pros:
+          - "Lowest replacement and module BOM cost"
+        cons:
+          - "Constant backlight drain and lower information density"
+        attributes:
+          cost: 32
+          batterylife: -12
+          productivity: 10
+          security: 0
+      oled_fhd:
+        label: "6.1 in AMOLED FHD+"
+        summary: "Self-emissive OLED display balancing crisp text legibility with lower dark-mode power."
+        details:
+          - "2400x1080 resolution at 90 Hz"
+        pros:
+          - "Lower average power draw than LCD with sharp readability"
+        cons:
+          - "Moderate BOM premium over IPS LCD"
+        attributes:
+          cost: 58
+          batterylife: -10
+          productivity: 18
+          security: 0
+      ltpo_qhd:
+        label: "6.5 in LTPO OLED QHD+"
+        summary: "High-resolution variable refresh display with integrated privacy-angle polarizing film."
+        details:
+          - "3200x1440 resolution at 1–120 Hz adaptive refresh"
+        pros:
+          - "Maximum split-screen productivity and visual clarity"
+        cons:
+          - "High BOM cost and requires at least 6 GB RAM for framebuffers"
+        attributes:
+          cost: 92
+          batterylife: -14
+          productivity: 26
+          security: 2
+  battery_pack:
+    label: "Battery Pack"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      pack_3500: 20
+      pack_4500: 50
+      pack_5500: 30
+    rationale: "Battery capacity anchors the positive runtime budget against modem, display, and peripheral drains."
+    options:
+      pack_3500:
+        label: "3,500 mAh Li-Ion"
+        summary: "Compact single-cell pack for slim, cost-sensitive enclosures."
+        details:
+          - "13.5 Wh nominal energy"
+        pros:
+          - "Lowest cell cost and lightest chassis weight"
+        cons:
+          - "Insufficient headroom for 5G Sub-6 configurations"
+        attributes:
+          cost: 14
+          batterylife: 55
+          productivity: 0
+          security: 0
+      pack_4500:
+        label: "4,500 mAh Li-Po"
+        summary: "Mainstream high-density pouch cell supporting full-day mixed workloads."
+        details:
+          - "17.3 Wh nominal energy with 30 W fast charge"
+        pros:
+          - "Balanced runtime margin, cost, and enclosure thickness"
+        cons:
+          - "Moderate cost step over base cell"
+        attributes:
+          cost: 24
+          batterylife: 75
+          productivity: 2
+          security: 0
+      pack_5500:
+        label: "5,500 mAh Silicon-Carbon"
+        summary: "High-capacity silicon-anode pack engineered for multi-day field operation."
+        details:
+          - "21.2 Wh nominal energy with extended cycle endurance"
+        pros:
+          - "Largest battery-life reserve for high-drain radios and displays"
+        cons:
+          - "Highest cell BOM cost"
+        attributes:
+          cost: 38
+          batterylife: 98
+          productivity: 4
+          security: 0
+  security_module:
+    label: "Security Module"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      tee_only: 25
+      discrete_se: 50
+      fips_hsm: 25
+    rationale: "Hardware key isolation drives platform assurance and unlocks contactless payment and regulated workloads."
+    options:
+      tee_only:
+        label: "SoC TrustZone TEE"
+        summary: "Firmware-isolated Trusted Execution Environment running on the main application processor."
+        details:
+          - "Hardware-backed keystore without external silicon"
+        pros:
+          - "Minimal BOM cost and negligible power overhead"
+        cons:
+          - "Cannot host certified NFC payment applets"
+        attributes:
+          cost: 6
+          batterylife: -1
+          productivity: 2
+          security: 18
+      discrete_se:
+        label: "Discrete Secure Element"
+        summary: "Dedicated tamper-resistant smartcard IC for hardware key storage and NFC credentials."
+        details:
+          - "CC EAL6+ certified silicon with side-channel countermeasures"
+        pros:
+          - "Strong physical tamper resistance and NFC credential support"
+        cons:
+          - "Adds discrete IC cost and PCB routing area"
+        attributes:
+          cost: 22
+          batterylife: -2
+          productivity: 4
+          security: 38
+      fips_hsm:
+        label: "FIPS 140-3 Hardware Security Module"
+        summary: "High-assurance cryptographic coprocessor for government and enterprise zero-trust deployments."
+        details:
+          - "FIPS 140-3 Level 3 validated key zeroization and attestation"
+        pros:
+          - "Highest security score and regulated compliance readiness"
+        cons:
+          - "High BOM cost and prohibits legacy Bluetooth 2.0 + EDR"
+        attributes:
+          cost: 42
+          batterylife: -4
+          productivity: 6
+          security: 58
+  nfc_controller:
+    label: "NFC Controller"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 65
+      false: 35
+    rationale: "Enables tap-to-pay, badge emulation, and hardware FIDO2 security key workflows when paired with a dedicated secure element."
+    options:
+      true:
+        summary: "Includes 13.56 MHz NFC transceiver with card emulation and reader/writer modes."
+        details:
+          - "Requires Discrete Secure Element or FIPS 140-3 HSM"
+        attributes:
+          cost: 8
+          batterylife: -2
+          productivity: 6
+          security: 8
+      false:
+        summary: "Omits NFC transceiver and loop antenna."
+        details:
+          - "Saves BOM cost and continuous polling power"
+        attributes:
+          cost: 0
+          batterylife: 0
+          productivity: 0
+          security: 0
+  biometric_auth:
+    label: "Biometric Sensor"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 75
+      false: 25
+    rationale: "Hardware fingerprint authentication accelerates unlock workflows while strengthening local device access control."
+    options:
+      true:
+        summary: "Integrates an ultrasonic fingerprint sensor bound to the hardware keystore."
+        details:
+          - "Sub-200 ms match latency with liveness detection"
+        attributes:
+          cost: 16
+          batterylife: -3
+          productivity: 8
+          security: 22
+      false:
+        summary: "Relies on PIN or passphrase authentication only."
+        details:
+          - "Reduces BOM cost and standby sensor polling"
+        attributes:
+          cost: 0
+          batterylife: 0
+          productivity: 0
+          security: 0
+  usb_otg_dock:
+    label: "USB-OTG Desktop Dock Mode"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 40
+      false: 60
+    rationale: "USB-C DisplayPort Alt Mode and OTG host support boost mobile productivity at the expense of peripheral attack surface and power."
+    options:
+      true:
+        summary: "Enables USB 3.2 host controller and external display docking."
+        details:
+          - "Requires Wi-Fi connectivity for dual-screen enterprise workflows"
+        attributes:
+          cost: 12
+          batterylife: -4
+          productivity: 10
+          security: -6
+      false:
+        summary: "Restricts USB-C port to charging and MTP data transfer."
+        details:
+          - "Eliminates DMA and USB host peripheral exposure"
+        attributes:
+          cost: 0
+          batterylife: 0
+          productivity: 0
+          security: 0
+  ram_gb:
+    label: "LPDDR5 Memory (GB)"
+    type: integer
+    status: open
+    selected: null
+    values: [4, 6, 8, 12]
+    rationale: "Memory capacity scales multitasking productivity linearly while increasing per-GB BOM cost and self-refresh power."
+    attributes:
+      cost: 5
+      batterylife: -1
+      productivity: 2
+      security: 0
+constraints:
+  - "cellular_modem == fiveg_sub6 => battery_pack != pack_3500"
+  - "display_panel == ltpo_qhd => ram_gb >= 6"
+  - "nfc_controller == true => security_module != tee_only"
+  - "security_module == fips_hsm => bluetooth != bt_20_edr"
+  - "usb_otg_dock == true => wifi_radio != wifi_none"
+  - "sum(cost) <= 360"
+  - "sum(batterylife) >= 12"
+  - "sum(security) >= 65"
+---
+
+# Mobile Device Hardware BOM Specification
+
+This specification models the attributed hardware Bill of Materials (BOM) and platform configuration for a mobile handset, balancing **BOM cost**, **net battery life**, **security assurance**, and **user productivity** across connectivity, display, power, memory, and cryptographic subsystems.
+
+## Executive Summary & Live BOM Rollup
+
+| Aggregate Metric | Live Value / Feasible Range | Hard Budget Requirement |
+| --- | --- | --- |
+| Total BOM Cost (`total_cost`) | <Value expr="sum(cost)" format="$0.00" /> | `<= $360.00` |
+| Net Battery Life Score (`total_batterylife`) | <Value expr="sum(batterylife)" /> | `>= 12` |
+| Total Security Score (`total_security`) | <Value expr="sum(security)" /> | `>= 65` |
+| Total Productivity Score (`total_productivity`) | <Value expr="sum(productivity)" /> | `>= 55` |
+| Cost per Productivity Point | <Value expr="sum(cost) / sum(productivity)" format="$0.00" /> | Derived efficiency metric |
+
+<Constraint expr="sum(productivity) >= 55" />
+
+## 1. Connectivity & Radio Subsystems
+
+The handset pairs a <Decision id="cellular_modem" /> baseband with a <Decision id="bluetooth" /> short-range radio and <Decision id="wifi_radio" /> WLAN module.
+
+<When expr="cellular_modem == fiveg_sub6">
+- **5G Thermal & Power Envelope:** Because 5G Sub-6 GHz increases peak RF draw (`-18` battery life), the battery pack is constrained to 4,500 mAh or 5,500 mAh.
+
+</When>
+
+<When expr="cellular_modem == lte_cat12">
+- **Reference LTE-A Baseline:** Matches the reference 4G connectivity envelope (`cost: 101`, `batterylife: -12`, `productivity: 14`, `security: 43`) across all global carrier bands.
+
+</When>
+
+<When expr="cellular_modem == lte_cat4">
+- **Cost-Optimized Cellular:** Minimizes RF front-end spend while preserving full compatibility with compact 3,500 mAh battery builds.
+
+</When>
+
+<When expr="bluetooth == bt_20_edr">
+- **Legacy Bluetooth Advisory:** Bluetooth 2.0 + EDR carries a `-15` security penalty and cannot be paired with the FIPS 140-3 Hardware Security Module.
+
+</When>
+
+<When expr="bluetooth == bt_53_le">
+- **LE Audio & Modern Pairing:** Bluetooth 5.3 reduces standby radio drain to `-1` and adds `+10` to the platform security posture.
+
+</When>
+
+## 2. Display, Memory & Power Sizing
+
+Visual output is driven by a <Decision id="display_panel" /> panel backed by <Decision id="ram_gb" /> GB of LPDDR5 memory and powered by a <Decision id="battery_pack" /> pack.
+
+<When expr="display_panel == ltpo_qhd">
+- **High-Resolution Compositor Allocation:** The 6.5 in LTPO OLED QHD+ panel requires at least 6 GB of LPDDR5 memory to maintain smooth 120 Hz framebuffers.
+
+</When>
+
+<When expr="ram_gb >= 8">
+- **Multitasking Tier:** Configuring 8 GB or 12 GB of RAM supports heavy split-screen productivity and background enterprise containers at `+5` BOM cost and `-1` battery life per GB.
+
+</When>
+
+## 3. Security & Peripheral Modules
+
+Platform root-of-trust is anchored by <Decision id="security_module" />, with optional <Decision id="nfc_controller" />, <Decision id="biometric_auth" />, and <Decision id="usb_otg_dock" /> hardware capabilities.
+
+<When expr="security_module == fips_hsm">
+- **FIPS 140-3 Compliance Profile:** Hardware key zeroization and attestation raise platform security by `+58` and enforce modern Bluetooth pairing (`bluetooth != bt_20_edr`).
+
+</When>
+
+<When expr="security_module == tee_only">
+- **Software-Isolated Keystore:** Relying solely on SoC TrustZone TEE minimizes security BOM cost (`$6`) but precludes hardware-backed NFC card emulation.
+
+</When>
+
+<When expr="nfc_controller == true">
+- **Contactless Credentials Enabled:** NFC card emulation and FIDO2 tap authentication are active and bound to the dedicated secure element or HSM.
+
+</When>
+
+<When expr="biometric_auth == true">
+- **Ultrasonic Biometric Unlock:** Hardware-bound fingerprint authentication contributes `+22` security and `+8` productivity.
+
+</When>
+
+<When expr="usb_otg_dock == true">
+- **Desktop Dock Mode:** USB-C DisplayPort Alt Mode and OTG host peripherals add `+10` productivity while requiring Wi-Fi connectivity and offsetting security by `-6`.
+
+</When>

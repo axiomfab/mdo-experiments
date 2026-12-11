@@ -1,0 +1,141 @@
+---
+title: "Equipment-Free 6-Day Home Strength & Hypertrophy Plan"
+version: "0.1.0"
+decisions:
+  split:
+    label: "Weekly 6-Day Split"
+    type: select
+    status: open
+    selected: null
+    rationale: "Sets how often each muscle is hit and how much fatigue the week costs."
+    options:
+      ppl:
+        label: "Push / Pull / Legs x 2"
+        summary: "Every muscle twice weekly with high per-session focus."
+        attributes: { time: 48, fatigue: 24, hyp: 26 }
+      upperlower:
+        label: "Upper / Lower x 3"
+        summary: "Every muscle three times weekly with balanced volume."
+        attributes: { time: 52, fatigue: 28, hyp: 29 }
+      fullbody:
+        label: "Full-Body High-Frequency A/B x 3"
+        summary: "Alternating full-body sessions six days a week, the most fatiguing option."
+        attributes: { time: 58, fatigue: 32, hyp: 30 }
+  pull:
+    label: "No-Bar Back & Pulling Strategy"
+    type: select
+    status: open
+    selected: null
+    options:
+      towel:
+        label: "Towel Door-Frame Rows + Floor Swimmers"
+        summary: "Joint-friendly anchored towel rows plus prone scapular work."
+        attributes: { time: 6, fatigue: 4, hyp: 12 }
+      table:
+        label: "Inverted Table Rows + Prone W/Y Holds"
+        summary: "Highest mechanical tension for the back."
+        attributes: { time: 8, fatigue: 7, hyp: 18 }
+      sheet:
+        label: "Bed-Sheet Isometric Rows + Sliding Towel Pulls"
+        summary: "Maximal isometric sheet pulls plus high-friction towel lat pulls."
+        attributes: { time: 10, fatigue: 8, hyp: 17 }
+  lower:
+    label: "Lower-Body Overload Track"
+    type: select
+    status: open
+    selected: null
+    options:
+      bulgarian:
+        label: "Tempo Bulgarian Split Squats + Single-Leg Glute Bridges"
+        summary: "Low joint stress, controlled rear-foot-elevated work."
+        attributes: { time: 8, fatigue: 6, hyp: 15 }
+      pistol:
+        label: "Pistol Squat Progression + Nordic Hamstring Eccentrics"
+        summary: "Maximal unilateral loading with very high recovery cost."
+        attributes: { time: 12, fatigue: 11, hyp: 22 }
+      sissy:
+        label: "Bodyweight Sissy Squats + Elevated Hip Thrusts"
+        summary: "Deep quad stretch overload paired with glute and hamstring work."
+        attributes: { time: 10, fatigue: 8, hyp: 18 }
+  core:
+    label: "Daily Core Integration Protocol"
+    type: select
+    status: open
+    selected: null
+    options:
+      hollow:
+        label: "Hollow-Body & RKC Plank Holds"
+        summary: "Low-fatigue anti-extension bracing."
+        attributes: { time: 6, fatigue: 3, hyp: 8 }
+      dragon:
+        label: "Dragon-Flag Negatives & Strict V-Ups"
+        summary: "High-tension trunk flexion that taxes core and hip flexors."
+        attributes: { time: 9, fatigue: 6, hyp: 14 }
+      rollout:
+        label: "Sliding Towel Rollouts & Copenhagen Side Planks"
+        summary: "Dynamic anti-extension work plus oblique and adductor stability."
+        attributes: { time: 8, fatigue: 5, hyp: 12 }
+  sets:
+    label: "Working Sets per Primary Compound"
+    type: integer
+    status: open
+    selected: null
+    min: 2
+    max: 5
+    step: 1
+    rationale: "Hard sets taken 1-2 reps shy of technical failure."
+    attributes: { time: 4, fatigue: 4, hyp: 5 }
+constraints:
+  - "sum(fatigue) <= 62"
+  - "sum(hyp) >= 68"
+  - "split == ppl => sets >= 3"
+  - "split == fullbody => (core != dragon && lower != pistol)"
+---
+
+# Equipment-Free 6-Day Home Strength & Hypertrophy Plan
+
+This plan uses no equipment and no pull-up bar. You train six days a week and take one full rest day. It has no cardio. Every session ends with an ab and core finisher, so there is no standalone core day. Each session runs four blocks in a fixed order: mobility warm-up, primary strength compounds, hypertrophy accessory supersets, then the core finisher. The warm-up always comes before the compounds. The compounds always come before the accessories.
+
+## Your choices
+
+Split: <Decision id="split" />
+
+Back and pulling: <Decision id="pull" />
+
+Lower-body track: <Decision id="lower" />
+
+Core protocol: <Decision id="core" />
+
+Working sets: <Decision id="sets" />
+
+## Current build
+
+Your split is <Choice id="split" />, with <Choice id="sets" /> working sets per primary compound.
+
+- Session time: <Value>sum(time)</Value> minutes, against a 95-minute daily cap.
+- Weekly fatigue: <Value>sum(fatigue)</Value>, against a ceiling of 62.
+- Hypertrophy score: <Value>sum(hyp)</Value>, against a floor of 68.
+
+<When expr="split == ppl">
+Push / Pull / Legs trains each muscle twice weekly. Each primary compound therefore needs at least three working sets to make up the volume.
+</When>
+
+<When expr="split == upperlower">
+Upper / Lower hits every muscle three times weekly. Volume is spread evenly across the six days, which keeps sessions manageable.
+</When>
+
+<When expr="split == fullbody">
+The full-body A/B split gives the highest frequency but also the highest neural and systemic fatigue. To protect recovery, it excludes both the Pistol and Nordic track and the Dragon-Flag core protocol.
+</When>
+
+<When expr="pull == table">
+Inverted table rows give the most mechanical tension for the back. Use a solid table and keep your body in a straight line.
+</When>
+
+<When expr="lower == pistol">
+Pistol squats and Nordic eccentrics are very demanding. Treat the weekly fatigue ceiling as the limit on how many sets you add.
+</When>
+
+<When expr="core == dragon">
+The dragon-flag core finisher stays in block four, after the compounds. This avoids pre-fatiguing your trunk before the heavy unilateral work.
+</When>

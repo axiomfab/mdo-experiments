@@ -1,0 +1,309 @@
+---
+title: "Budgeted 3-Day Itinerary: St. Louis to Las Vegas ($1300)"
+version: "0.1.0"
+decisions:
+  transport_out:
+    label: "Outbound transport (St. Louis → Las Vegas, Mar 29)"
+    type: select
+    status: open
+    selected: flight_morning
+    rationale: "About 1,600 road miles separate the cities. Flying is the only option that leaves usable time in Las Vegas on day 1."
+    options:
+      flight_morning:
+        label: "Morning nonstop flight (STL → LAS)"
+        summary: "Leaves at about 07:30 and lands at about 09:00 local time, so most of day 1 is free."
+        pros: ["Most time on the ground", "Nonstop"]
+        cons: ["Early start", "Costs more than the evening flight"]
+        attributes:
+          cost_usd: 198
+          travel_hours: 4
+          arrival_day_usable: true
+      flight_evening:
+        label: "Evening nonstop flight (STL → LAS)"
+        summary: "Leaves at about 18:10 and lands at about 19:40 local time."
+        pros: ["Cheapest flight"]
+        cons: ["Day 1 is mostly spent travelling"]
+        attributes:
+          cost_usd: 142
+          travel_hours: 4
+          arrival_day_usable: false
+      self_drive:
+        label: "Self-driving"
+        summary: "About 1,600 miles and 24 hours of driving each way."
+        pros: ["Cheap fuel cost", "Car available in Las Vegas"]
+        cons: ["Uses up a full day of the 3-day trip each way"]
+        attributes:
+          cost_usd: 86
+          travel_hours: 24
+          arrival_day_usable: false
+      taxi:
+        label: "Taxi"
+        summary: "Long-distance taxi. Listed only to show that it doesn't work."
+        cons: ["Far over budget", "24 hours of travel"]
+        attributes:
+          cost_usd: 1612
+          travel_hours: 24
+          arrival_day_usable: false
+  transport_return:
+    label: "Return transport (Las Vegas → St. Louis, Mar 31)"
+    type: select
+    status: open
+    selected: flight_evening
+    options:
+      flight_afternoon:
+        label: "Afternoon nonstop flight (LAS → STL)"
+        attributes:
+          cost_usd: 165
+          travel_hours: 4
+      flight_evening:
+        label: "Evening nonstop flight (LAS → STL)"
+        summary: "Leaves at about 20:30, so day 3 in the city is nearly complete."
+        attributes:
+          cost_usd: 151
+          travel_hours: 4
+      self_drive:
+        label: "Self-driving"
+        attributes:
+          cost_usd: 86
+          travel_hours: 24
+      taxi:
+        label: "Taxi"
+        attributes:
+          cost_usd: 1612
+          travel_hours: 24
+  accommodation:
+    label: "Accommodation (2 nights, Mar 29–31)"
+    type: select
+    status: open
+    selected: private_room
+    options:
+      shared_room:
+        label: "Shared room near Fremont Street"
+        summary: "Lowest price, shared space, strict quiet hours."
+        attributes:
+          cost_usd: 118
+          min_nights: 1
+          near_strip: false
+      private_room:
+        label: "Private room off-Strip"
+        summary: "Private bedroom 10 minutes by rideshare from the Strip."
+        attributes:
+          cost_usd: 246
+          min_nights: 2
+          near_strip: false
+      entire_home_strip:
+        label: "Entire home/apartment near the Strip"
+        summary: "Walking distance to the central Strip."
+        attributes:
+          cost_usd: 512
+          min_nights: 2
+          near_strip: true
+  dining_package:
+    label: "Dining package (3 days, all meals)"
+    type: select
+    status: open
+    selected: midrange
+    options:
+      budget:
+        label: "Budget: food halls, diners, quick service"
+        attributes:
+          cost_usd: 96
+          meals: 8
+      midrange:
+        label: "Mid-range: casual sit-down restaurants plus one buffet"
+        attributes:
+          cost_usd: 174
+          meals: 8
+      premium:
+        label: "Premium: celebrity-chef dinner plus a Strip buffet"
+        attributes:
+          cost_usd: 360
+          meals: 8
+  activity_package:
+    label: "Attractions package"
+    type: select
+    status: open
+    selected: mixed
+    options:
+      free_only:
+        label: "Free sights only"
+        summary: "Bellagio fountains, Fremont Street light show, walking the Strip."
+        attributes:
+          cost_usd: 0
+          paid_attractions: 0
+      mixed:
+        label: "Mixed: Neon Museum plus a Red Rock Canyon entry"
+        attributes:
+          cost_usd: 58
+          paid_attractions: 2
+      premium:
+        label: "Premium: High Roller, Neon Museum, Red Rock guided tour"
+        attributes:
+          cost_usd: 245
+          paid_attractions: 3
+  include_show:
+    label: "Book an evening Strip show"
+    type: boolean
+    status: open
+    selected: true
+    options:
+      true:
+        label: "Yes, one mid-tier show ticket"
+        attributes:
+          cost_usd: 119
+      false:
+        label: "No show"
+        attributes:
+          cost_usd: 0
+  rideshare_rides:
+    label: "Local rideshare trips budgeted"
+    type: integer
+    status: open
+    selected: 6
+    min: 0
+    max: 12
+    step: 1
+    attributes:
+      cost_usd: 18
+  visit_order:
+    label: "Visit sequence across Mar 29–31"
+    type: permutation
+    status: open
+    selected: [strip_walk, red_rock, neon_museum, fremont_street]
+    items:
+      strip_walk:
+        label: "Central Strip walk and Bellagio fountains"
+      red_rock:
+        label: "Red Rock Canyon scenic drive or tour (half day)"
+      neon_museum:
+        label: "Neon Museum (evening tour)"
+      fremont_street:
+        label: "Fremont Street Experience"
+constraints:
+  - "sum(cost_usd) <= 1300"
+  - "sum(travel_hours) <= 16"
+  - "transport_out == \"self_drive\" -> transport_return == \"self_drive\""
+  - "transport_return == \"self_drive\" -> transport_out == \"self_drive\""
+  - "transport_out != \"taxi\""
+  - "transport_return != \"taxi\""
+  - "accommodation.min_nights <= 2"
+  - "activity_package != \"free_only\" -> rideshare_rides >= 4"
+  - "accommodation.near_strip == false -> rideshare_rides >= 2"
+  - "visit_order.red_rock.pos <= 2"
+  - "visit_order.neon_museum before visit_order.fremont_street"
+  - "transport_out == \"flight_evening\" -> visit_order.strip_walk.pos == 1"
+  - "dining_package == \"premium\" -> include_show == false"
+---
+
+# Budgeted 3-Day Itinerary: St. Louis → Las Vegas
+
+**Trip window:** Tuesday, March 29 – Thursday, March 31, 2022 · **Travellers:** 1 · **Budget ceiling:** $1,300
+**Source:** TravelPlanner `validation[14]` (easy)
+
+This document lists every open choice in the trip. Each choice has a cost attached, and the total spend is checked against a hard budget limit.
+
+## 1. Getting There and Back
+
+Outbound: <Decision id="transport_out" />
+
+Return: <Decision id="transport_return" />
+
+The trip uses **<Choice id="transport_out" />** outbound and **<Choice id="transport_return" />** for the return.
+
+<Constraint expr="sum(travel_hours) <= 16" />
+
+<When expr="transport_out == &quot;flight_morning&quot;">
+Landing at about 09:00 means day 1 is a full day of sightseeing. Check-in is usually at 15:00, so leave bags at the property and start with the Strip walk.
+</When>
+
+<When expr="transport_out == &quot;flight_evening&quot;">
+Day 1 is mostly travel. The only realistic plan for that evening is the central Strip walk and the Bellagio fountains, so the visit order is fixed to put that stop first.
+</When>
+
+<When expr="transport_out == &quot;self_drive&quot;">
+Self-driving takes about 24 hours each way. That breaks the 16-hour travel limit, so this choice is shown for comparison only. The rule against mixing transport modes also means a self-drive outbound would need a self-drive return.
+</When>
+
+## 2. Accommodation
+
+<Decision id="accommodation" />
+
+Selected: **<Choice id="accommodation" />**. The property's minimum stay can't be longer than the 2 nights available.
+
+<When expr="accommodation.near_strip == false">
+The property is off-Strip, so at least 2 rideshare trips are needed to reach the main sights.
+</When>
+
+<When expr="accommodation == &quot;entire_home_strip&quot;">
+The Strip-adjacent home costs more but removes most local transit. Keep an eye on the budget headroom if a premium package is also chosen.
+</When>
+
+## 3. Dining and Activities
+
+Dining: <Decision id="dining_package" />
+
+Attractions: <Decision id="activity_package" />
+
+Evening show: <Decision id="include_show" />
+
+Local rides: <Decision id="rideshare_rides" />, at $18 per trip.
+
+<When expr="activity_package != &quot;free_only&quot;">
+Paid attractions include Red Rock Canyon, about 20 miles west, and the Neon Museum, north of downtown. Budget at least 4 rideshare trips to cover them.
+</When>
+
+<When expr="dining_package == &quot;premium&quot;">
+The premium dinner is booked on the same evening a show would take, so premium dining rules out the show.
+</When>
+
+<When expr="include_show == true">
+A mid-tier show ticket ($119) is reserved for the evening of March 30.
+</When>
+
+## 4. Visit Sequence
+
+<Permutation id="visit_order">
+<Item id="strip_walk">**Central Strip and Bellagio fountains.** Free. Works best as the evening of arrival day.</Item>
+<Item id="red_rock">**Red Rock Canyon.** Needs a morning slot because of desert heat and park timed-entry windows, so it must be one of the first two stops.</Item>
+<Item id="neon_museum">**Neon Museum.** Guided tours run after dusk. Visit it before Fremont Street, which is nearby, to keep the route efficient.</Item>
+<Item id="fremont_street">**Fremont Street Experience.** Free canopy light show. A good last stop before the evening return flight.</Item>
+</Permutation>
+
+<Constraint expr="visit_order.neon_museum before visit_order.fremont_street" />
+<Constraint expr="visit_order.red_rock.pos <= 2" />
+
+## 5. Budget Summary
+
+| Line item | Cost (USD) |
+|---|---|
+| Outbound transport | <Value>transport_out.cost_usd</Value> |
+| Return transport | <Value>transport_return.cost_usd</Value> |
+| Accommodation (2 nights) | <Value>accommodation.cost_usd</Value> |
+| Dining (3 days) | <Value>dining_package.cost_usd</Value> |
+| Attractions | <Value>activity_package.cost_usd</Value> |
+| Show | <Value>include_show.cost_usd</Value> |
+| Rideshare | <Value>rideshare_rides * 18</Value> |
+| **Total spend** | **<Value>sum(cost_usd)</Value>** |
+| Remaining headroom | <Value>1300 - sum(cost_usd)</Value> |
+
+Total time in transit: <Value>sum(travel_hours)</Value> hours.
+
+<Constraint expr="sum(cost_usd) <= 1300" />
+
+<When expr="sum(cost_usd) > 1100">
+Spend is within $200 of the ceiling. Consider the budget dining package or fewer rideshare trips to leave room for incidentals.
+</When>
+
+<When expr="sum(cost_usd) <= 1100">
+The plan leaves at least $200 of headroom for incidentals, tips and resort-fee surprises.
+</When>
+
+## 6. Hard Rules
+
+- Total spend must not exceed $1,300: `sum(cost_usd) <= 1300`.
+- Outbound and return can't mix self-driving with other modes.
+- Taxi is excluded for cost and duration.
+- Total transit time is capped at 16 hours so the 3-day window stays usable.
+- The accommodation's minimum stay must fit within the 2 nights available.
+- Paid attractions or an off-Strip stay require enough rideshare trips budgeted.
+- Visit-order rules: Red Rock is early, Neon Museum comes before Fremont Street, and the Strip walk is first when arriving in the evening.

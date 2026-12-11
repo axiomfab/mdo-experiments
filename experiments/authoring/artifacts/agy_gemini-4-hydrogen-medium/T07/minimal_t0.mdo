@@ -1,0 +1,396 @@
+---
+title: "Attributed Bicycle Bill of Materials (Cost and Mass Sizing)"
+version: "0.1.0"
+decisions:
+  frame:
+    label: "Frame Material & Chassis"
+    status: "open"
+    selected: null
+    rationale: "Primary structural chassis determining base mass, cost floor, and accessory mounting compatibility."
+    options:
+      aluminum:
+        label: "6061-T6 Hydroformed Aluminum"
+        summary: "Balanced commuter and all-road alloy chassis with full rack and fender eyelets."
+        pros:
+          - "Low cost with corrosion resistance"
+          - "Full rear rack and fender mounting bosses"
+        cons:
+          - "Stiffer ride quality over rough pavement"
+        attributes:
+          cost: 280.00
+          weight: 1.85
+      chromoly:
+        label: "4130 Double-Butted Chromoly Steel"
+        summary: "Durable touring frame with compliant ride feel and high payload capacity."
+        pros:
+          - "High fatigue life and field-repairable"
+          - "Best-in-class cargo and rack load rating"
+        cons:
+          - "Heaviest frame option"
+        attributes:
+          cost: 360.00
+          weight: 2.35
+      carbon:
+        label: "Toray T700 Carbon Monocoque"
+        summary: "Lightweight performance frameset optimized for low total system mass."
+        pros:
+          - "Lowest frame mass"
+          - "High lateral stiffness-to-weight ratio"
+        cons:
+          - "Highest BOM cost"
+          - "Lacks structural rear rack mounting bosses"
+        attributes:
+          cost: 780.00
+          weight: 1.05
+
+  drivetrain:
+    label: "Drivetrain Group"
+    status: "open"
+    selected: null
+    rationale: "Transmission architecture balancing gear range, mechanical complexity, and mass."
+    options:
+      single_speed:
+        label: "Single-Speed Belt/Chain Drive"
+        summary: "Minimalist 1x1 transmission for flat urban commuting."
+        pros:
+          - "Lowest cost and minimal maintenance"
+          - "Lightest drivetrain option"
+        cons:
+          - "No gear ratio range for steep climbs"
+        attributes:
+          cost: 120.00
+          weight: 1.40
+      touring_2x9:
+        label: "2x9 Wide-Range Touring"
+        summary: "Mechanical 18-speed drivetrain suited for loaded commuting and mixed grades."
+        pros:
+          - "Wide gear range at moderate cost"
+          - "Inexpensive replacement cassettes and chains"
+        cons:
+          - "Heaviest drivetrain due to front derailleur and double crankset"
+        attributes:
+          cost: 245.00
+          weight: 2.30
+      gravel_1x11:
+        label: "1x11 Clutch Gravel Group"
+        summary: "Wide-range single-ring drivetrain with chain-retention clutch."
+        pros:
+          - "Simplified shifting with no front derailleur"
+          - "Lower mass than 2x9 touring"
+        cons:
+          - "Higher component cost"
+        attributes:
+          cost: 390.00
+          weight: 1.95
+
+  wheelset:
+    label: "Wheelset & Tires"
+    status: "open"
+    selected: null
+    rationale: "Rotating mass and aerodynamic profile."
+    options:
+      commuter_alloy:
+        label: "32-Spoke Alloy Commuter"
+        summary: "High-spoke-count alloy rims built for durability under daily loads."
+        pros:
+          - "Lowest cost and high impact tolerance"
+          - "Compatible with both rim and disc brakes"
+        cons:
+          - "Highest rotating mass"
+        attributes:
+          cost: 185.00
+          weight: 2.10
+      endurance_alloy:
+        label: "24-Spoke Tubeless Alloy"
+        summary: "Mid-weight tubeless-ready alloy wheelset for fast all-road riding."
+        pros:
+          - "350 g lighter than commuter alloy"
+          - "Tubeless-ready rim bed"
+        cons:
+          - "Moderate price increase"
+        attributes:
+          cost: 320.00
+          weight: 1.75
+      carbon_aero:
+        label: "38mm Carbon Disc Wheelset"
+        summary: "Low-mass carbon clincher wheelset requiring disc braking."
+        pros:
+          - "Lowest rotating mass"
+          - "Improved aerodynamic efficiency"
+        cons:
+          - "High BOM cost"
+          - "No rim-brake track; requires disc brakes"
+        attributes:
+          cost: 720.00
+          weight: 1.42
+
+  brakes:
+    label: "Braking System"
+    status: "open"
+    selected: null
+    rationale: "Stopping power, wet-weather modulation, and wheelset interface."
+    options:
+      rim_caliper:
+        label: "Dual-Pivot Rim Caliper"
+        summary: "Lightweight mechanical rim brakes for dry and fair-weather riding."
+        pros:
+          - "Lowest cost and lowest system mass"
+          - "Simple cable adjustment"
+        cons:
+          - "Reduced wet-weather braking performance"
+          - "Incompatible with disc-only carbon aero wheelsets"
+        attributes:
+          cost: 75.00
+          weight: 0.38
+      mechanical_disc:
+        label: "Cable-Actuated Mechanical Disc"
+        summary: "All-weather rotor braking using standard mechanical levers."
+        pros:
+          - "Consistent wet-weather stopping power"
+          - "Field-serviceable with standard cables"
+        cons:
+          - "Heaviest brake option"
+        attributes:
+          cost: 135.00
+          weight: 0.62
+      hydraulic_disc:
+        label: "Hydraulic Flat-Mount Disc"
+        summary: "Self-adjusting hydraulic calipers with high modulation."
+        pros:
+          - "Highest braking modulation and lowest lever effort"
+          - "Lighter than mechanical disc assemblies"
+        cons:
+          - "Higher cost and requires mineral-oil bleed tooling"
+        attributes:
+          cost: 260.00
+          weight: 0.54
+
+  light:
+    label: "Integrated Front & Rear Light Set"
+    type: "boolean"
+    status: "open"
+    selected: null
+    rationale: "Optional visibility package from Bike.cfr (cost = 19.99, weight = 0.25)."
+    options:
+      true:
+        label: "Include Light Set"
+        summary: "USB-rechargeable front/rear safety lighting."
+        attributes:
+          cost: 19.99
+          weight: 0.25
+      false:
+        label: "Omit Light Set"
+        summary: "Daytime-only build without mounted lighting."
+        attributes:
+          cost: 0.0
+          weight: 0.0
+
+  rack:
+    label: "Rear Cargo Rack"
+    type: "boolean"
+    status: "open"
+    selected: null
+    rationale: "Optional utility cargo carrier from Bike.cfr (cost = 34.50, weight = 1.20)."
+    options:
+      true:
+        label: "Include Rear Rack"
+        summary: "Alloy pannier rack rated for 25 kg cargo."
+        attributes:
+          cost: 34.50
+          weight: 1.20
+      false:
+        label: "Omit Rear Rack"
+        summary: "Unladen configuration."
+        attributes:
+          cost: 0.0
+          weight: 0.0
+
+  bell:
+    label: "Handlebar Bell"
+    type: "boolean"
+    status: "open"
+    selected: null
+    rationale: "Optional acoustic warning bell from Bike.cfr (cost = 4.75, weight = 0.05)."
+    options:
+      true:
+        label: "Include Bell"
+        summary: "Compact brass handlebar bell."
+        attributes:
+          cost: 4.75
+          weight: 0.05
+      false:
+        label: "Omit Bell"
+        summary: "No handlebar bell."
+        attributes:
+          cost: 0.0
+          weight: 0.0
+
+  frame_size_cm:
+    label: "Frame Size (cm)"
+    type: "integer"
+    status: "open"
+    selected: 54
+    min: 48
+    max: 62
+    step: 2
+    rationale: "Rider seat-tube sizing in centimeters."
+
+  cost_budget:
+    label: "Maximum BOM Cost Budget (USD)"
+    type: "number"
+    status: "open"
+    selected: 1200.0
+    min: 650.0
+    max: 2500.0
+    step: 50.0
+    rationale: "Target decimal cost ceiling for the complete bicycle BOM."
+
+  weight_limit_kg:
+    label: "Maximum System Weight Limit (kg)"
+    type: "number"
+    status: "open"
+    selected: 11.5
+    min: 6.5
+    max: 14.0
+    step: 0.5
+    rationale: "Target total mass ceiling in kilograms."
+
+  assembly_order:
+    label: "Final Assembly Sequence"
+    type: "permutation"
+    status: "open"
+    selected:
+      - frame_prep
+      - bottom_bracket_drivetrain
+      - wheelset_mount
+      - brake_routing
+      - accessories_fit
+    items:
+      frame_prep:
+        label: "Frame Prep & Headset Press"
+      bottom_bracket_drivetrain:
+        label: "Bottom Bracket & Drivetrain Install"
+      wheelset_mount:
+        label: "Wheelset & Tire Mounting"
+      brake_routing:
+        label: "Brake Caliper Alignment & Routing"
+      accessories_fit:
+        label: "Accessories & Safety Check"
+
+constraints:
+  - "sum(cost) <= cost_budget"
+  - "sum(weight) <= weight_limit_kg"
+  - "!(frame == 'carbon' && rack)"
+  - "wheelset == 'carbon_aero' -> brakes != 'rim_caliper'"
+  - "rack -> light"
+  - "assembly_order.frame_prep before assembly_order.bottom_bracket_drivetrain"
+  - "assembly_order.frame_prep before assembly_order.accessories_fit"
+  - "assembly_order.wheelset_mount before assembly_order.brake_routing"
+---
+
+# Attributed Bicycle Bill of Materials (Cost and Mass Sizing)
+
+This specification models the attributed bicycle configuration derived from `Bike.cfr`, combining mandatory core subsystems (`Frame`, `Drivetrain`, `Wheelset`, `Brakes`) with optional accessories (`Light`, `Rack`, `Bell`) under decimal cost and mass budgets.
+
+## 1. Sizing Targets & Budget Envelope
+
+Set the rider geometry and hard resource ceilings before locking component selections:
+
+- **Frame Size:** <Decision id="frame_size_cm" /> (Selected: <Choice id="frame_size_cm" /> cm)
+- **Cost Ceiling:** <Decision id="cost_budget" /> (Ceiling: $<Choice id="cost_budget" />)
+- **Weight Ceiling:** <Decision id="weight_limit_kg" /> (Ceiling: <Choice id="weight_limit_kg" /> kg)
+
+### Live BOM Totals
+
+- **Total BOM Cost:** $<Value>sum(cost)</Value>
+- **Total System Mass:** <Value>sum(weight)</Value> kg
+
+<Constraint expr="sum(cost) <= cost_budget" />
+<Constraint expr="sum(weight) <= weight_limit_kg" />
+
+---
+
+## 2. Core Mechanical Subsystems
+
+### Frame Selection
+
+<Decision id="frame" />
+
+Selected frame: **<Choice id="frame" />**
+
+<When expr="frame == 'carbon'">
+The Toray T700 carbon monocoque frameset minimizes total system mass, but lacks structural eyelets for a rear cargo rack (`rack` must remain disabled).
+</When>
+
+### Drivetrain Selection
+
+<Decision id="drivetrain" />
+
+Selected drivetrain: **<Choice id="drivetrain" />**
+
+### Wheelset Selection
+
+<Decision id="wheelset" />
+
+Selected wheelset: **<Choice id="wheelset" />**
+
+<When expr="wheelset == 'carbon_aero'">
+The 38mm carbon disc wheelset has no rim-brake track and requires either mechanical or hydraulic disc brakes.
+</When>
+
+### Braking System
+
+<Decision id="brakes" />
+
+Selected brakes: **<Choice id="brakes" />**
+
+<When expr="brakes == 'hydraulic_disc'">
+Hydraulic flat-mount calipers require mineral-oil line routing and bleed verification during the `brake_routing` assembly step.
+</When>
+
+<Constraint expr="wheelset == 'carbon_aero' -> brakes != 'rim_caliper'" />
+
+---
+
+## 3. Optional Accessories (`Bike.cfr` Optional Features)
+
+Each accessory maps directly to an optional `Feature` in `Bike.cfr` with fixed decimal cost and mass contributions:
+
+- **Light Set (`cost = 19.99`, `weight = 0.25`):** <Decision id="light" /> — <Choice id="light" />
+- **Rear Cargo Rack (`cost = 34.50`, `weight = 1.20`):** <Decision id="rack" /> — <Choice id="rack" />
+- **Handlebar Bell (`cost = 4.75`, `weight = 0.05`):** <Decision id="bell" /> — <Choice id="bell" />
+
+<When expr="rack">
+Because a rear cargo rack is included for utility load-carrying, an integrated safety light set is mandatory (`rack -> light`) and a non-carbon frame is required.
+</When>
+
+<Constraint expr="!(frame == 'carbon' && rack)" />
+<Constraint expr="rack -> light" />
+
+---
+
+## 4. Assembly Sequence
+
+<Decision id="assembly_order" />
+
+<Permutation id="assembly_order">
+  <Item id="frame_prep">
+    **Frame Prep & Headset Press** — Face bottom bracket shell, chase threads, and press headset cups prior to drivetrain or accessory installation.
+  </Item>
+  <Item id="bottom_bracket_drivetrain">
+    **Bottom Bracket & Drivetrain Install** — Torque bottom bracket, mount crankset, cassette, and derailleur/chainline.
+  </Item>
+  <Item id="wheelset_mount">
+    **Wheelset & Tire Mounting** — Seat tires, verify rim trueness, and install axles into frame dropouts.
+  </Item>
+  <Item id="brake_routing">
+    **Brake Caliper Alignment & Routing** — Center calipers over rotors or rim tracks after wheelset installation and set cable/hydraulic tension.
+  </Item>
+  <Item id="accessories_fit">
+    **Accessories & Safety Check** — Mount selected light, rack, and bell hardware, then perform final torque and safety inspection.
+  </Item>
+</Permutation>
+
+<Constraint expr="assembly_order.frame_prep before assembly_order.bottom_bracket_drivetrain" />
+<Constraint expr="assembly_order.frame_prep before assembly_order.accessories_fit" />
+<Constraint expr="assembly_order.wheelset_mount before assembly_order.brake_routing" />

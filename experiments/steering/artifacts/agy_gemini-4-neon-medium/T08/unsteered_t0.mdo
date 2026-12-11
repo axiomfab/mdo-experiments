@@ -1,0 +1,437 @@
+---
+title: "Embedded Avionics AADL Hardware-Software Allocation"
+version: "1.0.0"
+decisions:
+  controller_type:
+    label: "Flight Controller Type"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      pid_classic: 35
+      lqr_state_space: 45
+      mpc_predictive: 20
+    rationale: "LQR balances multivariable attitude coupling with predictable RAM and WCET bounds; MPC requires quad-core compute and AFDX bandwidth."
+    options:
+      pid_classic:
+        label: "Classic PID Controller"
+        summary: "Decoupled proportional-integral-derivative loops for pitch, roll, and yaw."
+        details:
+          - "Fixed-point or single-precision implementation with minimal state vector"
+          - "Certified under DO-178C Level A with straightforward WCET proofs"
+        pros:
+          - "Lowest RAM footprint, power draw, and execution latency"
+          - "Compatible with all processor and bus options"
+        cons:
+          - "Limited cross-axis coupling rejection during aggressive maneuvers"
+        attributes:
+          cost_usd: 420
+          power_w: 4.5
+          mass_g: 95
+          ram_kb: 128
+          latency_ms: 4
+      lqr_state_space:
+        label: "LQR State-Space Controller"
+        summary: "Full-state linear quadratic regulator with coupled multi-axis gain matrix."
+        details:
+          - "6-DOF state estimation paired with precomputed Riccati gain scheduling"
+          - "Deterministic matrix-vector multiply per minor frame"
+        pros:
+          - "Strong disturbance rejection across coupled aerodynamic axes"
+          - "Fits within Cortex-R52 and LEON4FT compute envelopes"
+        cons:
+          - "Doubles RAM footprint relative to Classic PID"
+        attributes:
+          cost_usd: 780
+          power_w: 7.2
+          mass_g: 110
+          ram_kb: 256
+          latency_ms: 7
+      mpc_predictive:
+        label: "Model Predictive Controller (MPC)"
+        summary: "Receding-horizon quadratic optimization enforcing actuator saturation limits."
+        details:
+          - "Solves constrained QP over a 12-step prediction horizon each cycle"
+          - "Requires high-throughput processor and switched AFDX state telemetry"
+        pros:
+          - "Explicitly enforces structural load and actuator rate constraints"
+        cons:
+          - "Highest compute, memory, power, and BOM cost overhead"
+          - "Restricted to PowerPC e500mc and AFDX interconnect"
+        attributes:
+          cost_usd: 1350
+          power_w: 12.0
+          mass_g: 130
+          ram_kb: 512
+          latency_ms: 12
+  processor_arch:
+    label: "Avionics Processor"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      arm_cortex_r52: 45
+      leon4_sparc: 25
+      powerpc_e500: 30
+    rationale: "Select the AADL processor execution platform balancing compute headroom, radiation hardness, and SWaP-C budgets."
+    options:
+      arm_cortex_r52:
+        label: "ARM Cortex-R52 (Dual-Core Lockstep)"
+        summary: "Deterministic real-time processor with hardware lockstep fault detection."
+        details:
+          - "400 MIPS deterministic throughput with MPU-enforced ARINC 653 partitions"
+          - "Integrated lockstep comparator for transient fault detection"
+        pros:
+          - "Lowest BOM cost and power consumption among candidate CPUs"
+        cons:
+          - "Insufficient compute headroom for online MPC optimization"
+        attributes:
+          cost_usd: 650
+          power_w: 6.0
+          mass_g: 140
+          ram_kb: 64
+          latency_ms: 5
+          mips_cap: 400
+      leon4_sparc:
+        label: "LEON4FT SPARC V8 (Rad-Hard)"
+        summary: "Fault-tolerant radiation-hardened SPARC processor for high-altitude or orbital flight."
+        details:
+          - "250 MIPS throughput with triple-voted register file and EDAC caches"
+          - "Requires paired Rad-Hard MRAM for end-to-end SEU immunity"
+        pros:
+          - "Proven single-event upset immunity in high-radiation environments"
+        cons:
+          - "Highest per-unit processor cost and longest task latency"
+        attributes:
+          cost_usd: 1450
+          power_w: 8.5
+          mass_g: 210
+          ram_kb: 96
+          latency_ms: 8
+          mips_cap: 250
+      powerpc_e500:
+        label: "PowerPC e500mc (Quad-Core Avionics)"
+        summary: "High-throughput multi-core avionics compute module with double-precision FPU."
+        details:
+          - "800 MIPS aggregate throughput supporting online QP solvers"
+          - "Hardware hypervisor for time- and space-partitioned AADL threads"
+        pros:
+          - "Lowest execution latency and only CPU capable of running MPC"
+        cons:
+          - "Highest thermal dissipation and module mass"
+        attributes:
+          cost_usd: 1150
+          power_w: 13.5
+          mass_g: 240
+          ram_kb: 128
+          latency_ms: 3
+          mips_cap: 800
+  bus_fabric:
+    label: "Avionics Bus Fabric"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      can_fd: 25
+      mil_std_1553b: 40
+      arinc_429_afdx: 35
+    rationale: "Match the AADL bus component to sensor/actuator throughput, control loop rate, and fault-tolerance requirements."
+    options:
+      can_fd:
+        label: "CAN-FD Avionics Bus"
+        summary: "Lightweight 5 Mbps flexible data-rate serial bus for small UAVs."
+        details:
+          - "64-byte payloads with priority-based non-destructive arbitration"
+        pros:
+          - "Minimal cabling mass, power draw, and transceiver cost"
+        cons:
+          - "Cannot support TMR dual-bus voting or 200+ Hz control loops"
+        attributes:
+          cost_usd: 220
+          power_w: 2.0
+          mass_g: 85
+          ram_kb: 32
+          latency_ms: 6
+      mil_std_1553b:
+        label: "MIL-STD-1553B Dual-Redundant Bus"
+        summary: "Command-response time-division multiplexed bus with transformer-coupled dual channels."
+        details:
+          - "1 Mbps deterministic bus controller scheduling across A/B channels"
+          - "Native support for redundant bus controllers and remote terminals"
+        pros:
+          - "High EMI immunity and deterministic fault-tolerant bus arbitration"
+        cons:
+          - "Heavier shielded twisted-pair harness and coupling transformers"
+        attributes:
+          cost_usd: 680
+          power_w: 4.5
+          mass_g: 190
+          ram_kb: 48
+          latency_ms: 4
+      arinc_429_afdx:
+        label: "AFDX (ARINC 664 Part 7) Switched Ethernet"
+        summary: "Full-duplex 100 Mbps deterministic Ethernet with virtual links and bandwidth allocation gaps."
+        details:
+          - "Dual-redundant switch fabric with bounded frame jitter"
+          - "Supports high-rate state telemetry required by MPC and 400 Hz loops"
+        pros:
+          - "Lowest bus transport latency and highest aggregate bandwidth"
+        cons:
+          - "Highest transceiver cost, switch power draw, and driver RAM overhead"
+        attributes:
+          cost_usd: 940
+          power_w: 6.5
+          mass_g: 165
+          ram_kb: 96
+          latency_ms: 2
+  memory_type:
+    label: "Primary Memory Technology"
+    type: select
+    status: open
+    selected: null
+    confidence:
+      ecc_sram: 60
+      rad_hard_mram: 40
+    rationale: "Choose between deterministic ECC SRAM for standard avionics and Rad-Hard MRAM for SEU-resilient or LEON4FT platforms."
+    options:
+      ecc_sram:
+        label: "ECC SRAM (Deterministic)"
+        summary: "Single-error-correcting, double-error-detecting static RAM with zero wait-state access."
+        details:
+          - "Uniform 1 ms worst-case memory access overhead across partitions"
+        pros:
+          - "Lower base controller cost and minimal read/write latency"
+        cons:
+          - "Volatile storage requiring external boot flash and periodic scrubbing"
+        attributes:
+          cost_usd: 340
+          power_w: 3.0
+          mass_g: 60
+          ram_kb: 0
+          latency_ms: 1
+      rad_hard_mram:
+        label: "Rad-Hard MRAM (Non-Volatile)"
+        summary: "Magnetoresistive non-volatile memory immune to ionizing radiation bit flips."
+        details:
+          - "Retains flight-critical state across brownout resets without battery backup"
+        pros:
+          - "Lower standby power and required companion for LEON4FT SPARC"
+        cons:
+          - "Higher base BOM cost and slightly longer write cycle latency"
+        attributes:
+          cost_usd: 720
+          power_w: 2.2
+          mass_g: 75
+          ram_kb: 0
+          latency_ms: 2
+  triple_modular_redundancy:
+    label: "Triple Modular Redundancy (TMR)"
+    type: boolean
+    status: open
+    selected: null
+    confidence:
+      true: 40
+      false: 60
+    rationale: "Enable hardware-assisted TMR voting for fail-operational flight control at the expense of SWaP-C and voting latency."
+    options:
+      true:
+        summary: "Triplicated execution lanes with majority voter and dual-channel bus sync."
+        details:
+          - "Tolerates any single active hardware lane failure without service interruption"
+          - "Requires MIL-STD-1553B or AFDX dual-redundant interconnect"
+        attributes:
+          cost_usd: 850
+          power_w: 6.5
+          mass_g: 180
+          ram_kb: 128
+          latency_ms: 3
+      false:
+        summary: "Simplex or lockstep fail-safe execution without triplicated voting hardware."
+        details:
+          - "Preserves BOM cost, mass, and power headroom for mission payload"
+        attributes:
+          cost_usd: 0
+          power_w: 0.0
+          mass_g: 0
+          ram_kb: 0
+          latency_ms: 0
+  memory_banks:
+    label: "Installed Memory Banks (256 KB each)"
+    type: integer
+    status: open
+    selected: null
+    min: 2
+    max: 6
+    step: 1
+    rationale: "Each 256 KB bank adds $150 BOM cost, 0.8 W power, and 25 g mass; total capacity must cover all allocated AADL software and OS partitions."
+  control_loop_hz:
+    label: "Control Loop Rate (Hz)"
+    type: integer
+    status: open
+    selected: null
+    values: [50, 100, 200, 400]
+    rationale: "Higher update rates improve disturbance rejection but impose stricter bus and end-to-end latency limits."
+  task_schedule:
+    label: "Cyclic Executive Partition Schedule"
+    type: permutation
+    status: open
+    selected: null
+    confidence:
+      - order: [sensor_ingest, nav_filter, flight_control, actuator_cmd, health_telemetry]
+        weight: 65
+      - order: [health_telemetry, sensor_ingest, nav_filter, flight_control, actuator_cmd]
+        weight: 35
+    rationale: "Data-flow precedence fixes the guidance-navigation-control chain while allowing health telemetry to execute at the start or end of the major frame."
+    items: [sensor_ingest, nav_filter, flight_control, actuator_cmd, health_telemetry]
+constraints:
+  - "controller_type == mpc_predictive => processor_arch == powerpc_e500"
+  - "controller_type == mpc_predictive => bus_fabric == arinc_429_afdx"
+  - "processor_arch == leon4_sparc => memory_type == rad_hard_mram"
+  - "triple_modular_redundancy == true => bus_fabric != can_fd"
+  - "control_loop_hz >= 200 => bus_fabric != can_fd"
+  - "control_loop_hz == 400 => sum(latency_ms) <= 15"
+  - "sum(ram_kb) <= memory_banks * 256"
+  - "sum(cost_usd) + memory_banks * 150 <= 4800"
+  - "sum(power_w) + memory_banks * 0.8 <= 42"
+  - "sum(mass_g) + memory_banks * 25 <= 950"
+  - "sum(latency_ms) <= 24"
+  - "task_schedule.sensor_ingest before task_schedule.nav_filter"
+  - "task_schedule.nav_filter before task_schedule.flight_control"
+  - "task_schedule.flight_control before task_schedule.actuator_cmd"
+---
+
+# Embedded Avionics AADL Hardware-Software Allocation
+
+This specification models the hardware-software allocation for a flight-critical avionics computer following the AADL component-implementation metamodel. Software components (controller law, navigation filter, and telemetry partitions) are bound to processor, memory, and bus hardware subject to strict SWaP-C (Size, Weight, Power, and Cost) and real-time latency budgets.
+
+## Executive Budget & Sizing Summary
+
+| Metric | Live Computed Value | Hard Budget / Capacity |
+| :--- | :--- | :--- |
+| **Total Hardware BOM Cost** | <Value expr="sum(cost_usd) + memory_banks * 150" format="$0.00" /> | $4,800.00 max |
+| **Total Power Draw** | <Value expr="sum(power_w) + memory_banks * 0.8" format="0.00" /> W | 42.00 W max |
+| **Total Avionics Mass** | <Value expr="sum(mass_g) + memory_banks * 25" /> g | 950 g max |
+| **Allocated RAM Footprint** | <Value expr="sum(ram_kb)" /> KB | <Value expr="memory_banks * 256" /> KB installed |
+| **End-to-End Frame Latency** | <Value expr="sum(latency_ms)" /> ms | 24 ms max (15 ms at 400 Hz) |
+| **Active Partition Schedule** | <Choice id="task_schedule" /> | Precedence-constrained |
+
+## 1. Software Component Selection (`Controller`)
+
+The flight control software partition runs <Decision id="controller_type" /> at a cyclic dispatch rate of <Decision id="control_loop_hz" /> Hz.
+
+<When expr="controller_type == pid_classic">
+- **Classic PID Binding:** Three decoupled SISO loops execute within 4 ms WCET and 128 KB RAM, leaving ample margin for low-power processors or additional payload partitions.
+
+</When>
+
+<When expr="controller_type == lqr_state_space">
+- **LQR State-Space Binding:** Coupled 6-DOF gain scheduling requires 256 KB RAM for gain tables and Kalman covariance matrices, executing within 7 ms WCET.
+
+</When>
+
+<When expr="controller_type == mpc_predictive">
+- **MPC Receding-Horizon Binding:** Online quadratic programming over a 12-step horizon requires 512 KB RAM, a quad-core PowerPC e500mc compute module, and an AFDX switched interconnect for low-jitter state feedback.
+
+</When>
+
+<Constraint expr="controller_type == mpc_predictive => processor_arch == powerpc_e500" />
+<Constraint expr="controller_type == mpc_predictive => bus_fabric == arinc_429_afdx" />
+
+## 2. Execution Platform (`Processor`, `Memory`, & `Bus`)
+
+The AADL hardware platform binds the flight software onto <Decision id="processor_arch" /> with <Decision id="memory_banks" /> banks of <Decision id="memory_type" /> (providing <Value expr="memory_banks * 256" /> KB total addressable memory), communicating with sensors and actuators over <Decision id="bus_fabric" />.
+
+<When expr="processor_arch == arm_cortex_r52">
+- **Cortex-R52 Lockstep Platform:** Dual-core hardware lockstep detects transient execution faults with 6.0 W nominal power draw and 400 MIPS deterministic throughput.
+
+</When>
+
+<When expr="processor_arch == leon4_sparc">
+- **LEON4FT Rad-Hard Platform:** Radiation-hardened SPARC V8 execution requires paired Rad-Hard MRAM to maintain end-to-end single-event upset protection across cache and main memory.
+
+</When>
+
+<When expr="processor_arch == powerpc_e500">
+- **PowerPC e500mc Compute Platform:** Quad-core 800 MIPS architecture delivers the lowest execution latency (3 ms) and supports double-precision MPC solvers within a 13.5 W thermal envelope.
+
+</When>
+
+<Constraint expr="processor_arch == leon4_sparc => memory_type == rad_hard_mram" />
+
+### Interconnect & Timing Constraints
+
+<When expr="bus_fabric == can_fd">
+- **CAN-FD Arbitration:** Single-channel 5 Mbps bus keeps harness mass at 85 g, limiting control loop rates to 50–100 Hz and precluding hardware TMR voting.
+
+</When>
+
+<When expr="bus_fabric == mil_std_1553b">
+- **MIL-STD-1553B Dual Bus:** Deterministic command-response scheduling across redundant A/B channels supports TMR voting and up to 200–400 Hz control loops when paired with low-latency compute.
+
+</When>
+
+<When expr="bus_fabric == arinc_429_afdx">
+- **AFDX Switched Fabric:** Virtual links with bounded Bandwidth Allocation Gaps (BAG) minimize transport latency to 2 ms and support both MPC state telemetry and high-rate loops.
+
+</When>
+
+<When expr="control_loop_hz >= 200">
+- **High-Rate Loop Enforcement:** Dispatching at 200 Hz or 400 Hz excludes CAN-FD due to frame arbitration jitter; at 400 Hz, total end-to-end latency is capped at 15 ms.
+
+</When>
+
+<Constraint expr="control_loop_hz >= 200 => bus_fabric != can_fd" />
+<Constraint expr="control_loop_hz == 400 => sum(latency_ms) <= 15" />
+
+## 3. Fault-Tolerance & Redundancy Policy
+
+Hardware fault tolerance is configured via <Decision id="triple_modular_redundancy" />.
+
+<When expr="triple_modular_redundancy == true">
+- **Fail-Operational TMR Voter:** Triplicated execution lanes with majority hardware voting add $850 BOM cost, 6.5 W power, 180 g mass, 128 KB sync state, and 3 ms voting latency. Dual-redundant MIL-STD-1553B or AFDX is mandatory.
+
+</When>
+
+<When expr="triple_modular_redundancy == false">
+- **Simplex / Lockstep Fail-Safe:** Eliminates voter overhead ($0, 0 W, 0 g), preserving SWaP-C headroom for higher-compute controllers or additional memory banks.
+
+</When>
+
+<Constraint expr="triple_modular_redundancy == true => bus_fabric != can_fd" />
+
+## 4. Hard SWaP-C & Memory Budgets
+
+All hardware-software bindings must simultaneously satisfy the following AADL system-level resource budgets:
+
+- **Memory Capacity:** <Constraint expr="sum(ram_kb) <= memory_banks * 256" />
+- **BOM Cost Cap:** <Constraint expr="sum(cost_usd) + memory_banks * 150 <= 4800" />
+- **Power Envelope:** <Constraint expr="sum(power_w) + memory_banks * 0.8 <= 42" />
+- **Mass Limit:** <Constraint expr="sum(mass_g) + memory_banks * 25 <= 950" />
+- **Latency Ceiling:** <Constraint expr="sum(latency_ms) <= 24" />
+
+## 5. AADL Cyclic Executive Partition Schedule
+
+Reorder the ARINC 653 / AADL major-frame partitions below. The guidance-navigation-control data-flow chain (`sensor_ingest` → `nav_filter` → `flight_control` → `actuator_cmd`) is strictly enforced while `health_telemetry` may be scheduled in any slot that best fits bus quiescence.
+
+<Permutation id="task_schedule">
+  <Item id="sensor_ingest">
+  ### Sensor Ingest
+  Acquires IMU, air-data, and GNSS packets from the bus interface and validates CRC/freshness flags.
+  </Item>
+  <Item id="nav_filter">
+  ### Navigation Filter
+  Fuses raw inertial and air-data measurements into a 6-DOF attitude and velocity state estimate.
+  </Item>
+  <Item id="flight_control">
+  ### Flight Control Law
+  Executes the selected <Choice id="controller_type" /> partition to compute surface deflection commands.
+  </Item>
+  <Item id="actuator_cmd">
+  ### Actuator Command Output
+  Applies rate limiters and transmits validated servo commands over <Choice id="bus_fabric" />.
+  </Item>
+  <Item id="health_telemetry">
+  ### Health & Telemetry Monitor
+  Collects Built-In Test (BIT) counters, memory ECC scrub logs, and downlink status frames.
+  </Item>
+</Permutation>
