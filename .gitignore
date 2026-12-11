@@ -1,0 +1,13 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Dependencies & logs
+node_modules/
+tmp/
+*.log
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
